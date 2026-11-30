@@ -13,6 +13,7 @@
     "predev:agents": "pnpm build:report-widgets",
     "dev:agents": "mkdir -p .logs && portless run vite dev 2>&1 | tee .logs/dev-server.log",
     "dev:everyapp": "everyapp dev",
+    "docker:up": "node scripts/docker-up.mjs",
     "dev:agents:force": "mkdir -p .logs && portless --force run vite dev 2>&1 | tee .logs/dev-server.log",
     "build": "pnpm build:report-widgets && vite build && tsc --noEmit",
     "build:standalone": "pnpm build:report-widgets && vite build --mode standalone && node scripts/celld/package.mjs",

@@ -31,6 +31,8 @@ dist/
 /playwright/.cache/
 .tanstack
 .logs/
+# Fork addition (FORK-CHANGES.md): Docker data backups from `pnpm docker:up`
+.backups/
 **/.pnpm-store/
 
 # Localflare generated files

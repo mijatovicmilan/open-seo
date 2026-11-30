@@ -25,6 +25,16 @@ OpenSEO also runs behind an Every App Gateway (`AUTH_MODE=everyapp`; how it work
 - Declare resources (D1, KV, Durable Objects, Workflows, the audit Worker) and settings (`providers`, `capabilities`, `secrets`, each with its need and `why`) in `everyapp.config.ts`; `cloudflare.config.ts` builds the Workers from it.
 - The Gateway signs people in: read identity only through the SDK (`src/middleware/ensure-user/everyApp.ts`), never from a client-supplied header or cookie, and treat every route listed under `public` in `everyapp.config.ts` as open to the internet.
 
+<!-- Fork addition (FORK-CHANGES.md) -->
+
+## This fork's local Docker app
+
+The owner's real OpenSEO is the Docker container from the root `compose.yaml` at `http://localhost:$PORT` (3101 in `.env`). Its data lives in the `open_seo_data` volume. The vite dev server (`.wrangler/` in the repo) and every git worktree keep separate, older databases, so data entered in one never shows in another.
+
+- Start or update it only with `pnpm docker:up`: it backs up the volume to `.backups/`, tries the migrations on a copy of the Docker database, rebuilds `open-seo:local`, restarts the container (which applies the migrations) and waits until it is healthy.
+- Run `pnpm docker:up` yourself whenever new code lands on `main` (an upstream merge, a pull, a finished change). Don't hand the owner the commands.
+- Never run anything else on that port. Start the dev server on another one (`pnpm dev --port 3102`); a dev server on 3101 hides the Docker app and makes its data look missing.
+
 ## Testing
 
 - Don't add tests just for the sake of it. A test exists to enforce core behavior or a hard-to-spot edge case that could actually occur.

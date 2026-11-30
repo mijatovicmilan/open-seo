@@ -91,6 +91,16 @@ upstream's version and re-apply the marked lines (each carries a
   signups" table); Outreach gets visits and signups per earned link (Links
   tab and prospect panel). MCP tools: `get_search_signups`,
   `get_outreach_link_traffic` (`src/server/mcp/tools/posthog-join-tools.ts`).
+- **Bing Webmaster Tools** (Settings → Integrations): per project, one of
+  the sites a Bing API key's account has verified (the site matching the
+  project's domain is preselected). A key is stored once per organization,
+  encrypted with `BETTER_AUTH_SECRET` like PostHog keys, shown only as
+  `…abcd`, and can serve several projects; check, connect, replace and
+  disconnect in the UI, no `.env` setting. Read over Bing's JSON API
+  (`api.svc/json`, the protocol Bing kept when SOAP and POX were retired on
+  2026-08-31). The connected card shows what Bing holds for the site (how
+  far back site traffic, top queries and top pages go, and how often they
+  have a row), read live; nothing is stored or synced yet.
 
 Our own files:
 
@@ -121,17 +131,22 @@ Our own files:
   mirror), `src/server/features/dataforseo-usage/`,
   `src/serverFunctions/dataforseo-usage.ts`,
   `src/client/features/dataforseo-usage/`, `src/routes/_app/settings/dataforseo.tsx`
+- Bing: `src/db/bing.schema.ts` (+ `src/db/pg/` mirror),
+  `src/server/features/bing/`, `src/server/lib/bingClient.ts`,
+  `src/serverFunctions/bing.ts`, `src/types/schemas/bing.ts`,
+  `src/client/features/bing/`
 - Migrations `drizzle/sqlite/0048_fork_outreach_gsc.sql`, `0049_fork_gsc_segments.sql`,
   `0050_fork_outreach_schedule.sql`, `0051_fork_analytics_source.sql`,
   `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`,
   `0080_fork_dataforseo_settings.sql`, `0081_fork_gsc_settled_through.sql`,
-  `0082_fork_gsc_newest_hour.sql` and
+  `0082_fork_gsc_newest_hour.sql`, `0084_fork_bing_webmaster.sql` and
   `drizzle/pg/0026_fork_outreach_gsc.sql`
   … `0029_fork_analytics_source.sql`, `0056_fork_dataforseo_usage.sql`,
   `0057_fork_outreach_smtp_login.sql`, `0058_fork_dataforseo_settings.sql`,
-  `0059_fork_gsc_settled_through.sql`, `0060_fork_gsc_newest_hour.sql`, with
-  their snapshots (`drizzle/sqlite/meta/0075–0083_snapshot.json`,
-  `drizzle/pg/meta/0053–0061_snapshot.json`)
+  `0059_fork_gsc_settled_through.sql`, `0060_fork_gsc_newest_hour.sql`,
+  `0062_fork_bing_webmaster.sql`, with their snapshots
+  (`drizzle/sqlite/meta/0075–0084_snapshot.json`,
+  `drizzle/pg/meta/0053–0062_snapshot.json`)
 
 ## Intentional edits to upstream files
 
@@ -175,7 +190,7 @@ Our own files:
 | `src/server/features/dashboard/services/DashboardService.ts`                                                                                                                                                                                                                                                                                                                                  | A PostHog source counts as connected analytics                                                                                                                                                                                                                                                                                                                                                       | Dashboard card and setup step                                                                                                                        |
 | Deleted: `src/client/features/dashboard/DashboardNewQueries.tsx`, `Ga4Card.tsx`, `Ga4ConnectCard.tsx`, `DashboardMetrics.tsx`; removed `getGa4DashboardReport` (`src/serverFunctions/ga4.ts`), `dismissDashboardGa4Card` (`src/serverFunctions/dashboard.ts`), `googlePickerPending` (`useGooglePickerResume.ts`), `percentChange` (`MetricsTable.tsx`); `DateRangeSelect` no longer exported | Only the replaced dashboard cards used them; on a merge keep them deleted and drop upstream's changes to them                                                                                                                                                                                                                                                                                        |
 | `src/server/mcp/tools/google-analytics-tools.ts`                                                                                                                                                                                                                                                                                                                                              | A sentence on PostHog in each description; "Source: PostHog" note in the text; overview lists only metrics the source has; PostHog measurement health as hosts and events                                                                                                                                                                                                                            | MCP tools explain the source                                                                                                                         |
-| `src/routes/_app/p/$projectId/settings/integrations.tsx`                                                                                                                                                                                                                                                                                                                                      | `AnalyticsSourceSection` wraps the GA4 `GoogleConnectionCard`                                                                                                                                                                                                                                                                                                                                        | Source picker                                                                                                                                        |
+| `src/routes/_app/p/$projectId/settings/integrations.tsx`                                                                                                                                                                                                                                                                                                                                      | `AnalyticsSourceSection` wraps the GA4 `GoogleConnectionCard`; `BingWebmasterCard` after the Search Console card                                                                                                                                                                                                                                                                                     | Source picker; Bing Webmaster Tools                                                                                                                  |
 | `compose.yaml`, `.env.example`                                                                                                                                                                                                                                                                                                                                                                | `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_HOST`                                                                                                                                                                                                                                                                                                                                                           | Env key fallback                                                                                                                                     |
 | `AGENTS.md`                                                                                                                                                                                                                                                                                                                                                                                   | Section "This fork's local Docker app"                                                                                                                                                                                                                                                                                                                                                               | Agents must run `pnpm docker:up` after changes land on main and keep the dev server off the Docker port                                              |
 | `package.json`, `.gitignore`                                                                                                                                                                                                                                                                                                                                                                  | `docker:up` script (`scripts/docker-up.mjs`); `.backups/` ignored                                                                                                                                                                                                                                                                                                                                    | One command starts or updates the local Docker app with a backup first                                                                               |
@@ -204,8 +219,8 @@ D1 (`wrangler d1 migrations apply`, folder `drizzle/sqlite`) tracks applied
 migrations by file name; installs already have ours applied as
 `0048_fork_outreach_gsc.sql` … `0051_fork_analytics_source.sql` (and
 `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`, `0080_fork_dataforseo_settings.sql`,
-`0081_fork_gsc_settled_through.sql` and `0082_fork_gsc_newest_hour.sql`, added
-after the last merge). So:
+`0081_fork_gsc_settled_through.sql`, `0082_fork_gsc_newest_hour.sql` and
+`0084_fork_bing_webmaster.sql`, added after the last merge). So:
 
 1. Never rename our SQL files. Upstream files that share a number (upstream's
    own `0048_…` and later) still apply, because the names differ.

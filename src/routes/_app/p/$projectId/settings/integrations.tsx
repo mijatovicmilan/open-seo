@@ -7,6 +7,8 @@ import { AnalyticsSourceSection } from "@/client/features/posthog/AnalyticsSourc
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
 import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
+// Fork addition (FORK-CHANGES.md): Bing Webmaster Tools per project.
+import { BingWebmasterCard } from "@/client/features/bing/BingWebmasterCard";
 
 export const Route = createFileRoute(
   "/_app/p/$projectId/settings/integrations",
@@ -33,6 +35,10 @@ function ProjectIntegrationsRoute() {
           names its integration, so the sections carry no heading. */}
       <section id="search-console" className="scroll-mt-6">
         <GoogleConnectionCard provider="gsc" projectId={projectId} />
+      </section>
+
+      <section id="bing-webmaster" className="scroll-mt-6">
+        <BingWebmasterCard projectId={projectId} />
       </section>
 
       <section id="google-analytics" className="scroll-mt-6">

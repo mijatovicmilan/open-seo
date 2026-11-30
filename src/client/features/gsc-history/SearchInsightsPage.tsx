@@ -46,6 +46,7 @@ import {
 // Fork addition (FORK-CHANGES.md): Bing Webmaster Tools beside Google.
 import {
   type BingSearch,
+  hasFilterBingLacks,
   type SearchEngine,
   useBingSearch,
 } from "@/client/features/bing/bingSearch";
@@ -80,12 +81,6 @@ export type SearchInsightsState = {
 export type SearchInsightsPatch = Partial<{
   [K in keyof SearchInsightsState]: SearchInsightsState[K] | undefined;
 }>;
-
-/** A filter Bing can't apply is on. */
-const isFiltered = (state: SearchInsightsState) =>
-  [state.page, state.query, state.section, state.country, state.device].some(
-    Boolean,
-  );
 
 export function SearchInsightsPage({
   projectId,
@@ -144,7 +139,11 @@ export function SearchInsightsPage({
               ) : null}
             </span>
           }
-          description="What changed in Google Search and what to do about it, from your stored Search Console history."
+          description={
+            engine === "bing"
+              ? "Clicks, impressions and top queries in Bing, from your stored Bing Webmaster Tools data."
+              : "What changed in Google Search and what to do about it, from your stored Search Console history."
+          }
           actions={
             <div className="flex flex-wrap items-center gap-2">
               {bing ? (
@@ -234,7 +233,7 @@ export function SearchInsightsPage({
                     signups={signups}
                     engine={engine}
                     bing={bing}
-                    filtered={isFiltered(state)}
+                    filtered={hasFilterBingLacks(state)}
                     section={state.section}
                     metrics={state.metrics}
                     granularity={resolvedGranularity}

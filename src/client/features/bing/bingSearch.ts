@@ -26,6 +26,23 @@ export const COMBINED_CARD_NAMES: Partial<Record<MetricKey, string>> = {
 /** Bing reports no site-wide position. */
 export const BING_CARDS: MetricKey[] = ["clicks", "impressions", "ctr"];
 
+/** A filter Bing can't apply (Bing's numbers are site-wide) is on. */
+export function hasFilterBingLacks(filter: {
+  page?: string;
+  query?: string;
+  section?: string;
+  country?: string;
+  device?: string;
+}) {
+  return [
+    filter.page,
+    filter.query,
+    filter.section,
+    filter.country,
+    filter.device,
+  ].some(Boolean);
+}
+
 export function useBingSearch(projectId: string, insights: Insights | null) {
   const period = insights?.period;
   const request = period
@@ -92,10 +109,14 @@ export function combinedTotals(insights: Insights, bing: BingSearch) {
 function dayLookup(bing: BingSearch) {
   const byDate = new Map(bing.days.map((day) => [day.date, day]));
   const first = bing.firstDataDay;
-  // A day Bing has no row for is zero once Bing has data, unknown before.
+  const last = bing.days.at(-1)?.date;
+  // A day Bing has no row for is zero between its first data and its last
+  // reported day, unknown before and after (Bing reports a day or two late).
   return (date: string) =>
     byDate.get(date) ??
-    (first && date >= first ? { clicks: 0, impressions: 0 } : null);
+    (first && last && date >= first && date <= last
+      ? { clicks: 0, impressions: 0 }
+      : null);
 }
 
 /** The series with Bing's clicks and impressions on each day, for the
@@ -125,6 +146,7 @@ export function withBingSeries(insights: Insights, bing: BingSearch): Insights {
  *  markers (new pages) are left off; manual notes stay. */
 export function asBingInsights(insights: Insights, bing: BingSearch): Insights {
   const lookup = dayLookup(bing);
+  const lastDay = bing.days.at(-1)?.date;
   const numbers = (date: string) => {
     const day = lookup(date) ?? { clicks: 0, impressions: 0 };
     return {
@@ -142,13 +164,16 @@ export function asBingInsights(insights: Insights, bing: BingSearch): Insights {
     annotations: insights.annotations.filter(
       (note) => note.kind !== "first_seen",
     ),
-    series: insights.series.map((day) => ({
-      ...day,
-      ...numbers(day.date),
-      partial: false,
-      compare: day.compare
-        ? { ...day.compare, ...numbers(day.compare.date) }
-        : null,
-    })),
+    // The chart ends on the last day Bing reported.
+    series: insights.series
+      .filter((day) => !lastDay || day.date <= lastDay)
+      .map((day) => ({
+        ...day,
+        ...numbers(day.date),
+        partial: false,
+        compare: day.compare
+          ? { ...day.compare, ...numbers(day.compare.date) }
+          : null,
+      })),
   };
 }

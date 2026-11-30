@@ -2,20 +2,16 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { Skeleton } from "@/client/components/ui/skeleton";
-import {
-  ChartPanel,
-  periodText,
-} from "@/client/features/gsc-history/ChartPanel";
-import { MetricCards } from "@/client/features/gsc-history/MetricCards";
+import { periodText } from "@/client/features/gsc-history/ChartPanel";
 import type { MetricKey } from "@/client/features/gsc-history/searchSeries";
 import type {
   HistoryStatus,
   Insights,
 } from "@/client/features/gsc-history/types";
-import {
-  useSearchSignups,
-  withSignupSeries,
-} from "@/client/features/posthog/SearchSignups";
+import { useSearchSignups } from "@/client/features/posthog/SearchSignups";
+// Fork addition (FORK-CHANGES.md): Bing's clicks and impressions added in.
+import { useBingSearch } from "@/client/features/bing/bingSearch";
+import { SearchCardsAndChart } from "@/client/features/bing/SearchCardsAndChart";
 
 // Fork feature (FORK-CHANGES.md): the dashboard's search numbers and chart,
 // the same stored history, cards and chart as Search Insights.
@@ -36,6 +32,7 @@ export function DashboardSearch({
     "impressions",
   ]);
   const signups = useSearchSignups(projectId, insights, {});
+  const bing = useBingSearch(projectId, insights);
   if (loading) return <Skeleton className="h-96" />;
   if (!status?.connected || !insights) {
     return (
@@ -58,6 +55,7 @@ export function DashboardSearch({
   const joined =
     signups.data && !signups.data.unsupportedFilter ? signups.data : null;
   const { period } = insights;
+
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -76,21 +74,13 @@ export function DashboardSearch({
           Search Insights <ArrowRight className="size-3.5" />
         </Link>
       </div>
-      <MetricCards
-        totals={{ ...insights.totals, ...joined?.totals }}
-        prevTotals={
-          insights.prevTotals
-            ? { ...insights.prevTotals, ...joined?.prevTotals }
-            : null
-        }
-        selected={metrics}
-        onChange={setMetrics}
-        compareLabel={period.previous ? periodText(period.previous) : null}
-      />
-      <ChartPanel
+      <SearchCardsAndChart
         projectId={projectId}
-        insights={withSignupSeries(insights, joined)}
+        insights={insights}
+        signups={joined}
+        bing={bing}
         metrics={metrics}
+        onMetrics={setMetrics}
         // 28 days are always drawn by day.
         granularity="day"
         onShowDays={() => undefined}

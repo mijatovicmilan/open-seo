@@ -442,6 +442,13 @@
       "when": 1796014758063,
       "tag": "0062_fork_bing_webmaster",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796021553810,
+      "tag": "0063_fork_bing_daily",
+      "breakpoints": true
     }
   ]
 }

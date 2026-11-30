@@ -6,7 +6,10 @@ import {
 import type { Insights } from "@/client/features/gsc-history/types";
 
 // Fork addition (FORK-CHANGES.md): visits and signups from PostHog.
-type Totals = Insights["totals"] & { visits?: number; signups?: number };
+type Totals = Insights["totals"] &
+  Partial<
+    Record<"visits" | "signups" | "bingClicks" | "bingImpressions", number>
+  >;
 
 // On tiny numbers a percentage misleads (3 to 39 impressions is "+1200%"),
 // so under 20 the change is shown as a plain difference.
@@ -53,14 +56,23 @@ export function MetricCards({
   selected,
   onChange,
   compareLabel,
+  only,
+  names,
+  breakdown,
 }: {
   totals: Totals;
   prevTotals: Totals | null;
   selected: MetricKey[];
   onChange: (metrics: MetricKey[]) => void;
   compareLabel: string | null;
+  // Fork addition (FORK-CHANGES.md): the Bing and combined views of Search
+  // Insights leave some cards out, rename some, and split a total by engine.
+  only?: MetricKey[];
+  names?: Partial<Record<MetricKey, string>>;
+  breakdown?: Partial<Record<MetricKey, string>>;
 }) {
-  const keys = totals.visits === undefined ? KEYS : [...KEYS, ...JOINED_KEYS];
+  const all = totals.visits === undefined ? KEYS : [...KEYS, ...JOINED_KEYS];
+  const keys = only ? all.filter((key) => only.includes(key)) : all;
   return (
     <div
       className={`grid gap-2 ${keys.length > 4 ? "grid-cols-3 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-4"}`}
@@ -133,7 +145,7 @@ export function MetricCards({
                   </svg>
                 ) : null}
               </span>
-              {metric.name}
+              {names?.[key] ?? metric.name}
             </div>
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className="text-lg font-semibold tabular-nums text-foreground">
@@ -151,6 +163,11 @@ export function MetricCards({
                 </span>
               ) : null}
             </div>
+            {breakdown?.[key] ? (
+              <div className="truncate text-[11px] tabular-nums text-muted-foreground">
+                {breakdown[key]}
+              </div>
+            ) : null}
           </button>
         );
       })}

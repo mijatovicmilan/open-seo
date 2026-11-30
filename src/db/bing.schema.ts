@@ -1,4 +1,11 @@
-import { index, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { projects } from "./app.schema";
 import { organization } from "./better-auth-schema";
@@ -42,8 +49,51 @@ export const bingConnections = sqliteTable(
     // Stored verbatim from GetUserSites ("https://example.com/"); Bing
     // matches it as given.
     siteUrl: text("site_url").notNull(),
+    // The last sync attempt, and Bing's error when it failed (null after a
+    // good one).
+    syncedAt: text("synced_at"),
+    syncError: text("sync_error"),
     createdAt: text("created_at").notNull().default(isoNow),
     updatedAt: text("updated_at").notNull().default(isoNow),
   },
   (table) => [index("bing_connections_credential_idx").on(table.credentialId)],
+);
+
+// Site clicks and impressions per day (GetRankAndTrafficStats), in the
+// Pacific days Bing reports. Each sync rewrites the days Bing returned, so
+// days older than Bing's own window stay stored.
+export const bingDailyTotals = sqliteTable(
+  "bing_daily_totals",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => bingConnections.projectId, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    clicks: integer("clicks").notNull(),
+    impressions: integer("impressions").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.date] })],
+);
+
+// Bing's top queries (kind "query") and top pages (kind "page") per date
+// it reports them (GetQueryStats, GetPageStats).
+export const bingDailyTerms = sqliteTable(
+  "bing_daily_terms",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => bingConnections.projectId, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["query", "page"] }).notNull(),
+    date: text("date").notNull(),
+    term: text("term").notNull(),
+    clicks: integer("clicks").notNull(),
+    impressions: integer("impressions").notNull(),
+    // Bing's average position over the term's impressions.
+    position: real("position").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.projectId, table.kind, table.date, table.term],
+    }),
+  ],
 );

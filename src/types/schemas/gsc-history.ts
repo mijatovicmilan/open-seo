@@ -64,6 +64,8 @@ export const searchInsightsInputSchema = z.object({
 /** URL state of the Search Insights page. Granularity and metric only change
  *  how the chart draws; the rest decides what the server reads. */
 export const searchInsightsSearchSchema = z.object({
+  // Fork addition (FORK-CHANGES.md): Google, Bing, or both added up.
+  engine: z.enum(["all", "google", "bing"]).optional(),
   range: z.enum(SEARCH_INSIGHTS_RANGE_KEYS).optional(),
   start: isoDay.optional(),
   end: isoDay.optional(),

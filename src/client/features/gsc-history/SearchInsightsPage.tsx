@@ -1,19 +1,11 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { AlertCircle, Info } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { PageHeader } from "@/client/components/PageHeader";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Spinner } from "@/client/components/ui/spinner";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/client/components/ui/tooltip";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
-import {
-  ChartPanel,
-  periodText,
-} from "@/client/features/gsc-history/ChartPanel";
+import { periodText } from "@/client/features/gsc-history/ChartPanel";
 import {
   FilterChips,
   InsightsControls,
@@ -22,7 +14,6 @@ import {
   InsightsDetailSheet,
   type InsightsTarget,
 } from "@/client/features/gsc-history/InsightsDetailSheet";
-import { MetricCards } from "@/client/features/gsc-history/MetricCards";
 import {
   type Granularity,
   type MetricKey,
@@ -39,6 +30,7 @@ import {
 } from "@/client/features/gsc-history/SearchInsightsSections";
 import { NewPagesTable } from "@/client/features/gsc-history/NewPagesTable";
 import {
+  HistorySourceNote,
   SyncControl,
   SyncNotices,
 } from "@/client/features/gsc-history/SyncStatusLine";
@@ -50,14 +42,27 @@ import { getSearchInsights } from "@/serverFunctions/gscHistory";
 import {
   SearchSignupsSection,
   useSearchSignups,
-  withSignupSeries,
 } from "@/client/features/posthog/SearchSignups";
+// Fork addition (FORK-CHANGES.md): Bing Webmaster Tools beside Google.
+import {
+  type BingSearch,
+  type SearchEngine,
+  useBingSearch,
+} from "@/client/features/bing/bingSearch";
+import { SearchCardsAndChart } from "@/client/features/bing/SearchCardsAndChart";
+import {
+  BingSourceNote,
+  BingTermsSection,
+  EngineSwitch,
+} from "@/client/features/bing/BingSearchParts";
+import { BingInsightsView } from "@/client/features/bing/BingInsightsView";
 import type {
   SearchInsightsCompare,
   SearchInsightsRange,
 } from "@/types/schemas/gsc-history";
 
 export type SearchInsightsState = {
+  engine: SearchEngine;
   range: SearchInsightsRange;
   start?: string;
   end?: string;
@@ -75,6 +80,12 @@ export type SearchInsightsState = {
 export type SearchInsightsPatch = Partial<{
   [K in keyof SearchInsightsState]: SearchInsightsState[K] | undefined;
 }>;
+
+/** A filter Bing can't apply is on. */
+const isFiltered = (state: SearchInsightsState) =>
+  [state.page, state.query, state.section, state.country, state.device].some(
+    Boolean,
+  );
 
 export function SearchInsightsPage({
   projectId,
@@ -113,6 +124,9 @@ export function SearchInsightsPage({
   const insights = insightsQuery.data?.data ?? null;
   const sync = useSearchHistorySync(projectId, status);
   const signups = useSearchSignups(projectId, insights, state);
+  const bing = useBingSearch(projectId, insights);
+  // Without a Bing connection the page is Google's, whatever the URL says.
+  const engine = bing ? state.engine : "google";
   const resolvedGranularity = resolveGranularity(
     state.gran,
     insights?.series.length ?? 28,
@@ -132,9 +146,17 @@ export function SearchInsightsPage({
           }
           description="What changed in Google Search and what to do about it, from your stored Search Console history."
           actions={
-            status?.connected ? (
-              <SyncControl status={status} sync={sync} />
-            ) : null
+            <div className="flex flex-wrap items-center gap-2">
+              {bing ? (
+                <EngineSwitch
+                  value={engine}
+                  onChange={(next) => onChange({ engine: next })}
+                />
+              ) : null}
+              {status?.connected ? (
+                <SyncControl status={status} sync={sync} />
+              ) : null}
+            </div>
           }
         />
 
@@ -210,6 +232,9 @@ export function SearchInsightsPage({
                     projectId={projectId}
                     insights={insights}
                     signups={signups}
+                    engine={engine}
+                    bing={bing}
+                    filtered={isFiltered(state)}
                     section={state.section}
                     metrics={state.metrics}
                     granularity={resolvedGranularity}
@@ -235,6 +260,9 @@ function InsightsBody({
   projectId,
   insights,
   signups,
+  engine,
+  bing,
+  filtered,
   section,
   metrics,
   granularity,
@@ -244,13 +272,33 @@ function InsightsBody({
   projectId: string;
   insights: Insights;
   signups: ReturnType<typeof useSearchSignups>;
+  engine: SearchEngine;
+  bing: BingSearch | null;
+  filtered: boolean;
   section?: string;
   metrics: MetricKey[];
   granularity: "day" | "week" | "month";
   onMetrics: (metrics: MetricKey[]) => void;
   onShowDays: () => void;
 }) {
+  if (engine === "bing" && bing) {
+    return (
+      <BingInsightsView
+        projectId={projectId}
+        insights={insights}
+        bing={bing}
+        filtered={filtered}
+        metrics={metrics}
+        granularity={granularity}
+        onMetrics={onMetrics}
+        onShowDays={onShowDays}
+      />
+    );
+  }
   const { period, changes } = insights;
+  // "All": Bing's clicks and impressions join Google's, unless a filter
+  // Bing can't apply is on.
+  const withBing = engine === "all" && bing && !filtered ? bing : null;
   // PostHog can't split by page type: its totals and chart lines stay off.
   const joined =
     signups.data && !signups.data.unsupportedFilter && !section
@@ -265,23 +313,14 @@ function InsightsBody({
 
   return (
     <>
-      <MetricCards
-        totals={{ ...insights.totals, ...joined?.totals }}
-        prevTotals={
-          insights.prevTotals
-            ? { ...insights.prevTotals, ...joined?.prevTotals }
-            : null
-        }
-        selected={metrics}
-        onChange={onMetrics}
-        compareLabel={period.previous ? periodText(period.previous) : null}
-      />
-
-      <ChartPanel
+      <SearchCardsAndChart
         projectId={projectId}
-        insights={withSignupSeries(insights, joined)}
+        insights={insights}
+        signups={joined}
+        bing={withBing}
         metrics={metrics}
         granularity={granularity}
+        onMetrics={onMetrics}
         onShowDays={onShowDays}
       />
 
@@ -321,6 +360,13 @@ function InsightsBody({
           <ChangesTable rows={changes.falling} direction="down" />
         </InsightSection>
       </div>
+
+      {withBing ? (
+        <>
+          <BingTermsSection kind="query" rows={withBing.queries} engine="all" />
+          <BingTermsSection kind="page" rows={withBing.pages} engine="all" />
+        </>
+      ) : null}
 
       <InsightSection
         title="New queries"
@@ -371,29 +417,10 @@ function InsightsBody({
         <NewPagesTable rows={insights.newPages} />
       </InsightSection>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
-          Stored daily from Search Console (web search).
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <button
-                  type="button"
-                  aria-label="About this data"
-                  className="inline-flex rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                />
-              }
-            >
-              <Info className="size-3.5" />
-            </TooltipTrigger>
-            <TooltipContent>
-              Up to 5,000 query and page pairs a day are kept, also per country
-              and device (Google&apos;s top rows by clicks). Clicks on
-              anonymized queries count in page totals only.
-            </TooltipContent>
-          </Tooltip>
-        </span>
-      </div>
+      <HistorySourceNote />
+      {engine === "all" && bing ? (
+        <BingSourceNote bing={bing} filtered={filtered} />
+      ) : null}
     </>
   );
 }

@@ -1,8 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, Info, RefreshCw } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
 import { Spinner } from "@/client/components/ui/spinner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/client/components/ui/tooltip";
 import { formatDay } from "@/client/features/gsc-history/annotationStyles";
 import type { HistoryStatus } from "@/client/features/gsc-history/types";
 import type { SearchHistorySync } from "@/client/features/gsc-history/useSearchHistorySync";
@@ -117,6 +122,35 @@ export function SyncNotices({
           </span>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Where Search Insights' Google numbers come from. */
+export function HistorySourceNote() {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-1">
+        Stored daily from Search Console (web search).
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                aria-label="About this data"
+                className="inline-flex rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+            }
+          >
+            <Info className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipContent>
+            Up to 5,000 query and page pairs a day are kept, also per country
+            and device (Google&apos;s top rows by clicks). Clicks on anonymized
+            queries count in page totals only.
+          </TooltipContent>
+        </Tooltip>
+      </span>
     </div>
   );
 }

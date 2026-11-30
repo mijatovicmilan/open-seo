@@ -32,6 +32,7 @@ function SearchInsightsRoute() {
         // Defaults stay out of the URL.
         return {
           ...next,
+          engine: next.engine === "all" ? undefined : next.engine,
           range: next.range === "28d" ? undefined : next.range,
           compare: next.compare === "previous" ? undefined : next.compare,
           fresh: next.fresh || undefined,
@@ -53,6 +54,7 @@ function SearchInsightsRoute() {
     <SearchInsightsPage
       projectId={projectId}
       state={{
+        engine: search.engine ?? "all",
         range: search.range ?? "28d",
         start: search.start,
         end: search.end,

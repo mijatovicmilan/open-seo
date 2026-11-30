@@ -208,4 +208,6 @@ export const {
   dataforseoSettings,
   bingCredentials,
   bingConnections,
+  bingDailyTotals,
+  bingDailyTerms,
 } = schema;

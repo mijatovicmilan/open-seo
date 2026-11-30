@@ -365,6 +365,17 @@ async function runScheduled(cron: string, env: Env) {
     } catch (err) {
       console.error("[cron] Search Console history sync failed:", err);
     }
+    // Fork addition (FORK-CHANGES.md): daily Bing Webmaster Tools sync.
+    try {
+      const { BingSyncService } =
+        await import("@/server/features/bing/services/BingSyncService");
+      const result = await withPgClient(() =>
+        BingSyncService.syncAllConnectedProjects(),
+      );
+      console.log("[bing] daily sync", result);
+    } catch (err) {
+      console.error("[cron] Bing sync failed:", err);
+    }
     return;
   }
 

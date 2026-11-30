@@ -100,7 +100,18 @@ upstream's version and re-apply the marked lines (each carries a
   (`api.svc/json`, the protocol Bing kept when SOAP and POX were retired on
   2026-08-31). The connected card shows what Bing holds for the site (how
   far back site traffic, top queries and top pages go, and how often they
-  have a row), read live; nothing is stored or synced yet.
+  have a row), read live. Bing's daily traffic and its top queries and pages
+  are stored (`bing_daily_totals`, `bing_daily_terms`) on connect, by the
+  daily `17 3 * * *` cron, and on a read when the copy is over 20 hours old;
+  each sync rewrites only the days Bing returned, so history past Bing's
+  six months stays. Search Insights has an All / Google / Bing switch
+  (`engine` in the URL, shown once Bing is connected): All adds Bing's clicks
+  and impressions to Google's on the cards (split under each), draws one
+  line per engine, and lists queries and pages with both engines' numbers
+  side by side; CTR and position stay Google's. Bing shows Bing's own cards,
+  chart and top queries and pages. Filters Bing can't apply (page, query,
+  page type, country, device) leave Bing out. The dashboard's Search cards
+  and chart use the All view.
 
 Our own files:
 
@@ -139,14 +150,15 @@ Our own files:
   `0050_fork_outreach_schedule.sql`, `0051_fork_analytics_source.sql`,
   `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`,
   `0080_fork_dataforseo_settings.sql`, `0081_fork_gsc_settled_through.sql`,
-  `0082_fork_gsc_newest_hour.sql`, `0084_fork_bing_webmaster.sql` and
+  `0082_fork_gsc_newest_hour.sql`, `0084_fork_bing_webmaster.sql`,
+  `0085_fork_bing_daily.sql` and
   `drizzle/pg/0026_fork_outreach_gsc.sql`
   … `0029_fork_analytics_source.sql`, `0056_fork_dataforseo_usage.sql`,
   `0057_fork_outreach_smtp_login.sql`, `0058_fork_dataforseo_settings.sql`,
   `0059_fork_gsc_settled_through.sql`, `0060_fork_gsc_newest_hour.sql`,
-  `0062_fork_bing_webmaster.sql`, with their snapshots
-  (`drizzle/sqlite/meta/0075–0084_snapshot.json`,
-  `drizzle/pg/meta/0053–0062_snapshot.json`)
+  `0062_fork_bing_webmaster.sql`, `0063_fork_bing_daily.sql`, with their
+  snapshots (`drizzle/sqlite/meta/0075–0085_snapshot.json`,
+  `drizzle/pg/meta/0053–0063_snapshot.json`)
 
 ## Intentional edits to upstream files
 
@@ -157,7 +169,7 @@ Our own files:
 | `src/db/schema-parity.test.ts`                                                                                                                                                                                                                                                                                                                                                                | Include our modules                                                                                                                                                                                                                                                                                                                                                                                  | Keeps the SQLite/Postgres parity guard covering our tables                                                                                           |
 | `src/server/mcp/server.ts`                                                                                                                                                                                                                                                                                                                                                                    | Import `registerForkTools` and call it at the end of `registerOpenSeoTools`                                                                                                                                                                                                                                                                                                                          | MCP tool registration (also reaches the Every App catalog)                                                                                           |
 | `src/server/everyapp/tools.test.ts`                                                                                                                                                                                                                                                                                                                                                           | Tool count 85 + our 27 = 112                                                                                                                                                                                                                                                                                                                                                                         | Our tools are in the catalog                                                                                                                         |
-| `src/server.ts`                                                                                                                                                                                                                                                                                                                                                                               | One try/catch call to `GscHistorySyncService.syncAllConnectedProjects()` in the daily `17 3 * * *` cron branch, and one to `refreshPartialDays()` in the 5-minute branch once per quarter hour                                                                                                                                                                                                       | Search Console history: daily, and the partial days every 15 minutes                                                                                 |
+| `src/server.ts`                                                                                                                                                                                                                                                                                                                                                                               | One try/catch call each to `GscHistorySyncService.syncAllConnectedProjects()` and `BingSyncService.syncAllConnectedProjects()` in the daily `17 3 * * *` cron branch, and one to `refreshPartialDays()` in the 5-minute branch once per quarter hour                                                                                                                                                 | Search Console history: daily, and the partial days every 15 minutes; Bing daily                                                                     |
 | `src/server.ts`                                                                                                                                                                                                                                                                                                                                                                               | `scheduled` body moved into `runScheduled(cron, env)`; `OutreachScheduler.tick()` in the 5-minute branch; the `INTERNAL_CRON_PATH` route calling `runScheduled`                                                                                                                                                                                                                                      | Scheduled outreach sending; crons for local Docker                                                                                                   |
 | `compose.yaml`                                                                                                                                                                                                                                                                                                                                                                                | The `scheduler` sidecar service                                                                                                                                                                                                                                                                                                                                                                      | Calls the internal cron endpoint every 5 minutes                                                                                                     |
 | `src/client/navigation/items.ts`                                                                                                                                                                                                                                                                                                                                                              | "Search Insights" and "Outreach" items in My Site, "GSC Insights" and "Local SEO" left out; "Brand Lookup" kept in the AI Visibility group; "Agent setup" out of the AI Tools group (it links to Settings before any project exists)                                                                                                                                                                 | Navigation (owner's choices)                                                                                                                         |
@@ -219,8 +231,9 @@ D1 (`wrangler d1 migrations apply`, folder `drizzle/sqlite`) tracks applied
 migrations by file name; installs already have ours applied as
 `0048_fork_outreach_gsc.sql` … `0051_fork_analytics_source.sql` (and
 `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`, `0080_fork_dataforseo_settings.sql`,
-`0081_fork_gsc_settled_through.sql`, `0082_fork_gsc_newest_hour.sql` and
-`0084_fork_bing_webmaster.sql`, added after the last merge). So:
+`0081_fork_gsc_settled_through.sql`, `0082_fork_gsc_newest_hour.sql`,
+`0084_fork_bing_webmaster.sql` and `0085_fork_bing_daily.sql`, added after
+the last merge). So:
 
 1. Never rename our SQL files. Upstream files that share a number (upstream's
    own `0048_…` and later) still apply, because the names differ.

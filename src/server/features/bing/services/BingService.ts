@@ -14,6 +14,7 @@ import {
   SecretKeyMissingError,
 } from "@/server/lib/secretBox";
 import { BingRepository } from "@/server/features/bing/repositories/BingRepository";
+import { BingSyncService } from "@/server/features/bing/services/BingSyncService";
 
 // Fork addition (FORK-CHANGES.md): connecting a project to Bing Webmaster
 // Tools. A key is stored once per organization, encrypted, and can serve
@@ -195,6 +196,11 @@ async function connect(input: {
       input.key,
     );
     await requireVerifiedSite(apiKey, input.siteUrl);
+    // Another site's stored numbers go with its old connection.
+    const previous = await BingRepository.getConnection(input.projectId);
+    if (previous && previous.siteUrl !== input.siteUrl) {
+      await BingRepository.deleteConnection(input.projectId);
+    }
     await BingRepository.saveConnection({
       projectId: input.projectId,
       credentialId: storedId ?? (await storeKey(input.organizationId, apiKey)),
@@ -203,6 +209,7 @@ async function connect(input: {
   } catch (error) {
     explain(error);
   }
+  await BingSyncService.syncProject(input.projectId);
   return getView(input.projectId, input.organizationId);
 }
 
@@ -232,6 +239,7 @@ async function replaceKey(input: {
   } catch (error) {
     explain(error);
   }
+  await BingSyncService.syncProject(input.projectId);
   return getView(input.projectId, input.organizationId);
 }
 

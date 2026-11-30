@@ -5,9 +5,11 @@ import {
   BingService,
   BingSetupError,
 } from "@/server/features/bing/services/BingService";
+import { BingSearchService } from "@/server/features/bing/services/BingSearchService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   bingProjectSchema,
+  bingSearchSchema,
   connectBingSchema,
   listBingSitesSchema,
   replaceBingKeySchema,
@@ -109,4 +111,17 @@ export const getBingDataSummary = createServerFn({ method: "POST" })
         projectId: context.projectId,
       }),
     ),
+  );
+
+/** Bing's stored numbers for a Search Insights period; null when the project
+ *  has no Bing connection. Syncs first when the stored copy is a day old. */
+export const getBingSearch = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(bingSearchSchema)
+  .handler(async ({ data, context }) =>
+    BingSearchService.getSearch(context.projectId, {
+      current: data.current,
+      previous: data.previous,
+      chart: data.chart,
+    }),
   );

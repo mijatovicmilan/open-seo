@@ -1,0 +1,76 @@
+import {
+  ChartPanel,
+  periodText,
+} from "@/client/features/gsc-history/ChartPanel";
+import { MetricCards } from "@/client/features/gsc-history/MetricCards";
+import type { MetricKey } from "@/client/features/gsc-history/searchSeries";
+import type { Insights } from "@/client/features/gsc-history/types";
+import {
+  asBingInsights,
+  BING_CARDS,
+  type BingSearch,
+} from "@/client/features/bing/bingSearch";
+import {
+  BingSourceNote,
+  BingTermsSection,
+} from "@/client/features/bing/BingSearchParts";
+
+// Fork addition (FORK-CHANGES.md): Search Insights with the engine switch on
+// Bing: Bing's totals, chart and top queries and pages for the period.
+
+export function BingInsightsView({
+  projectId,
+  insights,
+  bing,
+  filtered,
+  metrics,
+  granularity,
+  onMetrics,
+  onShowDays,
+}: {
+  projectId: string;
+  insights: Insights;
+  bing: BingSearch;
+  filtered: boolean;
+  metrics: MetricKey[];
+  granularity: "day" | "week" | "month";
+  onMetrics: (metrics: MetricKey[]) => void;
+  onShowDays: () => void;
+}) {
+  if (filtered) return <BingSourceNote bing={bing} filtered />;
+  const view = asBingInsights(insights, bing);
+  const picked = metrics.filter((key) => BING_CARDS.includes(key));
+  const selected: MetricKey[] = picked.length
+    ? picked
+    : ["clicks", "impressions"];
+  const { period } = view;
+  return (
+    <>
+      <MetricCards
+        totals={view.totals}
+        prevTotals={view.prevTotals}
+        selected={selected}
+        onChange={onMetrics}
+        compareLabel={period.previous ? periodText(period.previous) : null}
+        only={BING_CARDS}
+      />
+      <ChartPanel
+        projectId={projectId}
+        insights={view}
+        metrics={selected}
+        granularity={granularity}
+        onShowDays={onShowDays}
+      />
+      <p className="text-xs text-muted-foreground">
+        Totals and the tables below cover {periodText(period.current)}
+        {period.previous && (view.prevTotals?.impressions ?? 0) > 0
+          ? `, compared with ${periodText(period.previous)}`
+          : ""}
+        . Bing reports its top queries and pages only, and its own Pacific days.
+      </p>
+      <BingTermsSection kind="query" rows={bing.queries} engine="bing" />
+      <BingTermsSection kind="page" rows={bing.pages} engine="bing" />
+      <BingSourceNote bing={bing} filtered={false} />
+    </>
+  );
+}

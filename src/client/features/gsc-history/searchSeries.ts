@@ -18,7 +18,11 @@ export type MetricKey =
   | "ctr"
   | "position"
   | "visits"
-  | "signups";
+  | "signups"
+  // Fork addition (FORK-CHANGES.md): Bing Webmaster Tools, beside Google's
+  // lines in the combined view (client/features/bing/bingSearch).
+  | "bingClicks"
+  | "bingImpressions";
 export type Granularity = "auto" | "day" | "week" | "month";
 
 const count = (value: number) => Math.round(value).toLocaleString("en-US");
@@ -83,6 +87,23 @@ export const METRICS: Record<
     // The chart set has five colours: a violet mixed from two of them keeps
     // signups apart from visits (pink) and clicks (blue).
     color: "color-mix(in oklab, var(--chart-1) 50%, var(--chart-5))",
+  },
+  // Bing's lines take the hue of Google's, pulled toward green.
+  bingClicks: {
+    key: "bingClicks",
+    name: "Bing clicks",
+    integer: true,
+    format: count,
+    minTop: 4,
+    color: "color-mix(in oklab, var(--chart-1) 45%, var(--chart-3))",
+  },
+  bingImpressions: {
+    key: "bingImpressions",
+    name: "Bing impressions",
+    integer: true,
+    format: count,
+    minTop: 10,
+    color: "color-mix(in oklab, var(--chart-2) 45%, var(--chart-3))",
   },
 };
 
@@ -149,8 +170,15 @@ type Sums = {
   /** Null when the day has no PostHog data joined. */
   visits: number | null;
   signups: number | null;
+  bingClicks: number | null;
+  bingImpressions: number | null;
 };
-type Joined = { visits?: number | null; signups?: number | null };
+type Joined = {
+  visits?: number | null;
+  signups?: number | null;
+  bingClicks?: number | null;
+  bingImpressions?: number | null;
+};
 type SeriesDay = Insights["series"][number] &
   Joined & {
     compare:
@@ -172,6 +200,10 @@ function valueOf(sums: Sums, metric: MetricKey): number | null {
       return sums.visits;
     case "signups":
       return sums.signups;
+    case "bingClicks":
+      return sums.bingClicks;
+    case "bingImpressions":
+      return sums.bingImpressions;
   }
 }
 
@@ -182,12 +214,18 @@ export const METRIC_KEYS: MetricKey[] = [
   "position",
   "visits",
   "signups",
+  "bingClicks",
+  "bingImpressions",
 ];
 
 /** The metrics in the URL ("clicks,ctr"); clicks and impressions by default. */
 export function parseMetrics(value: string | undefined): MetricKey[] {
-  const picked = METRIC_KEYS.filter((key) =>
-    (value ?? "").split(",").includes(key),
+  // Bing's lines follow the clicks and impressions cards, never the URL.
+  const picked = METRIC_KEYS.filter(
+    (key) =>
+      key !== "bingClicks" &&
+      key !== "bingImpressions" &&
+      (value ?? "").split(",").includes(key),
   );
   return picked.length ? picked : ["clicks", "impressions"];
 }
@@ -198,6 +236,8 @@ const EMPTY_VALUES: Record<MetricKey, null> = {
   position: null,
   visits: null,
   signups: null,
+  bingClicks: null,
+  bingImpressions: null,
 };
 
 function valuesOf(sums: Sums): Record<MetricKey, number | null> {
@@ -208,6 +248,8 @@ function valuesOf(sums: Sums): Record<MetricKey, number | null> {
     position: valueOf(sums, "position"),
     visits: valueOf(sums, "visits"),
     signups: valueOf(sums, "signups"),
+    bingClicks: valueOf(sums, "bingClicks"),
+    bingImpressions: valueOf(sums, "bingImpressions"),
   };
 }
 
@@ -224,6 +266,12 @@ function add(
   sums.weighted += (day.position ?? 0) * day.impressions;
   if (day.visits != null) sums.visits = (sums.visits ?? 0) + day.visits;
   if (day.signups != null) sums.signups = (sums.signups ?? 0) + day.signups;
+  if (day.bingClicks != null) {
+    sums.bingClicks = (sums.bingClicks ?? 0) + day.bingClicks;
+  }
+  if (day.bingImpressions != null) {
+    sums.bingImpressions = (sums.bingImpressions ?? 0) + day.bingImpressions;
+  }
 }
 
 const emptySums = (): Sums => ({
@@ -232,6 +280,8 @@ const emptySums = (): Sums => ({
   weighted: 0,
   visits: null,
   signups: null,
+  bingClicks: null,
+  bingImpressions: null,
 });
 
 /** The first day the chart shows: a young site starts a few days before its

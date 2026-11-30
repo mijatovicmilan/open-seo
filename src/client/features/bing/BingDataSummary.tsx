@@ -20,7 +20,7 @@ function describeSpan(span: {
       : span.stepDays === 1
         ? ", daily"
         : `, every ${span.stepDays} days`;
-  return `${span.first} to ${span.last} (${span.dates} dates${cadence})`;
+  return `${span.first} to ${span.last} (${span.dates} ${span.dates === 1 ? "date" : "dates"}${cadence})`;
 }
 
 export function BingDataSummary({ projectId }: { projectId: string }) {

@@ -78,10 +78,13 @@ export function ChartPanel({
   metrics,
   granularity,
   onShowDays,
+  names,
 }: {
   projectId: string;
   insights: Insights;
   metrics: MetricKey[];
+  /** Fork addition (FORK-CHANGES.md): "Google clicks" beside Bing's line. */
+  names?: Partial<Record<MetricKey, string>>;
   granularity: "day" | "week" | "month";
   /** Switch to daily points when weeks or months are too few for a line. */
   onShowDays: () => void;
@@ -113,10 +116,12 @@ export function ChartPanel({
     () =>
       METRIC_KEYS.filter((key) => metrics.includes(key)).map((key) => ({
         key,
-        metric: METRICS[key],
+        metric: names?.[key]
+          ? { ...METRICS[key], name: names[key] }
+          : METRICS[key],
         color: METRICS[key].color,
       })),
-    [metrics],
+    [metrics, names],
   );
   const trimmed = from && insights.series[0] && from > insights.series[0].date;
   const [editor, setEditor] = useState<{

@@ -34,3 +34,14 @@ export const replaceBingKeySchema = z.object({
   projectId: z.string().min(1),
   apiKey: apiKeySchema,
 });
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const rangeSchema = z.object({ start: isoDay, end: isoDay });
+
+/** The period Search Insights shows, as Google's stored history resolved it. */
+export const bingSearchSchema = z.object({
+  projectId: z.string().min(1),
+  current: rangeSchema,
+  previous: rangeSchema.nullable(),
+  chart: rangeSchema,
+});

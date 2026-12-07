@@ -8,15 +8,15 @@ import {
 } from "@phosphor-icons/react";
 import { reverse } from "remeda";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
-import { Seg } from "@/client/components/optic";
+import { Btn, btnClass, Seg } from "@/client/components/optic";
 import {
   ANNOTATION_STYLES,
   formatDay,
 } from "@/client/features/gsc-history/annotationStyles";
 import type { Insights } from "@/client/features/gsc-history/types";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { safeHttpUrl } from "@/shared/safe-url";
 import {
   addSearchAnnotation,
   deleteSearchAnnotation,
@@ -131,7 +131,9 @@ export function NoteEditor({
   return createPortal(
     <form
       ref={ref}
-      className="fixed z-[1000] max-w-[calc(100vw-16px)] space-y-3 rounded-lg bg-popover p-3 text-popover-foreground shadow-lg ring-1 ring-foreground/10"
+      // The shared popover glass, for a popover placed by hand.
+      data-slot="popover-content"
+      className="fixed z-[1000] flex max-w-[calc(100vw-16px)] flex-col gap-3 p-4"
       style={{ left, top, width: POPOVER_WIDTH }}
       onSubmit={(event) => {
         event.preventDefault();
@@ -139,31 +141,29 @@ export function NoteEditor({
           setError("Say what happened.");
           return;
         }
-        if (value.url.trim() && !URL.canParse(value.url.trim())) {
+        if (value.url.trim() && !safeHttpUrl(value.url.trim())) {
           setError("Use a full link, starting with https://");
           return;
         }
         save.mutate(value);
       }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">
+      <div className="-mt-1 -mr-2 flex items-center justify-between gap-2">
+        <span className="o-sub-title">
           {value.id ? "Edit note" : "Add a note"}
         </span>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          className="text-muted-foreground"
+        <button
+          type="button"
+          className={`${btnClass("quiet", "sm")} o-icon-btn`}
           aria-label="Close"
           onClick={onClose}
         >
-          <X className="size-3.5" />
-        </Button>
+          <X aria-hidden />
+        </button>
       </div>
       <Input
         type="date"
         aria-label="Date"
-        className="h-9 text-sm"
         value={value.date}
         onChange={(event) =>
           setValue((current) => ({ ...current, date: event.target.value }))
@@ -171,6 +171,7 @@ export function NoteEditor({
       />
       <Seg
         label="Kind"
+        block
         options={KIND_ITEMS}
         value={value.kind}
         onChange={(kind) => setValue((current) => ({ ...current, kind }))}
@@ -181,7 +182,6 @@ export function NoteEditor({
         aria-label="What happened"
         placeholder="What happened"
         maxLength={200}
-        className="h-9 text-sm"
         value={value.label}
         onChange={(event) => {
           setError(null);
@@ -192,21 +192,20 @@ export function NoteEditor({
         type="url"
         aria-label="Link (optional)"
         placeholder="Link (optional)"
-        className="h-9 text-sm"
         value={value.url}
         onChange={(event) => {
           setError(null);
           setValue((current) => ({ ...current, url: event.target.value }));
         }}
       />
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      {error ? <p className="text-xs text-(--o-bad)">{error}</p> : null}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        <Btn variant="quiet" size="sm" onClick={onClose}>
           Cancel
-        </Button>
-        <Button type="submit" size="sm" pending={save.isPending}>
+        </Btn>
+        <Btn type="submit" variant="primary" size="sm" pending={save.isPending}>
           Save
-        </Button>
+        </Btn>
       </div>
     </form>,
     document.body,
@@ -238,15 +237,16 @@ export function NotesList({
   const listed = reverse(annotations.filter((a) => a.kind !== "first_seen"));
   if (listed.length === 0) return null;
   return (
-    <ul className="divide-y divide-border">
+    <ul className="divide-y divide-(--o-line)">
       {listed.map((note, index) => {
         const kind = note.kind;
+        const href = safeHttpUrl(note.url);
         return (
           <li
             key={note.id ?? `${kind}-${note.date}-${index}`}
-            className="flex items-center gap-3 py-1.5 text-sm"
+            className="flex min-h-9 items-center gap-3 py-1"
           >
-            <span className="w-24 shrink-0 text-xs tabular-nums text-muted-foreground">
+            <span className="w-24 shrink-0 text-xs text-(--o-ink-3) tabular-nums">
               {formatDay(note.date)}
             </span>
             <span
@@ -254,19 +254,19 @@ export function NotesList({
               style={{ backgroundColor: ANNOTATION_STYLES[kind].color }}
               aria-hidden
             />
-            <span className="hidden w-24 shrink-0 text-xs text-muted-foreground sm:inline">
+            <span className="hidden w-24 shrink-0 text-xs text-(--o-ink-2) sm:inline">
               {ANNOTATION_STYLES[kind].label}
             </span>
             <span
               className="min-w-0 flex-1 truncate"
               title={note.url ?? undefined}
             >
-              {note.url ? (
+              {href ? (
                 <a
-                  href={note.url}
+                  href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline-offset-4 hover:underline"
+                  className="hover:text-(--o-accent-text)"
                 >
                   {note.label}
                 </a>
@@ -276,10 +276,9 @@ export function NotesList({
             </span>
             {note.id && isManual(kind) ? (
               <span className="flex shrink-0 items-center">
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  className="text-muted-foreground"
+                <button
+                  type="button"
+                  className={`${btnClass("quiet", "sm")} o-icon-btn`}
                   aria-label="Edit note"
                   onClick={(event) => {
                     const rect = event.currentTarget.getBoundingClientRect();
@@ -295,23 +294,22 @@ export function NotesList({
                     );
                   }}
                 >
-                  <Pencil className="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  className="text-muted-foreground hover:text-destructive"
+                  <Pencil aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className={`${btnClass("quiet", "sm")} o-icon-btn hover:text-(--o-bad)`}
                   aria-label="Delete note"
                   disabled={remove.isPending}
                   onClick={() => {
                     if (note.id) remove.mutate(note.id);
                   }}
                 >
-                  <Trash2 className="size-3.5" />
-                </Button>
+                  <Trash2 aria-hidden />
+                </button>
               </span>
             ) : (
-              <span className="w-16 shrink-0 text-right text-xs text-muted-foreground">
+              <span className="w-16 shrink-0 text-right text-xs text-(--o-ink-3)">
                 Outreach
               </span>
             )}

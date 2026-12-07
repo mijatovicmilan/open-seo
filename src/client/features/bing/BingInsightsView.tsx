@@ -1,3 +1,5 @@
+import { FunnelSimpleIcon } from "@phosphor-icons/react";
+import { Panel, SectionMessage } from "@/client/components/optic";
 import {
   ChartPanel,
   periodText,
@@ -37,7 +39,22 @@ export function BingInsightsView({
   onMetrics: (metrics: MetricKey[]) => void;
   onShowDays: () => void;
 }) {
-  if (filtered) return <BingSourceNote bing={bing} filtered />;
+  if (filtered) {
+    return (
+      <>
+        <Panel>
+          <SectionMessage
+            icon={FunnelSimpleIcon}
+            title="Bing has no numbers for these filters"
+          >
+            Bing can&apos;t be split by page, query, page type, country or
+            device; clear the filters to see Bing.
+          </SectionMessage>
+        </Panel>
+        <BingSourceNote bing={bing} filtered={false} />
+      </>
+    );
+  }
   const view = asBingInsights(insights, bing);
   const picked = metrics.filter((key) => BING_CARDS.includes(key));
   const selected: MetricKey[] = picked.length
@@ -46,22 +63,27 @@ export function BingInsightsView({
   const { period } = view;
   return (
     <>
-      <MetricCards
-        totals={view.totals}
-        prevTotals={view.prevTotals}
-        selected={selected}
-        onChange={onMetrics}
-        compareLabel={period.previous ? periodText(period.previous) : null}
-        only={BING_CARDS}
-      />
-      <ChartPanel
-        projectId={projectId}
-        insights={view}
-        metrics={selected}
-        granularity={granularity}
-        onShowDays={onShowDays}
-      />
-      <p className="text-xs text-muted-foreground">
+      <section
+        className="o-panel o-thick o-cast o-area-search-performance"
+        aria-label="Bing performance"
+      >
+        <MetricCards
+          totals={view.totals}
+          prevTotals={view.prevTotals}
+          selected={selected}
+          onChange={onMetrics}
+          compareLabel={period.previous ? periodText(period.previous) : null}
+          only={BING_CARDS}
+        />
+        <ChartPanel
+          projectId={projectId}
+          insights={view}
+          metrics={selected}
+          granularity={granularity}
+          onShowDays={onShowDays}
+        />
+      </section>
+      <p className="px-1 text-xs leading-[18px] text-(--o-ink-2)">
         Totals and the tables below cover {periodText(period.current)}
         {period.previous && (view.prevTotals?.impressions ?? 0) > 0
           ? `, compared with ${periodText(period.previous)}`

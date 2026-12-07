@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { TableCell } from "@/client/components/ui/table";
 import {
   pageSection,
   sectionLabel,
@@ -26,33 +25,21 @@ export function TypePill({ url }: { url: string }) {
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center rounded-full border px-2 text-xs font-medium whitespace-nowrap",
-        top && "border-border bg-muted text-muted-foreground",
+        "inline-flex h-5 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap",
+        top &&
+          "bg-(--o-fill) text-(--o-ink-2) shadow-[inset_0_0_0_1px_var(--o-line)]",
       )}
       style={
         top
           ? undefined
           : {
               backgroundColor: `oklch(70% 0.14 ${hue} / 0.16)`,
-              borderColor: `oklch(70% 0.14 ${hue} / 0.35)`,
-              color: `color-mix(in oklab, oklch(65% 0.15 ${hue}) 75%, var(--foreground))`,
+              boxShadow: `inset 0 0 0 1px oklch(70% 0.14 ${hue} / 0.35)`,
+              color: `color-mix(in oklab, oklch(65% 0.15 ${hue}) 75%, var(--o-ink))`,
             }
       }
     >
       {sectionLabel(section)}
     </span>
-  );
-}
-
-/** The page's type, its first folder. */
-export function TypeCell({ url }: { url: string | null }) {
-  return (
-    <TableCell>
-      {url ? (
-        <TypePill url={url} />
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      )}
-    </TableCell>
   );
 }

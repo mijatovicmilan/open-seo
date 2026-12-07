@@ -6,16 +6,13 @@ export const ANNOTATION_STYLES: Record<
   Annotation["kind"],
   { color: string; label: string }
 > = {
-  // Theme tokens, so notes follow the app's light and dark palettes.
-  deploy: { color: "var(--warning)", label: "Deploy" },
-  page: { color: "var(--success)", label: "Page" },
+  // Optic tokens, so notes follow the light and dark palettes.
+  deploy: { color: "var(--o-warn)", label: "Deploy" },
+  page: { color: "var(--o-good)", label: "Page" },
   link: { color: "var(--chart-5)", label: "Link" },
-  note: {
-    color: "color-mix(in oklab, var(--foreground) 45%, transparent)",
-    label: "Note",
-  },
+  note: { color: "var(--o-ink-3)", label: "Note" },
   outreach: { color: "var(--chart-5)", label: "Outreach link" },
-  first_seen: { color: "var(--info)", label: "New page" },
+  first_seen: { color: "var(--o-info)", label: "New page" },
 };
 
 export function formatDay(day: string): string {

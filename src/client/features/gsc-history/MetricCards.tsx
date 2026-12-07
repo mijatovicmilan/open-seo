@@ -1,9 +1,14 @@
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
+import { cssVars } from "@/client/components/optic";
 import {
   METRICS,
   type MetricKey,
 } from "@/client/features/gsc-history/searchSeries";
 import type { Insights } from "@/client/features/gsc-history/types";
+
+// Upstream's metric tiles (search-performance Performance): the styles are
+// its `sp-tile` classes, so a parent carries `o-area-search-performance`.
 
 // Fork addition (FORK-CHANGES.md): visits and signups from PostHog.
 type Totals = Insights["totals"] &
@@ -12,7 +17,8 @@ type Totals = Insights["totals"] &
   >;
 
 // On tiny numbers a percentage misleads (3 to 39 impressions is "+1200%"),
-// so under 20 the change is shown as a plain difference.
+// so under 20 the change is shown as a plain difference. The arrow points
+// up when the change is good: for position, when the number fell.
 function change(
   key: MetricKey,
   current: number,
@@ -23,33 +29,27 @@ function change(
     const diff = previous - current;
     return Math.abs(diff) < 0.05
       ? null
-      : {
-          text: `${diff > 0 ? "+" : ""}${diff.toFixed(1)}`,
-          improved: diff > 0,
-        };
+      : { text: Math.abs(diff).toFixed(1), improved: diff > 0 };
   }
   if (previous <= 0) return null;
   if (key !== "ctr" && previous < 20) {
     const diff = current - previous;
     return diff === 0
       ? null
-      : {
-          text: `${diff > 0 ? "+" : ""}${diff.toLocaleString("en-US")}`,
-          improved: diff > 0,
-        };
+      : { text: Math.abs(diff).toLocaleString("en-US"), improved: diff > 0 };
   }
   const pct = ((current - previous) / previous) * 100;
   return Math.abs(pct) < 0.05
     ? null
-    : { text: `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`, improved: pct > 0 };
+    : { text: `${Math.abs(pct).toFixed(1)}%`, improved: pct > 0 };
 }
 
 const KEYS: MetricKey[] = ["clicks", "impressions", "ctr", "position"];
 const JOINED_KEYS: MetricKey[] = ["visits", "signups"];
 
 /** Period totals that double as the chart's metric toggles, as in Search
- *  Console: each selected card is a line on the chart, in the card's colour.
- *  At least one stays selected. */
+ *  Console: each lit tile is a line on the chart, keyed in its colour.
+ *  At least one stays lit. */
 export function MetricCards({
   totals,
   prevTotals,
@@ -59,6 +59,7 @@ export function MetricCards({
   only,
   names,
   breakdown,
+  compact = false,
 }: {
   totals: Totals;
   prevTotals: Totals | null;
@@ -70,17 +71,21 @@ export function MetricCards({
   only?: MetricKey[];
   names?: Partial<Record<MetricKey, string>>;
   breakdown?: Partial<Record<MetricKey, string>>;
+  /** The details panel's narrower version. */
+  compact?: boolean;
 }) {
   const all = totals.visits === undefined ? KEYS : [...KEYS, ...JOINED_KEYS];
   const keys = only ? all.filter((key) => only.includes(key)) : all;
   return (
     <div
-      className={`grid gap-2 ${keys.length > 4 ? "grid-cols-3 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-4"}`}
+      className={cn("sp-tiles", compact && "sp-compact")}
       role="group"
-      aria-label="Chart metrics"
+      aria-label="Metrics shown in the chart"
+      style={cssVars({ "--n": String(keys.length) })}
     >
       {keys.map((key) => {
         const metric = METRICS[key];
+        const name = names?.[key] ?? metric.name;
         const value = totals[key] ?? 0;
         const previous = prevTotals?.[key];
         const delta =
@@ -93,8 +98,17 @@ export function MetricCards({
           <button
             key={key}
             type="button"
+            className={cn("sp-tile", active && "o-thick o-cast")}
             aria-pressed={active}
-            title={last ? "At least one metric stays on" : undefined}
+            data-on={active ? "" : undefined}
+            style={cssVars({ "--c": metric.color })}
+            title={
+              last
+                ? "At least one metric stays on"
+                : active
+                  ? `Hide ${name} from the chart`
+                  : `Show ${name} in the chart`
+            }
             onClick={() => {
               if (last) return;
               onChange(
@@ -103,70 +117,39 @@ export function MetricCards({
                   : [...selected, key],
               );
             }}
-            style={
-              active
-                ? {
-                    borderColor: metric.color,
-                    backgroundColor: `color-mix(in oklab, ${metric.color} 8%, var(--card))`,
-                  }
-                : undefined
-            }
-            className={cn(
-              "min-w-0 rounded-lg border bg-card px-3 py-2 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              active ? "" : "border-border hover:bg-foreground/[0.03]",
-            )}
           >
-            <div className="flex items-center gap-1.5 truncate text-[11px] uppercase tracking-wide text-muted-foreground">
-              <span
-                className={cn(
-                  "flex size-3 shrink-0 items-center justify-center rounded-sm border",
-                  active ? "" : "border-foreground/30",
-                )}
-                style={
-                  active
-                    ? {
-                        backgroundColor: metric.color,
-                        borderColor: metric.color,
-                      }
-                    : undefined
-                }
-                aria-hidden
-              >
-                {active ? (
-                  <svg viewBox="0 0 12 12" className="size-2.5 text-card">
-                    <path
-                      d="M2.5 6.2 5 8.5l4.5-5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                ) : null}
-              </span>
-              {names?.[key] ?? metric.name}
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-lg font-semibold tabular-nums text-foreground">
-                {empty ? "—" : metric.format(value)}
-              </span>
-              {delta ? (
-                <span
-                  className={cn(
-                    "text-xs tabular-nums",
-                    delta.improved ? "text-success" : "text-destructive",
-                  )}
-                  title={compareLabel ? `vs ${compareLabel}` : undefined}
-                >
-                  {delta.text}
-                </span>
+            <span className="sp-tile-k">
+              <i className="sp-key-box" aria-hidden />
+              <span className="truncate">{name}</span>
+            </span>
+            <span className="sp-tile-v">
+              {empty ? "–" : metric.format(value)}
+            </span>
+            <span className="sp-tile-d">
+              {delta && previous !== undefined && !empty ? (
+                <>
+                  <span
+                    className="sp-delta"
+                    data-tone={delta.improved ? "good" : "bad"}
+                    title={compareLabel ? `vs ${compareLabel}` : undefined}
+                  >
+                    {delta.improved ? (
+                      <ArrowUpIcon aria-hidden />
+                    ) : (
+                      <ArrowDownIcon aria-hidden />
+                    )}
+                    {delta.text}
+                  </span>
+                  <span className="sp-tile-was">
+                    vs {metric.format(previous)}
+                  </span>
+                </>
               ) : null}
-            </div>
+            </span>
             {breakdown?.[key] ? (
-              <div className="truncate text-[11px] tabular-nums text-muted-foreground">
+              <span className="max-w-full truncate text-xs text-(--o-ink-3) tabular-nums">
                 {breakdown[key]}
-              </div>
+              </span>
             ) : null}
           </button>
         );

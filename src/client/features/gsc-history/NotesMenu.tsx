@@ -4,7 +4,7 @@ import {
   NotePencilIcon as NotebookPen,
   PlusIcon as Plus,
 } from "@phosphor-icons/react";
-import { Button } from "@/client/components/ui/button";
+import { Btn, btnClass } from "@/client/components/optic";
 import {
   Popover,
   PopoverContent,
@@ -42,29 +42,27 @@ export function NotesMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
+          <button
             ref={trigger}
-            variant="ghost"
-            size="xs"
-            className="shrink-0 text-muted-foreground"
+            type="button"
+            className={`${btnClass("quiet", "sm")} shrink-0`}
           />
         }
       >
-        <NotebookPen data-icon="inline-start" />
+        <NotebookPen aria-hidden />
         Notes
-        {count > 0 ? (
-          <span className="rounded-full bg-muted px-1.5 text-[11px] leading-4 tabular-nums text-foreground">
-            {count}
-          </span>
-        ) : null}
-        <ChevronDown data-icon="inline-end" />
+        {count > 0 ? <span className="o-badge">{count}</span> : null}
+        <ChevronDown aria-hidden />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[min(34rem,calc(100vw-2rem))]">
+      <PopoverContent
+        align="end"
+        className="w-[min(34rem,calc(100vw-2rem))] gap-2"
+      >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-medium">Notes</span>
-          <Button
-            variant="outline"
-            size="xs"
+          <span className="o-sub-title">Notes</span>
+          <Btn
+            size="sm"
+            icon={<Plus aria-hidden />}
             onClick={() => {
               setOpen(false);
               onEdit(
@@ -78,8 +76,8 @@ export function NotesMenu({
               );
             }}
           >
-            <Plus data-icon="inline-start" /> Add note
-          </Button>
+            Add note
+          </Btn>
         </div>
         {count > 0 ? (
           <div className="max-h-72 overflow-y-auto">
@@ -93,7 +91,7 @@ export function NotesMenu({
             />
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-[18px] text-(--o-ink-2)">
             Mark a deploy, a new page or a link earned elsewhere. You can also
             click a day on the chart.
           </p>

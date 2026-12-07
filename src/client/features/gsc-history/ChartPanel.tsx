@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import { TimeSeriesChart } from "@/client/features/charts/TimeSeriesChart";
 import {
   type NoteAnchor,
@@ -18,8 +18,9 @@ import {
 } from "@/client/features/gsc-history/searchSeries";
 import type { Insights } from "@/client/features/gsc-history/types";
 
-// The Search Insights chart card: legend, notes (add from the chart or the
-// Notes menu, which also lists them) and the chart itself.
+// The chart half of the Search Insights summary panel (upstream's
+// `sp-chart-wrap`): legend, notes (add from the chart or the Notes menu,
+// which also lists them) and the chart itself.
 
 function addDay(day: string, days: number) {
   const date = new Date(`${day}T00:00:00Z`);
@@ -172,36 +173,37 @@ export function ChartPanel({
     .filter(Boolean)
     .join(", ");
   return (
-    <section className="rounded-xl border border-border bg-card p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="sp-chart-wrap">
+      <div className="sp-chart-head">
         {/* Fork change (FORK-CHANGES.md): one short legend row; the full
             dates and what is missing are in its tooltip. */}
-        <div className="flex min-w-0 items-center gap-4 overflow-hidden text-xs whitespace-nowrap text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5" title={rangeTitle}>
-            <span className="h-0.5 w-4 rounded bg-foreground/70" />
+        <span className="sp-legend min-w-0 overflow-hidden">
+          <span title={rangeTitle}>
+            <i className="sp-swatch" aria-hidden />
             {legendRange(shownStart, shownEnd)}
           </span>
           {comparable && period.previous && previousStart && !noData ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded bg-foreground/25" />
+            <span>
+              <i className="sp-swatch opacity-40" aria-hidden />
               vs {legendRange(previousStart, period.previous.end)}
             </span>
           ) : null}
           {fresh && !noData && (includesPartial || hasPartial) ? (
             <span
-              className="inline-flex min-w-0 items-center gap-1.5"
+              className="min-w-0"
               title="Search Console is still adding data for these days (fresh data), so they are lower than they will end up."
             >
               {includesPartial ? null : (
-                <span className="w-4 border-t-2 border-dotted border-foreground/30" />
+                <i className="sp-swatch border-dotted!" aria-hidden />
               )}
               {shortRange(fresh.start, fresh.end)} partial
               {lastHour ? (
-                <span className="text-foreground/80">· {lastHour}</span>
+                <span className="text-(--o-ink-3)">· {lastHour}</span>
               ) : null}
             </span>
           ) : null}
-        </div>
+        </span>
+        <span className="o-grow" />
         <NotesMenu
           projectId={projectId}
           insights={insights}
@@ -210,20 +212,25 @@ export function ChartPanel({
         />
       </div>
       {noData ? (
-        <div className="flex h-60 items-center justify-center text-sm text-muted-foreground">
-          {Object.values(insights.filter).some(Boolean)
-            ? "No impressions with these filters in this period."
-            : "No impressions in this period."}
+        <div className="sp-chart-empty h-60">
+          {Object.values(insights.filter).some(Boolean) ? (
+            <b>No impressions with these filters in this period</b>
+          ) : (
+            <>
+              <b>No impressions in this period</b>
+              <span>New sites and pages can take a few days to appear.</span>
+            </>
+          )}
         </div>
       ) : granularity !== "day" && points.length < 3 ? (
-        <div className="flex h-60 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+        <div className="sp-chart-empty h-60 justify-items-center">
           <span>
             {points.length === 1 ? "One" : "Two"} {granularity}
             {points.length === 1 ? "" : "s"} of data so far, too few for a line.
           </span>
-          <Button variant="outline" size="sm" onClick={onShowDays}>
+          <Btn size="sm" className="mt-2" onClick={onShowDays}>
             Show by day
-          </Button>
+          </Btn>
         </div>
       ) : (
         <TimeSeriesChart
@@ -268,6 +275,6 @@ export function ChartPanel({
           onClose={() => setEditor(null)}
         />
       ) : null}
-    </section>
+    </div>
   );
 }

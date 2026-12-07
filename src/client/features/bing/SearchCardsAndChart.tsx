@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   ChartPanel,
   periodText,
@@ -17,7 +18,8 @@ import {
 
 // Fork addition (FORK-CHANGES.md): the metric cards and chart of Search
 // Insights and the dashboard: Google's, with PostHog's visits and signups
-// when joined and Bing's clicks and impressions when given.
+// when joined and Bing's clicks and impressions when given. One Optic panel,
+// tiles over the chart, like upstream's GSC Insights summary.
 
 type Signups = Parameters<typeof withSignupSeries>[1];
 
@@ -30,6 +32,7 @@ export function SearchCardsAndChart({
   granularity,
   onMetrics,
   onShowDays,
+  head,
 }: {
   projectId: string;
   insights: Insights;
@@ -39,12 +42,18 @@ export function SearchCardsAndChart({
   granularity: "day" | "week" | "month";
   onMetrics: (metrics: MetricKey[]) => void;
   onShowDays: () => void;
+  /** A PanelHead above the tiles (the dashboard's). */
+  head?: ReactNode;
 }) {
   const { period } = insights;
   const combined = bing ? combinedTotals(insights, bing) : null;
   const series = withSignupSeries(insights, signups);
   return (
-    <>
+    <section
+      className="o-panel o-thick o-cast o-area-search-performance"
+      aria-label="Search performance"
+    >
+      {head}
       <MetricCards
         totals={{
           ...(combined?.totals ?? insights.totals),
@@ -72,6 +81,6 @@ export function SearchCardsAndChart({
         granularity={granularity}
         onShowDays={onShowDays}
       />
-    </>
+    </section>
   );
 }

@@ -5,13 +5,12 @@ import {
 } from "@phosphor-icons/react";
 import { cn } from "cn";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+  DataGrid,
+  Panel,
+  PanelHead,
+  SectionMessage,
+  type GridColumn,
+} from "@/client/components/optic";
 import {
   formatCount,
   formatCtr,
@@ -20,12 +19,38 @@ import {
 import { formatDay } from "@/client/features/gsc-history/annotationStyles";
 import type { InsightsTarget } from "@/client/features/gsc-history/InsightsDetailSheet";
 import type { Insights } from "@/client/features/gsc-history/types";
-import { TypeCell, TypePill } from "@/client/features/gsc-history/TypePill";
+import { TypePill } from "@/client/features/gsc-history/TypePill";
 
-/** Clicking a page or query in any table opens its details panel. */
-export const InsightsOpenContext = createContext<
-  ((target: InsightsTarget) => void) | null
->(null);
+/** Clicking a row, page or query in any table opens its details panel;
+ *  the open one is the table's current row. */
+export const InsightsOpenContext = createContext<{
+  open: (target: InsightsTarget) => void;
+  current: InsightsTarget | null;
+} | null>(null);
+
+function sameTarget(a: InsightsTarget, b: InsightsTarget) {
+  return "page" in a
+    ? "page" in b && a.page === b.page
+    : "query" in b && a.query === b.query;
+}
+
+/** DataGrid props that open a row's page or query in the details panel. */
+export function useRowOpen<T>(
+  rows: T[],
+  getRowId: (row: T) => string,
+  target: (row: T) => InsightsTarget,
+): { onRowOpen?: (row: T) => void; currentRowId?: string | null } {
+  const context = useContext(InsightsOpenContext);
+  if (!context) return {};
+  const { open, current } = context;
+  const currentRow = current
+    ? rows.find((row) => sameTarget(target(row), current))
+    : undefined;
+  return {
+    onRowOpen: (row) => open(target(row)),
+    currentRowId: currentRow ? getRowId(currentRow) : null,
+  };
+}
 
 export function pathOf(url: string) {
   try {
@@ -36,15 +61,26 @@ export function pathOf(url: string) {
   }
 }
 
-/** A URL shown as its path, cut to the cell's width; the full URL on hover.
- *  The cell around it sets the width (`w-full max-w-0` takes what is left). */
+/** The row's own query or page, in the row's first column. */
+export function KeyText({ text, title }: { text: string; title?: string }) {
+  return (
+    <span
+      className="block truncate font-medium text-(--o-ink)"
+      title={title ?? text}
+    >
+      {text}
+    </span>
+  );
+}
+
+/** A page beside the row's query: its path, which opens the page itself. */
 export function PageCell({ url }: { url: string | null }) {
-  const onOpen = useContext(InsightsOpenContext);
-  if (!url) return <span className="text-muted-foreground">—</span>;
+  const context = useContext(InsightsOpenContext);
+  if (!url) return <span className="o-nil">–</span>;
   const label = pathOf(url);
-  if (!onOpen) {
+  if (!context) {
     return (
-      <span title={url} className="block truncate">
+      <span title={url} className="block truncate text-(--o-ink-2)">
         {label}
       </span>
     );
@@ -53,51 +89,25 @@ export function PageCell({ url }: { url: string | null }) {
     <button
       type="button"
       title={url}
-      onClick={() => onOpen({ page: url })}
-      className="block max-w-full truncate rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      onClick={(event) => {
+        // The row opens its query; this opens the page.
+        event.stopPropagation();
+        context.open({ page: url });
+      }}
+      className="block max-w-full truncate rounded-(--o-r-xs) text-left text-(--o-ink-2) outline-none hover:text-(--o-accent-text) focus-visible:outline-2 focus-visible:outline-(--o-focus)"
     >
       {label}
     </button>
   );
 }
 
-export function QueryCell({
-  query,
-  className = "w-full max-w-0",
-}: {
-  query: string;
-  className?: string;
-}) {
-  const onOpen = useContext(InsightsOpenContext);
+/** A signed whole-number change in the good or bad colour. */
+function SignedChange({ value }: { value: number }) {
+  if (value === 0) return <span className="text-(--o-ink-3)">0</span>;
   return (
-    <TableCell className={className}>
-      {onOpen ? (
-        <button
-          type="button"
-          title={query}
-          onClick={() => onOpen({ query })}
-          className="block max-w-full truncate rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {query}
-        </button>
-      ) : (
-        <span className="block truncate">{query}</span>
-      )}
-    </TableCell>
-  );
-}
-
-// Query and page side by side share the free width.
-const QUERY_HALF = "w-1/2 max-w-0";
-const PAGE_HALF = "w-1/2 max-w-0";
-
-function Delta({ current, previous }: { current: number; previous: number }) {
-  const diff = current - previous;
-  if (diff === 0) return <span className="text-muted-foreground">0</span>;
-  return (
-    <span className={diff > 0 ? "text-success" : "text-destructive"}>
-      {diff > 0 ? "+" : ""}
-      {formatCount(diff)}
+    <span className={value > 0 ? "text-(--o-good)" : "text-(--o-bad)"}>
+      {value > 0 ? "+" : "−"}
+      {formatCount(Math.abs(value))}
     </span>
   );
 }
@@ -116,228 +126,245 @@ export function InsightSection({
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="font-semibold">
-          {title}
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            {count}
-          </span>
-        </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{why}</p>
-      </div>
+    <Panel className="min-w-0">
+      <PanelHead title={title} count={count} />
+      <p className="-mt-1 px-5 pb-3.5 text-xs leading-[18px] text-(--o-ink-2)">
+        {why}
+      </p>
       {count === 0 ? (
-        <p className="px-4 py-5 text-sm text-muted-foreground">{empty}</p>
+        <SectionMessage compact divider title={empty} />
       ) : (
-        <div className="overflow-x-auto">{children}</div>
+        children
       )}
-    </section>
+    </Panel>
   );
 }
+
+export const typeColumn = <T,>(
+  page: (row: T) => string | null,
+  hideBelow: number,
+): GridColumn<T> => ({
+  id: "type",
+  header: "Type",
+  width: "120px",
+  hideBelow,
+  cell: (row) => {
+    const url = page(row);
+    return url ? <TypePill url={url} /> : <span className="o-nil">–</span>;
+  },
+});
+
+export const numberColumn = <T,>(
+  id: string,
+  header: string,
+  width: string,
+  cell: (row: T) => ReactNode,
+  hideBelow?: number,
+): GridColumn<T> => ({ id, header, width, align: "end", cell, hideBelow });
+
+type ChangeRow = Insights["changes"]["rising"][number];
+
+const sign = (value: number) => (value > 0 ? "+" : "");
+
+function driverText(driver: ChangeRow["drivers"][number]) {
+  const clicks = driver.clicks - driver.prevClicks;
+  const impressions = driver.impressions - driver.prevImpressions;
+  return clicks !== 0
+    ? `${driver.query} (${sign(clicks)}${formatCount(clicks)} clicks)`
+    : `${driver.query} (${sign(impressions)}${formatCount(impressions)} impr.)`;
+}
+
+const changeRowId = (row: ChangeRow) => row.page;
 
 export function ChangesTable({
   rows,
   direction,
 }: {
-  rows: Insights["changes"]["rising"];
+  rows: ChangeRow[];
   direction: "up" | "down";
 }) {
   const Icon = direction === "up" ? ArrowUpRight : ArrowDownRight;
+  const columns: GridColumn<ChangeRow>[] = [
+    {
+      id: "page",
+      header: "Page",
+      width: "minmax(160px, 1fr)",
+      cell: (row) => (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Icon
+            aria-hidden
+            className={cn(
+              "size-3.5 shrink-0",
+              direction === "up" ? "text-(--o-good)" : "text-(--o-bad)",
+            )}
+          />
+          <KeyText text={pathOf(row.page)} title={row.page} />
+        </span>
+      ),
+    },
+    typeColumn((row) => row.page, 600),
+    numberColumn("clicks", "Clicks", "72px", (row) => formatCount(row.clicks)),
+    numberColumn("change", "Change", "76px", (row) => (
+      <SignedChange value={row.clicks - row.prevClicks} />
+    )),
+    numberColumn(
+      "impressions",
+      "Impr. change",
+      "104px",
+      (row) => <SignedChange value={row.impressions - row.prevImpressions} />,
+      480,
+    ),
+    {
+      id: "drivers",
+      header: "Driven by",
+      width: "minmax(160px, 260px)",
+      hideBelow: 900,
+      cell: (row) => {
+        const text = row.drivers.map(driverText).join(", ");
+        return text ? (
+          <span className="text-xs text-(--o-ink-2)" title={text}>
+            {text}
+          </span>
+        ) : (
+          <span className="o-nil">–</span>
+        );
+      },
+    },
+  ];
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-full">Page</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead className="text-right">Clicks</TableHead>
-          <TableHead className="text-right">Change</TableHead>
-          <TableHead className="text-right">Impr. change</TableHead>
-          <TableHead className="hidden 2xl:table-cell">Driven by</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.page}>
-            <TableCell className="w-full max-w-0">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <Icon
-                  className={cn(
-                    "size-3.5 shrink-0",
-                    direction === "up" ? "text-success" : "text-destructive",
-                  )}
-                />
-                <PageCell url={row.page} />
-              </div>
-            </TableCell>
-            <TypeCell url={row.page} />
-            <TableCell className="text-right tabular-nums">
-              {formatCount(row.clicks)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              <Delta current={row.clicks} previous={row.prevClicks} />
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              <Delta current={row.impressions} previous={row.prevImpressions} />
-            </TableCell>
-            <TableCell className="hidden max-w-xs text-xs text-muted-foreground 2xl:table-cell">
-              {row.drivers.length === 0
-                ? "—"
-                : row.drivers.map((driver) => (
-                    <div key={driver.query} className="truncate">
-                      {driver.query}{" "}
-                      <span className="text-muted-foreground/80">
-                        (
-                        {driver.clicks !== driver.prevClicks ? (
-                          <>
-                            {driver.clicks - driver.prevClicks > 0 ? "+" : ""}
-                            {formatCount(
-                              driver.clicks - driver.prevClicks,
-                            )}{" "}
-                            clicks
-                          </>
-                        ) : (
-                          <>
-                            {driver.impressions - driver.prevImpressions > 0
-                              ? "+"
-                              : ""}
-                            {formatCount(
-                              driver.impressions - driver.prevImpressions,
-                            )}{" "}
-                            impr.
-                          </>
-                        )}
-                        )
-                      </span>
-                    </div>
-                  ))}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataGrid
+      label={direction === "up" ? "Rising pages" : "Falling pages"}
+      columns={columns}
+      rows={rows}
+      getRowId={changeRowId}
+      {...useRowOpen(rows, changeRowId, (row) => ({ page: row.page }))}
+    />
+  );
+}
+
+type QueryRow = { query: string; page: string | null };
+
+const queryRowId = (row: { query: string }) => row.query;
+
+/** Query, then the page that ranks for it, then the page's type. */
+function queryColumns<T extends QueryRow>(pageHeader: string): GridColumn<T>[] {
+  return [
+    {
+      id: "query",
+      header: "Query",
+      width: "minmax(160px, 1fr)",
+      cell: (row) => <KeyText text={row.query} />,
+    },
+    {
+      id: "page",
+      header: pageHeader,
+      width: "minmax(140px, 1fr)",
+      hideBelow: 640,
+      cell: (row) => <PageCell url={row.page} />,
+    },
+    typeColumn((row) => row.page, 900),
+  ];
+}
+
+function QueryGrid<T extends QueryRow>({
+  label,
+  rows,
+  columns,
+  getRowId = queryRowId,
+}: {
+  label: string;
+  rows: T[];
+  columns: GridColumn<T>[];
+  getRowId?: (row: T) => string;
+}) {
+  return (
+    <DataGrid
+      label={label}
+      columns={columns}
+      rows={rows}
+      getRowId={getRowId}
+      {...useRowOpen(rows, getRowId, (row) => ({ query: row.query }))}
+    />
   );
 }
 
 export function NewQueriesTable({ rows }: { rows: Insights["newQueries"] }) {
+  type Row = (typeof rows)[number];
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Query</TableHead>
-          <TableHead>Best page</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead>First seen</TableHead>
-          <TableHead className="text-right">Impr.</TableHead>
-          <TableHead className="text-right">Clicks</TableHead>
-          <TableHead className="text-right">Pos.</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.query}>
-            <QueryCell query={row.query} className={QUERY_HALF} />
-            <TableCell className={PAGE_HALF}>
-              <PageCell url={row.page} />
-            </TableCell>
-            <TypeCell url={row.page} />
-            <TableCell className="whitespace-nowrap">
-              {formatDay(row.firstDate)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatCount(row.impressions)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatCount(row.clicks)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatPosition(row.position)}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <QueryGrid
+      label="New queries"
+      rows={rows}
+      columns={[
+        ...queryColumns<Row>("Best page"),
+        {
+          id: "first",
+          header: "First seen",
+          width: "112px",
+          hideBelow: 760,
+          cell: (row) => formatDay(row.firstDate),
+        },
+        numberColumn("impressions", "Impr.", "80px", (row: Row) =>
+          formatCount(row.impressions),
+        ),
+        numberColumn("clicks", "Clicks", "72px", (row: Row) =>
+          formatCount(row.clicks),
+        ),
+        numberColumn("position", "Pos.", "64px", (row: Row) =>
+          formatPosition(row.position),
+        ),
+      ]}
+    />
   );
 }
 
 export function NearPageOneTable({ rows }: { rows: Insights["nearPageOne"] }) {
+  type Row = (typeof rows)[number];
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Query</TableHead>
-          <TableHead>Best page</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead className="text-right">Pos.</TableHead>
-          <TableHead className="text-right">Impr.</TableHead>
-          <TableHead className="text-right">Clicks</TableHead>
-          <TableHead className="text-right">At #3</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.query}>
-            <QueryCell query={row.query} className={QUERY_HALF} />
-            <TableCell className={PAGE_HALF}>
-              <PageCell url={row.page} />
-            </TableCell>
-            <TypeCell url={row.page} />
-            <TableCell className="text-right tabular-nums">
-              {formatPosition(row.position)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatCount(row.impressions)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatCount(row.clicks)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums text-success">
-              +{formatCount(row.potentialClicks)}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <QueryGrid
+      label="Near page one"
+      rows={rows}
+      columns={[
+        ...queryColumns<Row>("Best page"),
+        numberColumn("position", "Pos.", "64px", (row: Row) =>
+          formatPosition(row.position),
+        ),
+        numberColumn("impressions", "Impr.", "80px", (row: Row) =>
+          formatCount(row.impressions),
+        ),
+        numberColumn("clicks", "Clicks", "72px", (row: Row) =>
+          formatCount(row.clicks),
+        ),
+        numberColumn("potential", "At #3", "76px", (row: Row) => (
+          <span className="text-(--o-good)">
+            +{formatCount(row.potentialClicks)}
+          </span>
+        )),
+      ]}
+    />
   );
 }
 
 export function CtrGapTable({ rows }: { rows: Insights["ctrGaps"] }) {
+  type Row = (typeof rows)[number];
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Query</TableHead>
-          <TableHead>Page</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead className="text-right">Pos.</TableHead>
-          <TableHead className="text-right">CTR</TableHead>
-          <TableHead className="text-right">Expected</TableHead>
-          <TableHead className="text-right">Click gap</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={`${row.query}::${row.page}`}>
-            <QueryCell query={row.query} className={QUERY_HALF} />
-            <TableCell className={PAGE_HALF}>
-              <PageCell url={row.page} />
-            </TableCell>
-            <TypeCell url={row.page} />
-            <TableCell className="text-right tabular-nums">
-              {formatPosition(row.position)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatCtr(row.ctr)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {formatCtr(row.expectedCtr)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums text-destructive">
-              {formatCount(row.clickGap)}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <QueryGrid
+      label="CTR below expected"
+      rows={rows}
+      getRowId={(row) => `${row.query}::${row.page}`}
+      columns={[
+        ...queryColumns<Row>("Page"),
+        numberColumn("position", "Pos.", "64px", (row: Row) =>
+          formatPosition(row.position),
+        ),
+        numberColumn("ctr", "CTR", "72px", (row: Row) => formatCtr(row.ctr)),
+        numberColumn("expected", "Expected", "84px", (row: Row) =>
+          formatCtr(row.expectedCtr),
+        ),
+        numberColumn("gap", "Click gap", "84px", (row: Row) => (
+          <span className="text-(--o-bad)">{formatCount(row.clickGap)}</span>
+        )),
+      ]}
+    />
   );
 }
 
@@ -346,50 +373,48 @@ export function CannibalizationTable({
 }: {
   rows: Insights["cannibalization"];
 }) {
+  type Row = (typeof rows)[number];
+  const columns: GridColumn<Row>[] = [
+    {
+      id: "query",
+      header: "Query",
+      width: "minmax(160px, 1fr)",
+      cell: (row) => <KeyText text={row.query} />,
+    },
+    numberColumn("impressions", "Impr.", "80px", (row) =>
+      formatCount(row.impressions),
+    ),
+    {
+      id: "pages",
+      header: "Competing pages (share, position)",
+      width: "minmax(240px, 2fr)",
+      cell: (row) =>
+        row.pages.map((page) => (
+          <div key={page.page} className="flex min-w-0 items-center gap-2">
+            <PageCell url={page.page} />
+            <TypePill url={page.page} />
+            <span className="shrink-0 text-xs text-(--o-ink-3) tabular-nums">
+              {Math.round(page.share * 100)}%, #{formatPosition(page.position)}
+            </span>
+          </div>
+        )),
+    },
+    numberColumn("flips", "Flips", "64px", (row) => (
+      <span className={row.flips > 0 ? "font-medium text-(--o-warn)" : ""}>
+        {row.flips}
+      </span>
+    )),
+  ];
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Query</TableHead>
-          <TableHead className="text-right">Impr.</TableHead>
-          <TableHead>Competing pages (share, position)</TableHead>
-          <TableHead className="text-right">Flips</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.query}>
-            <QueryCell query={row.query} className="w-1/3 max-w-0" />
-            <TableCell className="text-right tabular-nums">
-              {formatCount(row.impressions)}
-            </TableCell>
-            <TableCell className="w-2/3 max-w-0">
-              {row.pages.map((page) => (
-                <div
-                  key={page.page}
-                  className="flex min-w-0 items-center gap-2"
-                >
-                  <PageCell url={page.page} />
-                  <TypePill url={page.page} />
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {Math.round(page.share * 100)}%, #
-                    {formatPosition(page.position)}
-                  </span>
-                </div>
-              ))}
-            </TableCell>
-            <TableCell
-              className={cn(
-                "text-right tabular-nums",
-                row.flips > 0 &&
-                  "font-medium text-warning-foreground dark:text-warning",
-              )}
-            >
-              {row.flips}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    // Each row lists its competing pages, one per line.
+    <div className="[&_.o-tbody_.o-row]:h-auto! [&_.o-tbody_.o-row]:min-h-(--o-row) [&_.o-tbody_.o-row]:py-2!">
+      <DataGrid
+        label="Cannibalization"
+        columns={columns}
+        rows={rows}
+        getRowId={queryRowId}
+        {...useRowOpen(rows, queryRowId, (row) => ({ query: row.query }))}
+      />
+    </div>
   );
 }

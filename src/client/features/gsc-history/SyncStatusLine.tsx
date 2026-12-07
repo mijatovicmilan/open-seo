@@ -4,9 +4,7 @@ import {
   InfoIcon as Info,
   ArrowClockwiseIcon as RefreshCw,
 } from "@phosphor-icons/react";
-import { cn } from "cn";
-import { Button } from "@/client/components/ui/button";
-import { Spinner } from "@/client/components/ui/spinner";
+import { Btn, btnClass, JobMeter } from "@/client/components/optic";
 import {
   Tooltip,
   TooltipContent,
@@ -30,8 +28,9 @@ function formatWhen(iso: string | null): string {
   })} PT`;
 }
 
-/** The header's sync control: days stored, last sync, and a small Sync
- *  button. The site and the oldest day are in the tooltip. */
+/** The header's sync control: days stored, last sync, and the Sync button.
+ *  While a backfill runs, its progress takes the button's place. The site
+ *  and the oldest day are in the tooltip. */
 export function SyncControl({
   status: loaded,
   sync,
@@ -47,33 +46,49 @@ export function SyncControl({
   ]
     .filter(Boolean)
     .join(" · ");
+  const keepUsing = "You can keep using the page.";
   return (
-    <div className="flex items-center gap-2">
+    <>
       <span
-        className="text-xs text-muted-foreground"
+        className="text-xs text-(--o-ink-2) tabular-nums"
         title={details || undefined}
       >
         {status.daysStored > 0
           ? `${formatCount(status.daysStored)} days · synced ${formatWhen(status.lastSuccessAt)}`
           : "No days stored yet"}
       </span>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={sync.syncNow}
-        disabled={busy}
-      >
-        <RefreshCw
-          data-icon="inline-start"
-          className={cn(busy && "animate-spin")}
+      {busy && status.missingDays > 0 ? (
+        <JobMeter
+          label="Filling history"
+          done={status.daysStored}
+          total={status.daysStored + status.missingDays}
+          unit="days"
+          title={keepUsing}
         />
-        Sync
-      </Button>
-    </div>
+      ) : busy && status.segmentDaysMissing > 0 ? (
+        <JobMeter
+          label="Adding countries"
+          done={Math.max(0, status.daysStored - status.segmentDaysMissing)}
+          total={status.daysStored}
+          unit="days"
+          title={`Adding country and device data. ${keepUsing}`}
+        />
+      ) : (
+        <Btn
+          size="sm"
+          pending={busy}
+          icon={<RefreshCw aria-hidden />}
+          onClick={sync.syncNow}
+        >
+          {busy ? "Syncing" : "Sync"}
+        </Btn>
+      )}
+    </>
   );
 }
 
-/** What the sync is doing or what went wrong; nothing when all is well. */
+/** What is left to sync, or what went wrong; nothing when all is well or
+ *  while the header's meter shows a run. */
 export function SyncNotices({
   projectId,
   status: loaded,
@@ -85,76 +100,60 @@ export function SyncNotices({
 }) {
   const status = sync.progress ?? loaded;
   const busy = sync.isSyncing || status.running;
-  const total = status.daysStored + status.missingDays;
+  if (busy) return null;
   const notice =
-    busy && status.missingDays === 0 && status.segmentDaysMissing > 0 ? (
-      <span className="flex items-center gap-2">
-        <Spinner className="size-3.5" />
-        Adding country and device data: {formatCount(
-          status.segmentDaysMissing,
-        )}{" "}
-        days left.
-      </span>
-    ) : busy ? (
-      <span className="flex items-center gap-2">
-        <Spinner className="size-3.5" />
-        Filling history: {formatCount(status.daysStored)} of{" "}
-        {formatCount(total)} days. You can keep using the page.
-      </span>
-    ) : status.segmentDaysMissing > 0 ? (
-      `Country and device data still to add for ${formatCount(status.segmentDaysMissing)} days.`
-    ) : status.missingDays > 0 ? (
-      `${formatCount(status.missingDays)} older days still to fetch.`
-    ) : null;
-  const error = status.lastError && !busy;
-  if (!notice && !error) return null;
+    status.segmentDaysMissing > 0
+      ? `Country and device data still to add for ${formatCount(status.segmentDaysMissing)} days.`
+      : status.missingDays > 0
+        ? `${formatCount(status.missingDays)} older days still to fetch.`
+        : null;
   return (
-    <div className="space-y-1 text-sm text-muted-foreground">
-      {notice ? <div>{notice}</div> : null}
-      {error ? (
-        <div className="flex items-start gap-1.5 text-destructive">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-          <span>
-            Last sync failed: {status.lastError}{" "}
+    <>
+      {status.lastError ? (
+        <div className="o-panel o-thick o-cast pt-3" role="alert">
+          <div className="o-error-strip">
+            <AlertTriangle aria-hidden />
+            <span>Last sync failed: {status.lastError}</span>
             <Link
               to="/p/$projectId/settings/integrations"
               params={{ projectId }}
-              className="underline underline-offset-4"
+              className={btnClass("secondary", "sm")}
             >
               Integrations
             </Link>
-          </span>
+          </div>
         </div>
       ) : null}
-    </div>
+      {notice ? (
+        <p className="px-1 text-xs leading-[18px] text-(--o-ink-2)">{notice}</p>
+      ) : null}
+    </>
   );
 }
 
 /** Where Search Insights' Google numbers come from. */
 export function HistorySourceNote() {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <span className="inline-flex items-center gap-1">
-        Stored daily from Search Console (web search).
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                type="button"
-                aria-label="About this data"
-                className="inline-flex rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              />
-            }
-          >
-            <Info className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipContent>
-            Up to 5,000 query and page pairs a day are kept, also per country
-            and device (Google&apos;s top rows by clicks). Clicks on anonymized
-            queries count in page totals only.
-          </TooltipContent>
-        </Tooltip>
-      </span>
-    </div>
+    <p className="flex items-center gap-1 px-1 text-xs leading-[18px] text-(--o-ink-2)">
+      Stored daily from Search Console (web search).
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              aria-label="About this data"
+              className="inline-flex rounded-(--o-r-xs) text-(--o-ink-3) outline-none hover:text-(--o-ink) focus-visible:outline-2 focus-visible:outline-(--o-focus)"
+            />
+          }
+        >
+          <Info className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent>
+          Up to 5,000 query and page pairs a day are kept, also per country and
+          device (Google&apos;s top rows by clicks). Clicks on anonymized
+          queries count in page totals only.
+        </TooltipContent>
+      </Tooltip>
+    </p>
   );
 }

@@ -1,15 +1,12 @@
 import { useState } from "react";
-import { Seg } from "@/client/components/optic";
-import { ChoiceMenu } from "@/client/features/charts/ChoiceMenu";
-import { countryName } from "@/client/features/gsc-history/countryNames";
 import {
   CalendarBlankIcon as CalendarRange,
   XIcon as X,
 } from "@phosphor-icons/react";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
+import { Btn, Seg, Spinner, Switch } from "@/client/components/optic";
 import { Input } from "@/client/components/ui/input";
-import { Switch } from "@/client/components/ui/switch";
+import { ChoiceMenu } from "@/client/features/charts/ChoiceMenu";
+import { countryName } from "@/client/features/gsc-history/countryNames";
 import type { Granularity } from "@/client/features/gsc-history/searchSeries";
 import { sectionLabel } from "@/shared/pageSection";
 import type {
@@ -17,8 +14,9 @@ import type {
   SearchInsightsRange,
 } from "@/types/schemas/gsc-history";
 
-// Period, comparison and granularity controls for Search Insights, in the
-// app's toolbar style: a segmented period group and same-height dropdowns.
+// The page's scope as upstream's glass scope bar (`sp-scope`, styled by the
+// search-performance area): the period, the comparison and granularity, the
+// filters, and the filters in use as chips under it.
 
 const RANGE_LABELS: Array<{ value: SearchInsightsRange; label: string }> = [
   { value: "7d", label: "7d" },
@@ -54,6 +52,26 @@ const GRANULARITY_LABELS: Array<{ value: Granularity; label: string }> = [
 
 const ALL = "all";
 
+type FilterKey = "page" | "query" | "section" | "country" | "device";
+
+type ControlsPatch = {
+  range?: SearchInsightsRange;
+  start?: string;
+  end?: string;
+  compare?: SearchInsightsCompare;
+  fresh?: boolean;
+  gran?: Granularity;
+  page?: string;
+  query?: string;
+  country?: string;
+  device?: Device;
+  section?: string;
+};
+
+// Controls in the bar are 40px, like the bar's period buttons.
+const BAR_FIELDS =
+  "[&_[data-slot=select-trigger]]:h-(--o-h-lg)! [&_[data-slot=select-trigger]]:min-h-(--o-h-lg)! [&_[data-slot=input]]:h-(--o-h-lg)! [&_[data-slot=input]]:min-h-(--o-h-lg)!";
+
 export function InsightsControls({
   range,
   start,
@@ -63,12 +81,14 @@ export function InsightsControls({
   granularity,
   resolvedGranularity,
   bounds,
+  page,
+  query,
   country,
   device,
   countries,
   section,
   sections,
-  segmentsPending,
+  fetching,
   onChange,
 }: {
   range: SearchInsightsRange;
@@ -79,23 +99,16 @@ export function InsightsControls({
   granularity: Granularity;
   resolvedGranularity: "day" | "week" | "month";
   bounds: { oldest: string | null; newest: string | null };
+  page?: string;
+  query?: string;
   country?: string;
   device?: Device;
   countries: Array<{ country: string; impressions: number }>;
   section?: string;
   sections: Array<{ section: string; impressions: number }>;
-  segmentsPending: boolean;
-  onChange: (patch: {
-    range?: SearchInsightsRange;
-    start?: string;
-    end?: string;
-    compare?: SearchInsightsCompare;
-    fresh?: boolean;
-    gran?: Granularity;
-    country?: string;
-    device?: Device;
-    section?: string;
-  }) => void;
+  /** A refetch with data on screen. */
+  fetching: boolean;
+  onChange: (patch: ControlsPatch) => void;
 }) {
   const [draftStart, setDraftStart] = useState(start ?? "");
   const [draftEnd, setDraftEnd] = useState(end ?? "");
@@ -130,8 +143,11 @@ export function InsightsControls({
   ];
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <>
+      <div
+        className={`sp-scope o-lens o-thick o-cast flex-wrap ${BAR_FIELDS}`}
+        data-glass="bar"
+      >
         <Seg
           label="Period"
           options={RANGE_LABELS}
@@ -149,7 +165,7 @@ export function InsightsControls({
         />
         {showCustom ? (
           <form
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-1.5 pl-1"
             onSubmit={(event) => {
               event.preventDefault();
               if (!draftStart || !draftEnd) return;
@@ -157,46 +173,41 @@ export function InsightsControls({
               onChange({ range: "custom", start: draftStart, end: draftEnd });
             }}
           >
-            <CalendarRange className="size-4 text-muted-foreground" />
+            <CalendarRange
+              aria-hidden
+              className="size-4 shrink-0 text-(--o-ink-3)"
+            />
             <Input
               type="date"
-              className="h-9 w-40 text-sm"
+              className="w-38"
               value={draftStart}
               min={bounds.oldest ?? undefined}
               max={bounds.newest ?? undefined}
               onChange={(event) => setDraftStart(event.target.value)}
               aria-label="From"
             />
-            <span className="text-xs text-muted-foreground">to</span>
+            <span className="text-xs text-(--o-ink-3)">to</span>
             <Input
               type="date"
-              className="h-9 w-40 text-sm"
+              className="w-38"
               value={draftEnd}
               min={bounds.oldest ?? undefined}
               max={bounds.newest ?? undefined}
               onChange={(event) => setDraftEnd(event.target.value)}
               aria-label="To"
             />
-            <Button type="submit" className="h-9">
+            <Btn type="submit" variant="primary" size="lg">
               Apply
-            </Button>
+            </Btn>
             {range !== "custom" ? (
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-9"
-                onClick={() => setEditing(false)}
-              >
+              <Btn variant="quiet" size="lg" onClick={() => setEditing(false)}>
                 Cancel
-              </Button>
+              </Btn>
             ) : null}
           </form>
         ) : null}
-      </div>
-      {/* Custom dates open beside the period buttons; the filters keep
-          their own row. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <span className="o-vsep" aria-hidden />
+        <div className="sp-chips">
           <ChoiceMenu
             label="Compare with"
             value={compare}
@@ -210,7 +221,7 @@ export function InsightsControls({
               granularity === "auto" ? (
                 <>
                   {resolvedLabel}{" "}
-                  <span className="text-muted-foreground">· auto</span>
+                  <span className="text-(--o-ink-3)">· auto</span>
                 </>
               ) : undefined
             }
@@ -254,7 +265,7 @@ export function InsightsControls({
             }
           />
           {/* Fork addition (FORK-CHANGES.md): count the partial days too. */}
-          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm whitespace-nowrap">
+          <label className="inline-flex h-(--o-h-lg) cursor-pointer items-center gap-2.5 px-2.5 text-xs whitespace-nowrap text-(--o-ink-2)">
             <Switch
               checked={fresh}
               onCheckedChange={(next) => onChange({ fresh: next })}
@@ -262,19 +273,24 @@ export function InsightsControls({
             Include partial days
           </label>
         </div>
-        {segmentsPending ? (
-          <span className="text-xs text-muted-foreground">
-            Country and device data is still being added for older days.
-          </span>
-        ) : null}
+        <span className="o-grow" />
+        <span className="sp-scope-end">
+          {fetching ? <Spinner label="Updating the insights" /> : null}
+        </span>
       </div>
-    </div>
+      <FilterChips
+        page={page}
+        query={query}
+        section={section}
+        country={country}
+        device={device}
+        onClear={(key) => onChange({ [key]: undefined })}
+      />
+    </>
   );
 }
 
-type FilterKey = "page" | "query" | "section" | "country" | "device";
-
-export function FilterChips({
+function FilterChips({
   page,
   query,
   section,
@@ -291,24 +307,22 @@ export function FilterChips({
 }) {
   if (!page && !query && !section && !country && !device) return null;
   const chip = (key: FilterKey, label: string, value: string) => (
-    <Badge
-      variant="outline"
-      className="h-6 max-w-full gap-1 bg-muted pr-0.5 pl-2 font-normal text-foreground/80"
-    >
-      <span className="text-muted-foreground">{label}</span>
-      <span className="max-w-[14rem] min-w-0 truncate" title={value}>
-        {value}
+    <span className="o-chip max-w-full">
+      <span className="flex min-w-0 items-center gap-1 pr-1">
+        <span className="o-k">{label}</span>
+        <span className="max-w-56 min-w-0 truncate" title={value}>
+          {value}
+        </span>
       </span>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        className="size-5 rounded-full text-muted-foreground"
+      <button
+        type="button"
+        className="o-x"
         aria-label={`Clear ${label.toLowerCase()} filter`}
         onClick={() => onClear(key)}
       >
-        <X className="size-3" />
-      </Button>
-    </Badge>
+        <X aria-hidden />
+      </button>
+    </span>
   );
   let path = page ?? "";
   try {
@@ -317,8 +331,8 @@ export function FilterChips({
     path = page ?? "";
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-muted-foreground">Filtered to</span>
+    <div className="flex flex-wrap items-center gap-1.5 px-1 pt-2.5">
+      <span className="mr-1 text-xs text-(--o-ink-2)">Filtered to</span>
       {page ? chip("page", "Page", path) : null}
       {query ? chip("query", "Query", query) : null}
       {section ? chip("section", "Type", sectionLabel(section)) : null}

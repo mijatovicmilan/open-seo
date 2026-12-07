@@ -4,7 +4,8 @@
 //
 //   pnpm docker:up
 //
-// 1. Backs up the data volume to .backups/ (when the container exists).
+// 1. Backs up the data volume to .backups/ (when the container exists,
+//    starting it first if it is stopped).
 // 2. Applies the migrations to a copy of that database first and stops if any
 //    table loses rows.
 // 3. Builds open-seo:local and recreates the container; its entrypoint applies
@@ -154,6 +155,14 @@ if (spawnSync("docker", ["info"], { stdio: "ignore" }).status !== 0) {
 }
 
 if (containerExists()) {
+  // The backup runs tar inside the container, so a stopped one is started first.
+  if (
+    read("docker", ["inspect", "-f", "{{.State.Running}}", CONTAINER]) !==
+    "true"
+  ) {
+    step("Starting the stopped container for the backup");
+    run("docker", ["start", CONTAINER], { stdio: "ignore" });
+  }
   step("Backing up the data volume");
   mkdirSync(".backups", { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");

@@ -261,7 +261,8 @@ Last merge: upstream `6f68494e` (v0.1.32) on 2026-11-27 (D1 upstream through
   changes, enter the password again.
 - We run upstream's legacy Docker setup (root `compose.yaml`, image built from
   `deploy/docker/Dockerfile`). Start or update it with `pnpm docker:up`
-  (`scripts/docker-up.mjs`): it backs up the `open_seo_data` volume to
+  (`scripts/docker-up.mjs`): it backs up the `open_seo_data` volume (starting
+  a stopped container first) to
   `.backups/`, applies the migrations to a copy of its database and stops if
   any table loses rows, rebuilds `open-seo:local`, recreates the container
   (whose entrypoint applies the migrations) and waits until it is healthy.

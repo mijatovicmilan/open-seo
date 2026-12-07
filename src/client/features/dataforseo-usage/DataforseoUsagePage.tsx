@@ -1,20 +1,19 @@
+import { useId } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ReceiptIcon as Receipt } from "@phosphor-icons/react";
-import { CardShell } from "@/client/components/CardShell";
-import { EmptyState } from "@/client/components/EmptyState";
-import { SectionHeader } from "@/client/components/PageHeader";
-import { QueryState } from "@/client/components/QueryState";
-import { Spinner } from "@/client/components/optic";
+import { ReceiptIcon } from "@phosphor-icons/react";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+  DataGrid,
+  SectionMessage,
+  Switch,
+  type GridColumn,
+} from "@/client/components/optic";
+import {
+  GhostRows,
+  LoadError,
+  Row,
+  Section,
+} from "@/client/features/settings/optic/layout";
 import { creditFeatureLabel } from "@/shared/billing-credit-features";
-import { Switch } from "@/client/components/ui/switch";
 import {
   getDataforseoUsage,
   setDataforseoAutomaticCalls,
@@ -37,26 +36,108 @@ const time = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
+type Usage = Awaited<ReturnType<typeof getDataforseoUsage>>;
+type FeatureRow = Usage["byFeature"][number];
+type EndpointRow = Usage["byEndpoint"][number];
+type CallRow = Usage["recent"][number];
+
+const calls = (row: { calls: number }) => row.calls.toLocaleString();
+const cost = (row: { costUsd: number }) => usd.format(row.costUsd);
+const endpoint = (row: { endpoint: string }) => (
+  <span className="truncate font-mono text-xs" title={row.endpoint}>
+    {row.endpoint}
+  </span>
+);
+const project = (row: { projectName: string | null }) =>
+  row.projectName ?? <span className="o-nil">–</span>;
+
+const FEATURE_COLUMNS: GridColumn<FeatureRow>[] = [
+  {
+    id: "feature",
+    header: "Feature",
+    width: "minmax(160px, 1fr)",
+    cell: (row) => creditFeatureLabel(row.feature),
+  },
+  { id: "calls", header: "Calls", width: "88px", align: "end", cell: calls },
+  { id: "cost", header: "Cost", width: "104px", align: "end", cell: cost },
+];
+
+const ENDPOINT_COLUMNS: GridColumn<EndpointRow>[] = [
+  {
+    id: "endpoint",
+    header: "Endpoint",
+    width: "minmax(200px, 1.4fr)",
+    cell: endpoint,
+  },
+  {
+    id: "project",
+    header: "Project",
+    width: "minmax(120px, 1fr)",
+    hideBelow: 640,
+    cell: project,
+  },
+  { id: "calls", header: "Calls", width: "88px", align: "end", cell: calls },
+  { id: "cost", header: "Cost", width: "104px", align: "end", cell: cost },
+];
+
+const CALL_COLUMNS: GridColumn<CallRow>[] = [
+  {
+    id: "time",
+    header: "Time",
+    width: "136px",
+    cell: (row) => (
+      <span className="o-tnum whitespace-nowrap">
+        {time.format(new Date(row.createdAt))}
+      </span>
+    ),
+  },
+  {
+    id: "feature",
+    header: "Feature",
+    width: "minmax(120px, 1fr)",
+    cell: (row) => creditFeatureLabel(row.feature),
+  },
+  {
+    id: "endpoint",
+    header: "Endpoint",
+    width: "minmax(180px, 1.4fr)",
+    hideBelow: 720,
+    cell: endpoint,
+  },
+  {
+    id: "project",
+    header: "Project",
+    width: "minmax(100px, 0.8fr)",
+    hideBelow: 860,
+    cell: project,
+  },
+  { id: "cost", header: "Cost", width: "96px", align: "end", cell: cost },
+];
+
 export function DataforseoUsagePage() {
   const query = useQuery({
     queryKey: ["dataforseoUsage"],
     queryFn: () => getDataforseoUsage(),
   });
+  const usage = query.data;
+  const days = usage?.windowDays ?? 30;
   return (
-    <QueryState
-      query={query}
-      errorFallback="Could not load DataForSEO usage"
-      loading={<Spinner label="Loading DataForSEO usage" />}
-    >
-      {(usage) => (
-        <div className="space-y-8">
-          <section className="space-y-3">
-            <SectionHeader
-              title="DataForSEO usage"
-              hint={`What OpenSEO's DataForSEO calls cost in the last ${usage.windowDays} days, as DataForSEO reported each one. Calls that fail without a charge, such as on an empty balance, are not listed.`}
-            />
-            <AutomaticCallsSwitch enabled={!usage.automaticCallsOff} />
-            <div className="grid gap-4 sm:grid-cols-3">
+    <>
+      <Section
+        title="DataForSEO usage"
+        description={`What OpenSEO's DataForSEO calls cost in the last ${days} days, as DataForSEO reported each one. Calls that fail without a charge, such as on an empty balance, are not listed.`}
+      >
+        {query.isError ? (
+          <LoadError
+            error={query.error}
+            fallback="Could not load DataForSEO usage"
+            onRetry={() => void query.refetch()}
+            retrying={query.isFetching}
+          />
+        ) : null}
+        {usage ? (
+          <>
+            <dl className="grid gap-4 py-2 sm:grid-cols-3">
               <Stat
                 label="Balance"
                 value={
@@ -66,132 +147,83 @@ export function DataforseoUsagePage() {
                 }
               />
               <Stat
-                label={`Spent, ${usage.windowDays} days`}
+                label={`Spent, ${days} days`}
                 value={usd.format(usage.totalCostUsd)}
               />
               <Stat
-                label={`Calls, ${usage.windowDays} days`}
+                label={`Calls, ${days} days`}
                 value={usage.totalCalls.toLocaleString()}
               />
-            </div>
-          </section>
+            </dl>
+            <AutomaticCallsSwitch enabled={!usage.automaticCallsOff} />
+          </>
+        ) : query.isPending ? (
+          <GhostRows rows={2} label="Loading DataForSEO usage" />
+        ) : null}
+      </Section>
 
-          {usage.recent.length === 0 ? (
-            <EmptyState
-              variant="card"
-              icon={Receipt}
-              title="No DataForSEO calls logged yet"
-              description="Each paid call is logged from now on, with what it was for and what it cost."
+      {!usage ? null : usage.recent.length === 0 ? (
+        <Section title="Calls">
+          <SectionMessage
+            icon={ReceiptIcon}
+            title="No DataForSEO calls logged yet"
+            compact
+          >
+            Each paid call is logged from now on, with what it was for and what
+            it cost.
+          </SectionMessage>
+        </Section>
+      ) : (
+        <>
+          <Section title="By feature" count={usage.byFeature.length} flush>
+            <DataGrid
+              label="Cost by feature"
+              columns={FEATURE_COLUMNS}
+              rows={usage.byFeature}
+              getRowId={(row) => row.feature}
             />
-          ) : (
-            <>
-              <div className="grid gap-4 lg:grid-cols-2">
-                <CardShell title="By feature">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Feature</TableHead>
-                        <TableHead className="text-right">Calls</TableHead>
-                        <TableHead className="text-right">Cost</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {usage.byFeature.map((row) => (
-                        <TableRow key={row.feature}>
-                          <TableCell>
-                            {creditFeatureLabel(row.feature)}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {row.calls.toLocaleString()}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {usd.format(row.costUsd)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardShell>
-                <CardShell title="By endpoint and project">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Endpoint</TableHead>
-                        <TableHead>Project</TableHead>
-                        <TableHead className="text-right">Calls</TableHead>
-                        <TableHead className="text-right">Cost</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {usage.byEndpoint.map((row) => (
-                        <TableRow
-                          key={`${row.feature}:${row.endpoint}:${row.projectId}`}
-                        >
-                          <TableCell className="font-mono text-xs">
-                            {row.endpoint}
-                          </TableCell>
-                          <TableCell>{row.projectName ?? "—"}</TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {row.calls.toLocaleString()}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {usd.format(row.costUsd)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardShell>
-              </div>
-
-              <CardShell title="Latest calls">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Time</TableHead>
-                      <TableHead>Feature</TableHead>
-                      <TableHead>Endpoint</TableHead>
-                      <TableHead>Project</TableHead>
-                      <TableHead className="text-right">Cost</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {usage.recent.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell className="whitespace-nowrap">
-                          {time.format(new Date(row.createdAt))}
-                        </TableCell>
-                        <TableCell>{creditFeatureLabel(row.feature)}</TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {row.endpoint}
-                        </TableCell>
-                        <TableCell>{row.projectName ?? "—"}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {usd.format(row.costUsd)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardShell>
-            </>
-          )}
-        </div>
+          </Section>
+          <Section
+            title="By endpoint and project"
+            count={usage.byEndpoint.length}
+            flush
+          >
+            <DataGrid
+              label="Cost by endpoint and project"
+              columns={ENDPOINT_COLUMNS}
+              rows={usage.byEndpoint}
+              getRowId={(row) =>
+                `${row.feature}:${row.endpoint}:${row.projectId}`
+              }
+            />
+          </Section>
+          <Section title="Latest calls" count={usage.recent.length} flush>
+            <DataGrid
+              label="Latest calls"
+              columns={CALL_COLUMNS}
+              rows={usage.recent}
+              getRowId={(row) => row.id}
+            />
+          </Section>
+        </>
       )}
-    </QueryState>
+    </>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border bg-card p-4">
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+    <div className="min-w-0">
+      <dt className="text-xs text-(--o-ink-2)">{label}</dt>
+      <dd className="mt-1 text-2xl leading-8 font-semibold tracking-tight tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }
 
 function AutomaticCallsSwitch({ enabled }: { enabled: boolean }) {
+  const id = useId();
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: (next: boolean) =>
@@ -201,22 +233,24 @@ function AutomaticCallsSwitch({ enabled }: { enabled: boolean }) {
   });
   const checked = mutation.isPending ? mutation.variables : enabled;
   return (
-    <div className="flex items-start justify-between gap-6 rounded-xl border bg-card p-4">
-      <div>
-        <p className="text-sm font-medium">Automatic DataForSEO calls</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <Row
+      label="Automatic DataForSEO calls"
+      htmlFor={id}
+      description={
+        <>
           {checked
             ? "On: the dashboard's backlink cards load by themselves once a day, and a rank tracker looks up suggested keywords and checks new keywords as soon as they are added."
             : "Off: those calls wait for a click (a Load button on the dashboard, a question in the rank tracker). Searches, checks and refreshes you start still run."}{" "}
           This applies to every project.
-        </p>
-      </div>
+        </>
+      }
+    >
       <Switch
+        id={id}
         checked={checked}
         disabled={mutation.isPending}
         onCheckedChange={(next) => mutation.mutate(next)}
-        aria-label="Automatic DataForSEO calls"
       />
-    </div>
+    </Row>
   );
 }

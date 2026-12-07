@@ -1,32 +1,40 @@
 /* eslint-disable max-lines -- the prospect slide-over and its sections (fork feature) */
-import { LinkTrafficSection } from "@/client/features/posthog/LinkTraffic";
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
-  CheckCircleIcon as CheckCircle2,
-  ArrowSquareOutIcon as ExternalLink,
-  LinkIcon as Link2,
-  PencilSimpleIcon as Pencil,
-  CalendarDotsIcon as CalendarClock,
-  PaperPlaneTiltIcon as Send,
-  ArrowCounterClockwiseIcon as Undo2,
-  XIcon as X,
+  CheckCircleIcon,
+  ArrowSquareOutIcon,
+  LinkIcon,
+  PencilSimpleIcon,
+  CalendarDotsIcon,
+  PaperPlaneTiltIcon,
+  ArrowCounterClockwiseIcon,
+  XIcon,
 } from "@phosphor-icons/react";
-import { Alert } from "@/client/components/ui/alert";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
+import {
+  Btn,
+  btnClass,
+  ConfirmAction,
+  GlassDialog,
+} from "@/client/components/optic";
+import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetTitle,
 } from "@/client/components/ui/sheet";
 import { Textarea } from "@/client/components/ui/textarea";
+import { LinkTrafficSection } from "@/client/features/posthog/LinkTraffic";
+import { Note } from "@/client/features/settings/optic/layout";
 import {
   Favicon,
   formatNumber,
+  ProspectName,
   ScorePill,
   StatusBadge,
+  Tag,
   useProspectMutation,
 } from "@/client/features/outreach/outreachUi";
 import { OutreachTimeline } from "@/client/features/outreach/OutreachTimeline";
@@ -51,6 +59,30 @@ import {
 
 // The slide-over for one prospect: the email exactly as it goes out, the
 // owner's actions on it, and everything known about the prospect.
+
+const LINK =
+  "text-(--o-accent-text) underline-offset-4 hover:underline focus-visible:underline";
+
+/** One block of the slide-over: a small title, then its content. */
+function Block({
+  title,
+  aside,
+  children,
+}: {
+  title: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-2.5 px-6 py-5 shadow-[inset_0_1px_0_var(--o-line)] first:shadow-none">
+      <div className="flex min-h-7 items-center gap-2">
+        <h3 className="o-sub-title">{title}</h3>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export function OutreachProspectPanel({
   projectId,
@@ -82,45 +114,47 @@ export function OutreachProspectPanel({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="gap-0 overflow-hidden border-border bg-card p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+        className="o-thick o-cast isolate gap-0 overflow-hidden rounded-[18px] border-0 bg-(--o-float-face) p-0 font-(family-name:--o-font) text-[13px] leading-5 text-(--o-ink) backdrop-blur-[28px] data-[side=right]:inset-y-3 data-[side=right]:right-3 data-[side=right]:h-auto data-[side=right]:w-[min(672px,calc(100vw-24px))] data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none"
       >
-        <header className="flex items-start gap-3 border-b border-border px-5 py-4">
-          <div className="min-w-0 flex-1 space-y-1">
+        <header className="flex items-start gap-3 px-6 pt-4 pb-4 shadow-[inset_0_-1px_0_var(--o-line)]">
+          <div className="min-w-0 flex-1 space-y-1 pt-1">
             <div className="flex items-center gap-2">
               <Favicon src={favicon} domain={prospect.domain} />
-              <SheetTitle className="truncate text-lg font-semibold">
-                <span className="text-muted-foreground">
-                  #{prospect.number}
-                </span>{" "}
-                {prospect.prospect}
+              <SheetTitle className="truncate text-xl leading-7 font-semibold tracking-[-0.015em] text-(--o-ink)">
+                <ProspectName
+                  number={prospect.number}
+                  name={prospect.prospect}
+                />
               </SheetTitle>
             </div>
-            <SheetDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <SheetDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-(--o-ink-2)">
               <StatusBadge prospect={prospect} />
-              <span className="text-muted-foreground/70">·</span>
+              <span className="text-(--o-ink-3)">·</span>
               <span
                 className={
                   prospect.action.who === "owner"
-                    ? "font-medium text-primary"
-                    : "text-muted-foreground"
+                    ? "font-medium text-(--o-accent-text)"
+                    : "text-(--o-ink-2)"
                 }
               >
                 {prospect.nextStep}
               </span>
             </SheetDescription>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={onClose}
-            aria-label="Close"
+          <SheetClose
+            render={
+              <button
+                type="button"
+                className={`${btnClass("quiet", "sm")} o-icon-btn`}
+                aria-label="Close"
+              />
+            }
           >
-            <X />
-          </Button>
+            <XIcon aria-hidden />
+          </SheetClose>
         </header>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
           <EmailSection
             projectId={projectId}
             prospect={prospect}
@@ -128,28 +162,25 @@ export function OutreachProspectPanel({
             settings={settings}
           />
 
-          <section className="space-y-2">
-            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              Prospect
-            </h3>
-            <dl className="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[8rem_1fr]">
-              <dt className="text-muted-foreground">Their page</dt>
+          <Block title="Prospect">
+            <dl className="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1.5 sm:grid-cols-[8rem_1fr]">
+              <dt className="text-(--o-ink-2)">Their page</dt>
               <dd className="min-w-0">
                 <a
-                  className="inline-flex max-w-full items-center gap-1 text-primary underline-offset-4 hover:underline"
+                  className={`inline-flex max-w-full items-center gap-1 ${LINK}`}
                   href={prospect.theirPage}
                   target="_blank"
                   rel="noreferrer noopener"
                 >
                   <span className="truncate">{prospect.theirPageTitle}</span>
-                  <ExternalLink className="size-3 shrink-0" />
+                  <ArrowSquareOutIcon aria-hidden className="size-3 shrink-0" />
                 </a>
               </dd>
-              <dt className="text-muted-foreground">Our page</dt>
+              <dt className="text-(--o-ink-2)">Our page</dt>
               <dd className="break-words">
                 {prospect.ourPageUrl ? (
                   <a
-                    className="text-primary underline-offset-4 hover:underline"
+                    className={LINK}
                     href={prospect.ourPageUrl}
                     target="_blank"
                     rel="noreferrer noopener"
@@ -160,13 +191,13 @@ export function OutreachProspectPanel({
                   prospect.ourPage
                 )}
               </dd>
-              <dt className="text-muted-foreground">Contact</dt>
+              <dt className="text-(--o-ink-2)">Contact</dt>
               <dd className="min-w-0">
                 {prospect.contact.kind === "none" ? (
                   "None found"
                 ) : prospect.contact.kind === "form" ? (
                   <a
-                    className="block truncate text-primary underline-offset-4 hover:underline"
+                    className={`block truncate ${LINK}`}
                     href={prospect.contact.value}
                     target="_blank"
                     rel="noreferrer noopener"
@@ -187,16 +218,16 @@ export function OutreachProspectPanel({
                   </span>
                 )}
                 {"note" in prospect.contact && prospect.contact.note ? (
-                  <span className="block text-muted-foreground">
+                  <span className="block text-(--o-ink-2)">
                     {prospect.contact.note}
                   </span>
                 ) : null}
               </dd>
-              <dt className="text-muted-foreground">Angle</dt>
+              <dt className="text-(--o-ink-2)">Angle</dt>
               <dd>
                 {angle ? angle.label : (prospect.angle ?? "Not set")}
                 {prospect.angleNote ? (
-                  <span className="text-muted-foreground">
+                  <span className="text-(--o-ink-2)">
                     {" "}
                     — {prospect.angleNote}
                   </span>
@@ -204,21 +235,21 @@ export function OutreachProspectPanel({
               </dd>
               {prospect.gain ? (
                 <>
-                  <dt className="text-muted-foreground">Gain</dt>
+                  <dt className="text-(--o-ink-2)">Gain</dt>
                   <dd>{prospect.gain}</dd>
                 </>
               ) : null}
               {prospect.notes ? (
                 <>
-                  <dt className="text-muted-foreground">Notes</dt>
+                  <dt className="text-(--o-ink-2)">Notes</dt>
                   <dd className="whitespace-pre-wrap">{prospect.notes}</dd>
                 </>
               ) : null}
               {prospect.replySummary ? (
                 <>
-                  <dt className="text-muted-foreground">Latest reply</dt>
+                  <dt className="text-(--o-ink-2)">Latest reply</dt>
                   <dd>
-                    <span className="text-muted-foreground">
+                    <span className="text-(--o-ink-2)">
                       {prospect.replyAt}:{" "}
                     </span>
                     {prospect.replySummary}
@@ -227,23 +258,20 @@ export function OutreachProspectPanel({
               ) : null}
               {prospect.closedReason ? (
                 <>
-                  <dt className="text-muted-foreground">Closed</dt>
+                  <dt className="text-(--o-ink-2)">Closed</dt>
                   <dd>{prospect.closedReason}</dd>
                 </>
               ) : null}
             </dl>
-          </section>
+          </Block>
 
           <ScoreSection prospect={prospect} />
           <LinkSection projectId={projectId} prospect={prospect} />
           <MovesSection projectId={projectId} prospect={prospect} />
 
-          <section className="space-y-2">
-            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              History
-            </h3>
+          <Block title="History">
             <OutreachTimeline history={prospect.history} />
-          </section>
+          </Block>
         </div>
       </SheetContent>
     </Sheet>
@@ -262,6 +290,7 @@ function EmailSection({
   settings: OutreachSettingsView;
 }) {
   const [editing, setEditing] = useState(false);
+  const [confirmSend, setConfirmSend] = useState(false);
   const [subject, setSubject] = useState(prospect.subject);
   const [body, setBody] = useState(prospect.body);
   const approve = useProspectMutation(
@@ -305,9 +334,11 @@ function EmailSection({
 
   if (!prospect.subject && !prospect.body) {
     return (
-      <section className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-        No email drafted yet. The agent drafts it with draft_outreach_email.
-      </section>
+      <Block title="Email">
+        <p className="text-(--o-ink-2)">
+          No email drafted yet. The agent drafts it with draft_outreach_email.
+        </p>
+      </Block>
     );
   }
 
@@ -321,67 +352,52 @@ function EmailSection({
     approve.isPending || undo.isPending || edit.isPending || send.isPending;
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          {!pending
-            ? `Last sent (${prospect.messageSentAt})`
-            : prospect.approval?.state === "valid"
-              ? `Approved ${prospect.messageKind ?? "first"} email`
-              : `${prospect.messageKind ?? "first"} email to approve`}
-        </h3>
-        {pending && !editing ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
+    <Block
+      title={
+        <span className="first-letter:uppercase">{emailTitle(prospect)}</span>
+      }
+      aside={
+        pending && !editing ? (
+          <Btn
+            variant="quiet"
+            size="sm"
+            className="ml-auto"
+            icon={<PencilSimpleIcon aria-hidden />}
             onClick={() => {
               setSubject(prospect.subject);
               setBody(prospect.body);
               setEditing(true);
             }}
           >
-            <Pencil data-icon="inline-start" /> Edit
-          </Button>
-        ) : null}
-      </div>
-
-      <div className="rounded-lg border border-border bg-muted p-4 text-sm">
-        <div className="mb-2 space-y-0.5 text-muted-foreground">
-          <div>
-            <span className="text-muted-foreground/80">From:</span>{" "}
-            {settings.senderName || "—"} &lt;{settings.senderEmail || "not set"}
-            &gt;
-          </div>
-          <div className="break-all">
-            <span className="text-muted-foreground/80">
-              {prospect.contact.kind === "form" ? "Form:" : "To:"}
-            </span>{" "}
-            {prospect.contact.value || "—"}
-          </div>
-        </div>
+            Edit
+          </Btn>
+        ) : null
+      }
+    >
+      <div className="rounded-(--o-r-ctl) bg-(--o-fill) p-4 shadow-[inset_0_0_0_1px_var(--o-line)]">
+        <Envelope prospect={prospect} settings={settings} />
         {editing ? (
           <div className="space-y-2">
             <Input
-              className="h-9"
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
               aria-label="Subject"
             />
             <Textarea
-              className="h-72 field-sizing-fixed font-mono text-sm"
+              className="h-72 field-sizing-fixed font-mono"
               value={body}
               onChange={(event) => setBody(event.target.value)}
               aria-label="Body"
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-(--o-ink-3)">
               The signature is added automatically. An approved email stays
               approved with your edit.
             </p>
             <div className="flex gap-2">
-              <Button
-                type="button"
+              <Btn
+                variant="primary"
                 size="sm"
+                pending={edit.isPending}
                 disabled={busy}
                 onClick={() =>
                   edit.mutate(undefined, {
@@ -390,21 +406,16 @@ function EmailSection({
                 }
               >
                 Save
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setEditing(false)}
-              >
+              </Btn>
+              <Btn variant="quiet" size="sm" onClick={() => setEditing(false)}>
                 Cancel
-              </Button>
+              </Btn>
             </div>
           </div>
         ) : (
           <>
             <div className="mb-3 font-semibold">{prospect.subject}</div>
-            <pre className="font-sans leading-relaxed break-words whitespace-pre-wrap">
+            <pre className="font-(family-name:--o-font) leading-relaxed break-words whitespace-pre-wrap">
               {prospect.body}
             </pre>
           </>
@@ -412,78 +423,54 @@ function EmailSection({
       </div>
 
       {prospect.problems.length ? (
-        <Alert variant="warning">{prospect.problems.join(" ")}</Alert>
+        <Note tone="warn">{prospect.problems.join(" ")}</Note>
       ) : null}
       {prospect.approval && prospect.approval.state !== "valid" ? (
-        <Alert variant="warning">
+        <Note tone="warn">
           The email changed after approval. Approve it again.
-        </Alert>
+        </Note>
       ) : null}
 
       {pending && !editing ? (
         <div className="flex flex-wrap items-center gap-2">
           {prospect.canApprove ? (
-            <Button
-              type="button"
+            <Btn
+              variant="primary"
               size="sm"
+              pending={approve.isPending}
               disabled={busy}
+              icon={<CheckCircleIcon aria-hidden />}
               onClick={() => approve.mutate(undefined)}
             >
-              <CheckCircle2 data-icon="inline-start" /> Approve this exact email
-            </Button>
+              Approve this exact email
+            </Btn>
           ) : null}
           {prospect.status === "approved" ? (
-            channel === "form" ? (
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy || Boolean(blocker)}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Did you submit exactly this text through their contact form?",
-                    )
-                  ) {
-                    send.mutate("form");
-                  }
-                }}
-              >
-                <Send data-icon="inline-start" /> Mark sent via form
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy || Boolean(blocker) || mailOff}
-                pending={send.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `Send this email to ${prospect.contact.value} now?`,
-                    )
-                  ) {
-                    send.mutate("email");
-                  }
-                }}
-              >
-                {send.isPending ? null : <Send data-icon="inline-start" />}
-                Send now
-              </Button>
-            )
+            <Btn
+              variant="primary"
+              size="sm"
+              pending={send.isPending}
+              disabled={busy || Boolean(blocker) || mailOff}
+              icon={<PaperPlaneTiltIcon aria-hidden />}
+              onClick={() => setConfirmSend(true)}
+            >
+              {channel === "form" ? "Mark sent via form" : "Send now"}
+            </Btn>
           ) : null}
           {prospect.canUndo ? (
-            <Button
-              type="button"
-              variant="ghost"
+            <Btn
+              variant="quiet"
               size="sm"
+              pending={undo.isPending}
               disabled={busy}
+              icon={<ArrowCounterClockwiseIcon aria-hidden />}
               onClick={() => undo.mutate(undefined)}
             >
-              <Undo2 data-icon="inline-start" /> Undo approval
-            </Button>
+              Undo approval
+            </Btn>
           ) : null}
           {prospect.status === "approved" && (blocker || mailOff) ? (
-            <span className="text-sm text-muted-foreground">
+            <span className="text-(--o-ink-2)">
               {blocker ??
                 `Sending from the app is off: ${settings.mailProblem}`}
             </span>
@@ -493,7 +480,60 @@ function EmailSection({
       {pending && !editing ? (
         <ScheduleLine prospect={prospect} settings={settings} />
       ) : null}
-    </section>
+      {confirmSend ? (
+        <ConfirmAction
+          tone="default"
+          title={
+            channel === "form"
+              ? "Mark this email sent?"
+              : `Send this email to ${prospect.contact.value} now?`
+          }
+          confirmLabel={channel === "form" ? "Mark sent" : "Send now"}
+          onConfirm={() => {
+            setConfirmSend(false);
+            send.mutate(channel);
+          }}
+          onClose={() => setConfirmSend(false)}
+        >
+          {channel === "form"
+            ? "Did you submit exactly this text through their contact form?"
+            : "It goes out right away, outside the schedule."}
+        </ConfirmAction>
+      ) : null}
+    </Block>
+  );
+}
+
+function emailTitle(prospect: OutreachProspect) {
+  if (prospect.messageSentAt) return `Last sent (${prospect.messageSentAt})`;
+  const kind = prospect.messageKind ?? "first";
+  return prospect.approval?.state === "valid"
+    ? `Approved ${kind} email`
+    : `${kind} email to approve`;
+}
+
+/** The email's From and To (or the contact form) lines. */
+function Envelope({
+  prospect,
+  settings,
+}: {
+  prospect: OutreachProspect;
+  settings: OutreachSettingsView;
+}) {
+  return (
+    <div className="mb-2 space-y-0.5 text-(--o-ink-2)">
+      <div>
+        <span className="text-(--o-ink-3)">From:</span>{" "}
+        {settings.senderName || "—"} &lt;{settings.senderEmail || "not set"}
+        &gt;
+      </div>
+      <div className="break-all">
+        <span className="text-(--o-ink-3)">
+          {prospect.contact.kind === "form" ? "Form:" : "To:"}
+        </span>{" "}
+        {prospect.contact.value || "—"}
+      </div>
+    </div>
   );
 }
 
@@ -508,8 +548,8 @@ function ScheduleLine({
   const schedule = prospect.schedule;
   if (prospect.status !== "approved" || !schedule) return null;
   return (
-    <p className="flex items-start gap-2 text-sm text-muted-foreground">
-      <CalendarClock className="mt-0.5 size-4 shrink-0" />
+    <p className="flex items-start gap-2 text-(--o-ink-2)">
+      <CalendarDotsIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>
         {schedule.at
           ? `Scheduled: ${bothTimes(schedule.at, settings.scheduleTimeZone)}${settings.schedulePaused ? " (sending is paused)" : ""}.`
@@ -521,40 +561,39 @@ function ScheduleLine({
 
 function ScoreSection({ prospect }: { prospect: OutreachProspect }) {
   return (
-    <section className="space-y-2">
-      <div className="flex items-center gap-2">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Score
-        </h3>
-        <ScorePill prospect={prospect} />
-        {prospect.score?.band ? (
-          <span className="text-sm text-muted-foreground">
-            {prospect.score.band}
-          </span>
-        ) : null}
-      </div>
+    <Block
+      title="Score"
+      aside={
+        <>
+          <ScorePill prospect={prospect} />
+          {prospect.score?.band ? (
+            <span className="text-(--o-ink-2)">{prospect.score.band}</span>
+          ) : null}
+        </>
+      }
+    >
       {prospect.score ? (
-        <ul className="space-y-1 text-sm">
+        <ul className="space-y-1">
           {prospect.score.parts.map((part) => (
             <li
               key={part.key}
               className="grid grid-cols-[1fr_auto] gap-x-2 sm:grid-cols-[9rem_3rem_1fr]"
             >
-              <span className="text-muted-foreground">{part.label}</span>
+              <span className="text-(--o-ink-2)">{part.label}</span>
               <span className="tabular-nums">
                 {part.value ?? "?"}/{part.max}
               </span>
-              <span className="col-span-2 text-xs text-muted-foreground sm:col-span-1 sm:text-sm">
+              <span className="col-span-2 text-xs text-(--o-ink-2) sm:col-span-1 sm:text-[13px]">
                 {part.reason}
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Not scored yet.</p>
+        <p className="text-(--o-ink-2)">Not scored yet.</p>
       )}
       {prospect.metrics && !prospect.score ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-(--o-ink-2)">
           Authority {formatNumber(prospect.metrics.authority)} · traffic{" "}
           {formatNumber(prospect.metrics.traffic)}
           {prospect.metrics.trafficLocation
@@ -565,7 +604,7 @@ function ScoreSection({ prospect }: { prospect: OutreachProspect }) {
           {prospect.metrics.measuredAt.slice(0, 10)}
         </p>
       ) : null}
-    </section>
+    </Block>
   );
 }
 
@@ -584,14 +623,25 @@ function LinkSection({
     prospect.linkUrl;
   if (!contacted) return null;
   return (
-    <section className="space-y-2">
-      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        Link
-      </h3>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+    <Block
+      title="Link"
+      aside={
+        <Btn
+          variant="quiet"
+          size="sm"
+          className="ml-auto"
+          pending={check.isPending}
+          icon={<LinkIcon aria-hidden />}
+          onClick={() => check.mutate(undefined)}
+        >
+          Check now
+        </Btn>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {prospect.linkUrl ? (
           <a
-            className="break-all text-primary underline-offset-4 hover:underline"
+            className={`break-all ${LINK}`}
             href={prospect.linkUrl}
             target="_blank"
             rel="noreferrer noopener"
@@ -599,33 +649,19 @@ function LinkSection({
             {prospect.linkUrl}
           </a>
         ) : (
-          <span className="text-muted-foreground">No link found yet.</span>
+          <span className="text-(--o-ink-2)">No link found yet.</span>
         )}
-        {prospect.rel ? (
-          <Badge variant="secondary" size="sm">
-            {prospect.rel}
-          </Badge>
-        ) : null}
+        {prospect.rel ? <Tag>{prospect.rel}</Tag> : null}
         {prospect.linkLost ? (
-          <span className="text-xs text-destructive">Lost</span>
+          <span className="text-xs text-(--o-bad)">Lost</span>
         ) : null}
-        <span className="text-muted-foreground">
+        <span className="text-(--o-ink-2)">
           Checked {prospect.linkCheckedAt || "never"}
         </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          pending={check.isPending}
-          onClick={() => check.mutate(undefined)}
-        >
-          {check.isPending ? null : <Link2 data-icon="inline-start" />}
-          Check now
-        </Button>
       </div>
       {/* PostHog visits and signups from this link. */}
       <LinkTrafficSection projectId={projectId} number={prospect.number} />
-    </section>
+    </Block>
   );
 }
 
@@ -636,6 +672,9 @@ function MovesSection({
   projectId: string;
   prospect: OutreachProspect;
 }) {
+  const [asking, setAsking] = useState<"drop" | "decline" | null>(null);
+  const [reason, setReason] = useState("");
+  const reasonId = useId();
   const move = useProspectMutation(
     projectId,
     (vars: { move: OutreachStatusMove; reason?: string }) =>
@@ -645,39 +684,76 @@ function MovesSection({
   );
   if (!prospect.statusMoves.length) return null;
   return (
-    <section className="space-y-2">
-      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        Status
-      </h3>
+    <Block title="Status">
       <div className="flex flex-wrap gap-2">
         {prospect.statusMoves.map((item) => (
-          <Button
+          <Btn
             key={item}
-            type="button"
-            variant="ghost"
+            variant={
+              item === "drop" || item === "decline" ? "danger" : "secondary"
+            }
             size="sm"
             disabled={move.isPending}
             onClick={() => {
-              if (item === "drop") {
-                const reason = window.prompt("Why drop this prospect?");
-                if (reason?.trim()) move.mutate({ move: item, reason });
-                return;
-              }
-              if (
-                item === "decline" &&
-                !window.confirm(
-                  "Mark declined? They will never be emailed again.",
-                )
-              ) {
+              if (item === "drop" || item === "decline") {
+                setReason("");
+                setAsking(item);
                 return;
               }
               move.mutate({ move: item });
             }}
           >
             {OUTREACH_STATUS_MOVE_LABELS[item]}
-          </Button>
+          </Btn>
         ))}
       </div>
-    </section>
+      {asking === "decline" ? (
+        <ConfirmAction
+          title="Mark declined?"
+          confirmLabel="Mark declined"
+          onConfirm={() => {
+            setAsking(null);
+            move.mutate({ move: "decline" });
+          }}
+          onClose={() => setAsking(null)}
+        >
+          They will never be emailed again.
+        </ConfirmAction>
+      ) : null}
+      {asking === "drop" ? (
+        <GlassDialog
+          title="Drop this prospect?"
+          size="sm"
+          onClose={() => setAsking(null)}
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!reason.trim()) return;
+              setAsking(null);
+              move.mutate({ move: "drop", reason });
+            }}
+          >
+            <Field>
+              <FieldLabel htmlFor={reasonId}>Why drop it?</FieldLabel>
+              <Input
+                id={reasonId}
+                autoFocus
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field>
+            <div className="o-dialog-actions">
+              <Btn variant="quiet" onClick={() => setAsking(null)}>
+                Cancel
+              </Btn>
+              <Btn type="submit" variant="destroy" disabled={!reason.trim()}>
+                Drop
+              </Btn>
+            </div>
+          </form>
+        </GlassDialog>
+      ) : null}
+    </Block>
   );
 }

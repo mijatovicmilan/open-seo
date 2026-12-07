@@ -7,6 +7,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { cssVars } from "@/client/components/optic";
 import { niceTicks } from "@/client/features/charts/TimeSeriesChart";
 import { useChartWidth } from "@/client/features/charts/useChartWidth";
 import type { OutreachActivity } from "@/shared/outreach";
@@ -25,6 +26,12 @@ function tick(date: string) {
     timeZone: "UTC",
   });
 }
+
+const TICK = {
+  fontSize: 12,
+  fontFamily: "var(--o-font)",
+  fill: "var(--o-ink-3)",
+};
 
 const LEGEND = [
   { key: "first", label: "First emails", color: FIRST },
@@ -58,11 +65,11 @@ export function ActivityChart({
             barGap={2}
             accessibilityLayer={false}
           >
-            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <CartesianGrid vertical={false} stroke="var(--o-line)" />
             <XAxis
               dataKey="date"
               tickFormatter={tick}
-              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              tick={TICK}
               tickLine={false}
               axisLine={false}
               minTickGap={24}
@@ -72,19 +79,19 @@ export function ActivityChart({
               domain={[0, ticks.at(-1) ?? top]}
               ticks={ticks}
               allowDecimals={false}
-              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              tick={TICK}
               tickLine={false}
               axisLine={false}
               width={`${ticks.at(-1) ?? top}`.length * 7 + 10}
             />
             <Tooltip
-              cursor={{ fill: "var(--muted)", opacity: 0.5 }}
+              cursor={{ fill: "var(--o-hover)" }}
               content={({ active, label }) => {
                 const bucket = buckets.find((b) => b.date === label);
                 if (!active || !bucket) return null;
                 return (
-                  <div className="rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-md">
-                    <div className="mb-1 font-medium">
+                  <div className="o-thick o-cast relative isolate rounded-(--o-r-ctl) bg-(--o-float-face) px-3 py-2.5 font-(family-name:--o-font) text-xs leading-5 text-(--o-ink) backdrop-blur-[28px]">
+                    <div className="mb-1 font-semibold">
                       {view === "day"
                         ? tick(bucket.date)
                         : `Week of ${tick(bucket.date)}`}
@@ -95,10 +102,16 @@ export function ActivityChart({
                         key={item.key}
                         className="flex justify-between gap-4"
                       >
-                        <span className="text-muted-foreground">
+                        <span className="flex items-center gap-2 text-(--o-ink-2)">
+                          <span
+                            className="o-dot"
+                            style={cssVars({ "--c": item.color })}
+                          />
                           {item.label}
                         </span>
-                        <span className="tabular-nums">{bucket[item.key]}</span>
+                        <span className="font-semibold tabular-nums">
+                          {bucket[item.key]}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -125,11 +138,11 @@ export function ActivityChart({
           </BarChart>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--o-ink-2)">
         {LEGEND.map((item) => (
           <span key={item.key} className="inline-flex items-center gap-1.5">
             <span
-              className="size-2.5 rounded-sm"
+              className="size-2.5 rounded-[3px]"
               style={{ background: item.color }}
             />
             {item.label}

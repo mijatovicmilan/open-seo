@@ -1,23 +1,28 @@
+/* eslint-disable max-lines -- the outreach results: numbers, activity, funnel and breakdown (fork feature) */
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import {
+  ArrowClockwiseIcon,
+  PaperPlaneTiltIcon,
+  UsersThreeIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { cn } from "cn";
-import { Skeleton } from "@/client/components/ui/skeleton";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
-import { Seg } from "@/client/components/optic";
+  Btn,
+  btnClass,
+  DataGrid,
+  Panel,
+  PanelHead,
+  SectionMessage,
+  Seg,
+  Spinner,
+  type GridColumn,
+} from "@/client/components/optic";
 import {
-  EmptyState,
   formatNumber,
   outreachQueryKey,
-  Panel,
 } from "@/client/features/outreach/outreachUi";
 import { ActivityChart } from "@/client/features/outreach/OutreachActivityChart";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
@@ -57,34 +62,62 @@ export function OutreachAnalytics({
   });
 
   if (query.isPending) {
-    return <Skeleton className={compact ? "h-64" : "h-96"} />;
+    return (
+      <Panel>
+        <div className="o-load-line" role="status">
+          <Spinner />
+          Loading outreach results…
+        </div>
+      </Panel>
+    );
   }
   if (query.isError) {
     return (
-      <p className="text-sm text-destructive">
-        {getStandardErrorMessage(query.error, "Failed to load outreach")}
-      </p>
+      <Panel>
+        <SectionMessage
+          icon={WarningIcon}
+          tone="bad"
+          title="Couldn't load outreach results"
+          compact={compact}
+          actions={
+            <Btn
+              size="sm"
+              pending={query.isFetching}
+              icon={<ArrowClockwiseIcon aria-hidden />}
+              onClick={() => void query.refetch()}
+            >
+              Try again
+            </Btn>
+          }
+        >
+          {getStandardErrorMessage(query.error, "Failed to load outreach")}
+        </SectionMessage>
+      </Panel>
     );
   }
   const analytics = query.data;
 
   if (compact) {
     return (
-      <Panel
-        title="Outreach"
-        meta={`Last ${analytics.days} days vs the ${analytics.days} before`}
-        actions={
-          <Link
-            to="/p/$projectId/outreach"
-            params={{ projectId }}
-            className="text-sm text-primary hover:underline"
-          >
-            Open outreach
-          </Link>
-        }
-      >
-        <div className="space-y-4 p-4">
-          <Numbers analytics={analytics} />
+      <Panel>
+        <PanelHead
+          title="Outreach"
+          actions={
+            <Link
+              to="/p/$projectId/outreach"
+              params={{ projectId }}
+              className={btnClass("quiet", "sm")}
+            >
+              Open outreach
+            </Link>
+          }
+        >
+          <span className="o-hint">
+            Last {analytics.days} days vs the {analytics.days} before
+          </span>
+        </PanelHead>
+        <Numbers analytics={analytics} />
+        <div className="px-5 pb-5">
           {analytics.everSent ? (
             <ActivityChart buckets={analytics.perWeek} view="week" />
           ) : (
@@ -96,9 +129,9 @@ export function OutreachAnalytics({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <p className="text-(--o-ink-2)">
           Last {analytics.days} days compared with the {analytics.days} before ·{" "}
           {analytics.timeZoneLabel}
         </p>
@@ -112,21 +145,25 @@ export function OutreachAnalytics({
           }}
         />
       </div>
-      <Numbers analytics={analytics} />
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      <Panel>
+        <Numbers analytics={analytics} />
+      </Panel>
+      <div className="grid gap-(--o-gap) xl:grid-cols-[3fr_2fr]">
         <ActivityPanel analytics={analytics} />
         <Funnel funnel={analytics.funnel} />
       </div>
       <Results analytics={analytics} />
-    </div>
+    </>
   );
 }
 
 function NothingSent() {
   return (
-    <p className="text-sm text-muted-foreground">
-      No outreach emails sent yet.
-    </p>
+    <SectionMessage
+      icon={PaperPlaneTiltIcon}
+      title="No outreach emails sent yet"
+      compact
+    />
   );
 }
 
@@ -145,7 +182,7 @@ function Numbers({ analytics }: { analytics: Analytics }) {
             : `${Math.round(analytics.medianReplyHours / 24)} d`
         }`;
   return (
-    <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4">
       <Stat
         label="Emails sent"
         value={formatNumber(current.sent)}
@@ -202,24 +239,21 @@ function Stat({
   days?: number;
 }) {
   return (
-    <div
-      className="min-w-0 rounded-lg border border-border bg-card p-3"
-      title={title}
-    >
-      <div className="truncate text-xs tracking-wide text-muted-foreground uppercase">
-        {label}
-      </div>
+    <div className="min-w-0 px-5 py-4" title={title}>
+      <div className="truncate text-xs text-(--o-ink-2)">{label}</div>
       <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-xl font-semibold tabular-nums">{value}</span>
+        <span className="text-2xl leading-8 font-semibold tracking-[-0.02em] tabular-nums">
+          {value}
+        </span>
         {change !== undefined && change !== null && days ? (
           <span
             className={cn(
               "text-xs tabular-nums",
               change > 0
-                ? "text-success"
+                ? "text-(--o-good)"
                 : change < 0
-                  ? "text-destructive"
-                  : "text-muted-foreground",
+                  ? "text-(--o-bad)"
+                  : "text-(--o-ink-3)",
             )}
             title={`Compared with the ${days} days before`}
           >
@@ -229,7 +263,7 @@ function Stat({
           </span>
         ) : null}
       </div>
-      <div className="truncate text-xs text-muted-foreground">{hint}</div>
+      <div className="truncate text-xs text-(--o-ink-3)">{hint}</div>
     </div>
   );
 }
@@ -237,26 +271,29 @@ function Stat({
 function ActivityPanel({ analytics }: { analytics: Analytics }) {
   const [view, setView] = useState<"day" | "week">("week");
   return (
-    <Panel
-      title="Sent and replies"
-      meta={
-        view === "day"
-          ? `Last 14 days · ${analytics.timeZoneLabel}`
-          : "Last 12 weeks, Monday first"
-      }
-      actions={
-        <Seg
-          label="Granularity"
-          options={[
-            { value: "day", label: "Days" },
-            { value: "week", label: "Weeks" },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-      }
-    >
-      <div className="px-2 pt-4 pb-3 sm:px-4">
+    <Panel className="min-w-0">
+      <PanelHead
+        title="Sent and replies"
+        actions={
+          <Seg
+            label="Granularity"
+            size="sm"
+            options={[
+              { value: "day", label: "Days" },
+              { value: "week", label: "Weeks" },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        }
+      >
+        <span className="o-hint">
+          {view === "day"
+            ? `Last 14 days · ${analytics.timeZoneLabel}`
+            : "Last 12 weeks, Monday first"}
+        </span>
+      </PanelHead>
+      <div className="px-5 pb-5">
         {analytics.everSent ? (
           <ActivityChart
             buckets={view === "day" ? analytics.perDay : analytics.perWeek}
@@ -279,19 +316,27 @@ function Funnel({ funnel }: { funnel: Analytics["funnel"] }) {
   ];
   const base = Math.max(1, funnel.prospects);
   return (
-    <Panel title="Funnel" meta="Every prospect, all time">
+    <Panel className="min-w-0">
+      <PanelHead title="Funnel">
+        <span className="o-hint">Every prospect, all time</span>
+      </PanelHead>
       {funnel.prospects === 0 ? (
-        <EmptyState>No prospects yet.</EmptyState>
+        <SectionMessage
+          icon={UsersThreeIcon}
+          title="No prospects yet"
+          compact
+          divider
+        />
       ) : (
-        <div className="space-y-2.5 p-4">
+        <div className="space-y-2.5 px-5 pb-5">
           {steps.map((step, index) => (
-            <div key={step.label} className="flex items-center gap-3 text-sm">
-              <span className="w-20 shrink-0 text-muted-foreground">
+            <div key={step.label} className="flex items-center gap-3">
+              <span className="w-20 shrink-0 text-(--o-ink-2)">
                 {step.label}
               </span>
-              <div className="h-4 min-w-0 flex-1 rounded-sm bg-muted">
+              <div className="h-4 min-w-0 flex-1 rounded-(--o-r-xs) bg-(--o-fill)">
                 <div
-                  className="h-4 rounded-sm"
+                  className="h-4 rounded-(--o-r-xs)"
                   style={{
                     width: `${Math.max(step.value ? 2 : 0, (step.value / base) * 100)}%`,
                     background: `color-mix(in oklab, var(--chart-3) ${40 + index * 20}%, transparent)`,
@@ -303,7 +348,7 @@ function Funnel({ funnel }: { funnel: Analytics["funnel"] }) {
               </span>
             </div>
           ))}
-          <p className="pt-1 text-xs text-muted-foreground">
+          <p className="pt-1 text-xs text-(--o-ink-3)">
             Dropped {funnel.dropped} · declined {funnel.declined} · no reply{" "}
             {funnel.noReply}
           </p>
@@ -319,6 +364,40 @@ const RESULT_VIEWS = [
   { value: "page", label: "Our page" },
 ] as const;
 
+const count = (
+  id: "prospects" | "sent" | "replied" | "linked",
+  header: string,
+  help?: string,
+): GridColumn<OutreachBreakdownRow> => ({
+  id,
+  header,
+  help,
+  width: "80px",
+  align: "end",
+  cell: (row) => row[id],
+});
+
+const resultColumns = (label: string): GridColumn<OutreachBreakdownRow>[] => [
+  {
+    id: "label",
+    header: label,
+    width: "minmax(140px, 1fr)",
+    cell: (row) => <span title={row.label}>{row.label}</span>,
+  },
+  count("prospects", "Total", "Prospects"),
+  count("sent", "Sent"),
+  count("replied", "Replied"),
+  {
+    id: "rate",
+    header: "Reply rate",
+    width: "96px",
+    align: "end",
+    cell: (row) =>
+      row.sent ? `${Math.round((row.replied / row.sent) * 100)}%` : "—",
+  },
+  count("linked", "Linked"),
+];
+
 function Results({ analytics }: { analytics: Analytics }) {
   const [view, setView] =
     useState<(typeof RESULT_VIEWS)[number]["value"]>("angle");
@@ -328,76 +407,40 @@ function Results({ analytics }: { analytics: Analytics }) {
       : view === "band"
         ? analytics.byBand
         : analytics.byOurPage;
+  const label = RESULT_VIEWS.find((item) => item.value === view)?.label ?? "";
   return (
-    <Panel
-      title="What works"
-      meta="All time, without dropped prospects. Reply rate is replies per prospect emailed."
-      actions={
-        <Tabs
-          value={view}
-          onValueChange={(value) => {
-            const next = RESULT_VIEWS.find((item) => item.value === value);
-            if (next) setView(next.value);
-          }}
-        >
-          <TabsList variant="line" className="*:flex-none">
-            {RESULT_VIEWS.map((item) => (
-              <TabsTrigger key={item.value} value={item.value}>
-                {item.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      }
-    >
+    <Panel>
+      <PanelHead
+        title="What works"
+        actions={
+          <Seg
+            label="Break down by"
+            size="sm"
+            options={[...RESULT_VIEWS]}
+            value={view}
+            onChange={setView}
+          />
+        }
+      >
+        <span className="o-hint">
+          All time, without dropped prospects. Reply rate is replies per
+          prospect emailed.
+        </span>
+      </PanelHead>
       {rows.length === 0 ? (
-        <EmptyState>No prospects yet.</EmptyState>
+        <SectionMessage
+          icon={UsersThreeIcon}
+          title="No prospects yet"
+          compact
+          divider
+        />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-full">
-                {RESULT_VIEWS.find((item) => item.value === view)?.label}
-              </TableHead>
-              <TableHead className="px-2 text-right" title="Prospects">
-                Total
-              </TableHead>
-              <TableHead className="px-2 text-right">Sent</TableHead>
-              <TableHead className="px-2 text-right">Replied</TableHead>
-              <TableHead className="px-2 text-right">Reply rate</TableHead>
-              <TableHead className="px-2 text-right">Linked</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.label}>
-                <TableCell
-                  className="max-w-0 min-w-28 truncate"
-                  title={row.label}
-                >
-                  {row.label}
-                </TableCell>
-                <TableCell className="px-2 text-right tabular-nums">
-                  {row.prospects}
-                </TableCell>
-                <TableCell className="px-2 text-right tabular-nums">
-                  {row.sent}
-                </TableCell>
-                <TableCell className="px-2 text-right tabular-nums">
-                  {row.replied}
-                </TableCell>
-                <TableCell className="px-2 text-right tabular-nums">
-                  {row.sent
-                    ? `${Math.round((row.replied / row.sent) * 100)}%`
-                    : "—"}
-                </TableCell>
-                <TableCell className="px-2 text-right tabular-nums">
-                  {row.linked}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataGrid
+          label={`What works, by ${label.toLowerCase()}`}
+          columns={resultColumns(label)}
+          rows={rows}
+          getRowId={(row) => row.label}
+        />
       )}
     </Panel>
   );

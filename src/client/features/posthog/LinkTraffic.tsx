@@ -36,7 +36,7 @@ export function LinkTrafficInline({
   if (!link) return null;
   return (
     <span
-      className="text-xs tabular-nums text-muted-foreground"
+      className="text-xs text-(--o-ink-3) tabular-nums"
       title={`PostHog visits from ${link.site} since ${link.since}`}
     >
       {plural(link.visits, "visit")} · {plural(link.signups, "signup")}
@@ -55,7 +55,7 @@ export function LinkTrafficSection({
   const { link, error, keyEvents } = useLinkTraffic(projectId, number);
   if (error) {
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="text-(--o-bad)">
         Traffic from PostHog: {error}
       </p>
     );
@@ -63,10 +63,10 @@ export function LinkTrafficSection({
   if (!link) return null;
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <h4 className="text-xs font-medium text-(--o-ink-2)">
         Traffic from this link
-      </h3>
-      <dl className="grid grid-cols-3 gap-2 text-sm">
+      </h4>
+      <dl className="grid grid-cols-3 gap-2">
         {(
           [
             ["Visits", link.visits],
@@ -76,16 +76,16 @@ export function LinkTrafficSection({
         ).map(([label, value]) => (
           <div
             key={label}
-            className="min-w-0 rounded-lg border border-border bg-card p-2"
+            className="min-w-0 rounded-(--o-r-ctl) bg-(--o-fill) px-3 py-2 shadow-[inset_0_0_0_1px_var(--o-line)]"
           >
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums">
+            <dt className="truncate text-xs text-(--o-ink-2)">{label}</dt>
+            <dd className="text-xl leading-7 font-semibold tabular-nums">
               {value.toLocaleString("en-US")}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-(--o-ink-3)">
         PostHog visits referred by {new URL(link.theirPage).hostname} since{" "}
         {link.since}
         {link.lastVisitAt ? `, last on ${link.lastVisitAt}` : ""}. A signup is a

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "cn";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   type OutreachHistoryEntry,
   type OutreachTimelineItem,
@@ -51,36 +51,37 @@ function TimelineRow({ item }: { item: OutreachTimelineItem }) {
   const owner = item.actor === "owner";
   return (
     <li className="relative grid grid-cols-[2.75rem_1fr] gap-x-3 py-1">
-      <span className="pt-0.5 text-xs whitespace-nowrap text-muted-foreground/70 tabular-nums">
+      <span className="pt-0.5 text-xs whitespace-nowrap text-(--o-ink-3) tabular-nums">
         {timeLabel(item.at)}
       </span>
-      <div className="relative min-w-0 border-l border-border pl-4">
+      <div className="relative min-w-0 border-l border-(--o-line-2) pl-4">
         <span
           className={cn(
             "absolute top-2 -left-[3.5px] size-1.5 rounded-full",
             owner
-              ? "bg-primary"
+              ? "bg-(--o-accent)"
               : item.background
-                ? "bg-muted-foreground/30"
-                : "bg-muted-foreground",
+                ? "bg-(--o-ink-4)"
+                : "bg-(--o-ink-2)",
           )}
           aria-hidden
         />
         <div
           className={cn(
-            "text-sm",
-            item.background ? "text-muted-foreground" : "text-foreground",
+            item.background ? "text-(--o-ink-2)" : "text-(--o-ink)",
           )}
         >
           {item.label}
           {repeat ? (
-            <span className="text-muted-foreground/70"> · {repeat}</span>
+            <span className="text-(--o-ink-3)"> · {repeat}</span>
           ) : null}
-          {owner ? <span className="text-primary"> · you</span> : null}
+          {owner ? (
+            <span className="text-(--o-accent-text)"> · you</span>
+          ) : null}
         </div>
         {item.detail ? (
           <div
-            className="truncate text-xs text-muted-foreground"
+            className="truncate text-xs text-(--o-ink-2)"
             title={item.detail}
           >
             {item.detail}
@@ -99,7 +100,7 @@ export function OutreachTimeline({
   const [showAll, setShowAll] = useState(false);
   const items = outreachTimeline(history);
   if (items.length === 0) {
-    return <p className="text-sm text-muted-foreground">No activity yet.</p>;
+    return <p className="text-(--o-ink-2)">No activity yet.</p>;
   }
   const visible = showAll ? items : items.slice(0, COLLAPSED_ROWS);
   const days: Array<{ day: string; items: OutreachTimelineItem[] }> = [];
@@ -113,7 +114,7 @@ export function OutreachTimeline({
     <div className="space-y-3">
       {days.map((group) => (
         <div key={`${group.day}-${group.items[0]?.at}`}>
-          <div className="mb-1 text-xs font-medium text-muted-foreground">
+          <div className="mb-1 text-xs font-medium text-(--o-ink-2)">
             {group.day}
           </div>
           <ol>
@@ -124,15 +125,14 @@ export function OutreachTimeline({
         </div>
       ))}
       {items.length > COLLAPSED_ROWS ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="-ml-2 text-muted-foreground"
+        <Btn
+          variant="quiet"
+          size="sm"
+          className="-ml-3"
           onClick={() => setShowAll((current) => !current)}
         >
           {showAll ? "Show less" : `Show all (${items.length})`}
-        </Button>
+        </Btn>
       ) : null}
     </div>
   );

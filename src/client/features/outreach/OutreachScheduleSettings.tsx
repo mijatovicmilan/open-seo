@@ -1,5 +1,6 @@
 import { sort } from "remeda";
 import { cn } from "cn";
+import { btnClass } from "@/client/components/optic";
 import { Input } from "@/client/components/ui/input";
 import {
   Select,
@@ -8,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
+import { Note, Row, Section } from "@/client/features/settings/optic/layout";
 import { ago, bothTimes } from "@/client/features/outreach/scheduleTime";
 import type { OutreachSettingsFormState } from "@/client/features/outreach/OutreachSettingsForm";
 import { upcomingSlots } from "@/shared/outreachSchedule";
@@ -74,17 +76,17 @@ export function ScheduleSection({
       : [];
   const stale = !checkedAt || Date.now() - Date.parse(checkedAt) > STALE_MS;
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-      <div>
-        <h3 className="font-semibold">Schedule</h3>
-        <p className="text-sm text-muted-foreground">
+    <Section
+      title="Schedule"
+      description={
+        <>
           Approved emails go out by themselves on these days, at this time in
           the recipients&rsquo; time zone, within the window and the limits
           above. A window the Mac sleeps through moves to the next sending day.
-        </p>
-      </div>
-      <div>
-        <span className="mb-1 block text-sm font-medium">Days</span>
+        </>
+      }
+    >
+      <Row label="Days" field labeled>
         <div
           className="flex flex-wrap gap-1.5"
           role="group"
@@ -99,10 +101,10 @@ export function ScheduleSection({
                 type="button"
                 aria-pressed={on}
                 className={cn(
-                  "h-8 min-w-12 rounded-md border px-2.5 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-                  on
-                    ? "border-primary/50 bg-primary/10 font-medium text-foreground"
-                    : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                  btnClass("secondary", "sm"),
+                  "min-w-12",
+                  on &&
+                    "bg-(--o-accent-tint)! text-(--o-accent-text) shadow-[inset_0_0_0_1px_var(--o-accent-line)]!",
                 )}
                 onClick={() =>
                   onChange({
@@ -117,72 +119,60 @@ export function ScheduleSection({
             );
           })}
         </div>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-[8rem_1fr_9rem]">
-        <label className="flex flex-col">
-          <span className="mb-1 text-sm font-medium">Time</span>
-          <Input
-            type="time"
-            className="h-9"
-            value={form.scheduleTime}
-            onChange={(event) => onChange({ scheduleTime: event.target.value })}
-          />
-        </label>
-        <label className="flex flex-col">
-          <span className="mb-1 text-sm font-medium">
-            Recipients&rsquo; time zone
-          </span>
-          <Input
-            className="h-9"
-            aria-invalid={zoneOk ? undefined : true}
-            list="outreach-schedule-zones"
-            value={form.scheduleTimeZone}
-            onChange={(event) =>
-              onChange({ scheduleTimeZone: event.target.value.trim() })
-            }
-          />
-          <datalist id="outreach-schedule-zones">
-            {ZONES.map((zone) => (
-              <option key={zone} value={zone} />
+      </Row>
+      <Row label="Time" htmlFor="outreach-schedule-time" field>
+        <Input
+          id="outreach-schedule-time"
+          type="time"
+          className="w-32"
+          value={form.scheduleTime}
+          onChange={(event) => onChange({ scheduleTime: event.target.value })}
+        />
+      </Row>
+      <Row
+        label="Recipients’ time zone"
+        htmlFor="outreach-schedule-zone"
+        field
+        error={zoneOk ? undefined : "Unknown time zone."}
+      >
+        <Input
+          id="outreach-schedule-zone"
+          aria-invalid={zoneOk ? undefined : true}
+          list="outreach-schedule-zones"
+          value={form.scheduleTimeZone}
+          onChange={(event) =>
+            onChange({ scheduleTimeZone: event.target.value.trim() })
+          }
+        />
+        <datalist id="outreach-schedule-zones">
+          {ZONES.map((zone) => (
+            <option key={zone} value={zone} />
+          ))}
+        </datalist>
+      </Row>
+      <Row label="Window" description="How long the sends spread out." field>
+        <Select
+          items={WINDOWS}
+          value={form.scheduleWindowMinutes}
+          onValueChange={(minutes) => {
+            if (minutes != null) onChange({ scheduleWindowMinutes: minutes });
+          }}
+        >
+          <SelectTrigger className="w-32" aria-label="Window">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {WINDOWS.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
             ))}
-          </datalist>
-        </label>
-        <div className="flex flex-col">
-          <span
-            id="outreach-schedule-window"
-            className="mb-1 text-sm font-medium"
-          >
-            Window
-          </span>
-          <Select
-            items={WINDOWS}
-            value={form.scheduleWindowMinutes}
-            onValueChange={(minutes) => {
-              if (minutes != null) onChange({ scheduleWindowMinutes: minutes });
-            }}
-          >
-            <SelectTrigger
-              className="w-full data-[size=default]:h-9"
-              aria-labelledby="outreach-schedule-window"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {WINDOWS.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      <div className="rounded-lg bg-muted px-3 py-2.5">
-        <div className="mb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Next sending times
-        </div>
+          </SelectContent>
+        </Select>
+      </Row>
+      <Row label="Next sending times" field>
         {preview.length ? (
-          <ul className="space-y-0.5 text-sm tabular-nums">
+          <ul className="space-y-0.5 py-1.5 tabular-nums">
             {preview.map((slot) => (
               <li key={slot.start}>
                 {bothTimes(slot.start, form.scheduleTimeZone)}
@@ -190,24 +180,24 @@ export function ScheduleSection({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {zoneOk ? "Pick at least one day." : "Unknown time zone."}
+          <p className="py-1.5 text-(--o-ink-2)">
+            {zoneOk
+              ? "Pick at least one day."
+              : "Fix the time zone to see them."}
           </p>
         )}
-      </div>
-      <p
-        className={cn(
-          "text-xs",
-          stale
-            ? "text-warning-foreground dark:text-warning"
-            : "text-muted-foreground",
-        )}
-      >
-        Scheduler: last check {ago(checkedAt)}
-        {stale
-          ? ". It runs every 5 minutes while the app is up; a late check means the Mac is asleep or Docker is stopped."
-          : "."}
-      </p>
-    </section>
+      </Row>
+      {stale ? (
+        <Note tone="warn">
+          Scheduler: last check {ago(checkedAt)}. It runs every 5 minutes while
+          the app is up; a late check means the Mac is asleep or Docker is
+          stopped.
+        </Note>
+      ) : (
+        <p className="py-4 text-xs text-(--o-ink-3)">
+          Scheduler: last check {ago(checkedAt)}.
+        </p>
+      )}
+    </Section>
   );
 }

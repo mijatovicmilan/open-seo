@@ -1,32 +1,31 @@
 /* eslint-disable max-lines -- the outreach screen and its tabs (fork feature) */
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { LinkTrafficInline } from "@/client/features/posthog/LinkTraffic";
 import {
-  ArrowDownIcon as ArrowDown,
-  ArrowUpIcon as ArrowUp,
-  CircleNotchIcon as Loader2,
-  MagnifyingGlassIcon as Search,
-  SlidersHorizontalIcon as Settings2,
+  ArrowClockwiseIcon,
+  ChecksIcon,
+  LinkIcon,
+  MagnifyingGlassIcon,
+  MagnifyingGlassMinusIcon,
+  SlidersHorizontalIcon,
+  UsersThreeIcon,
+  WarningIcon,
+  ChatsIcon,
 } from "@phosphor-icons/react";
-import { PageHeader } from "@/client/components/PageHeader";
-import { Alert } from "@/client/components/ui/alert";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/client/components/ui/input-group";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
+  Btn,
+  DataGrid,
+  PageFrame,
+  PageHead,
+  Panel,
+  PanelHead,
+  SectionMessage,
+  Seg,
+  Spinner,
+  type GridColumn,
+} from "@/client/components/optic";
+import { LinkTrafficInline } from "@/client/features/posthog/LinkTraffic";
+import { Note } from "@/client/features/settings/optic/layout";
 import {
   ScheduledTab,
   ScheduleStrip,
@@ -36,15 +35,16 @@ import { OutreachProspectPanel } from "@/client/features/outreach/OutreachProspe
 import { OutreachSettingsForm } from "@/client/features/outreach/OutreachSettingsForm";
 import {
   ActionPill,
-  EmptyState,
   Favicon,
   formatDateTime,
   formatNumber,
   outreachFaviconsKey,
   outreachQueryKey,
-  Panel,
+  ProspectName,
+  RowList,
   ScorePill,
   StatusBadge,
+  Tag,
 } from "@/client/features/outreach/outreachUi";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
@@ -67,6 +67,9 @@ import {
   sortOutreachProspects,
   type OutreachTab,
 } from "@/shared/outreach";
+
+const DESCRIPTION =
+  "Earned links: prospects, emails you approve, replies and verified links.";
 
 export function OutreachPage({
   projectId,
@@ -96,21 +99,42 @@ export function OutreachPage({
 
   if (snapshotQuery.isPending) {
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> Loading outreach…
-      </div>
+      <PageFrame head={<PageHead title="Outreach" description={DESCRIPTION} />}>
+        <Panel>
+          <div className="o-load-line" role="status">
+            <Spinner />
+            Loading outreach…
+          </div>
+        </Panel>
+      </PageFrame>
     );
   }
   if (snapshotQuery.isError) {
     return (
-      <div className="px-4 py-6 md:px-6">
-        <Alert variant="destructive">
-          {getStandardErrorMessage(
-            snapshotQuery.error,
-            "Failed to load outreach",
-          )}
-        </Alert>
-      </div>
+      <PageFrame head={<PageHead title="Outreach" description={DESCRIPTION} />}>
+        <Panel>
+          <SectionMessage
+            icon={WarningIcon}
+            tone="bad"
+            title="Couldn't load outreach"
+            actions={
+              <Btn
+                size="sm"
+                pending={snapshotQuery.isFetching}
+                icon={<ArrowClockwiseIcon aria-hidden />}
+                onClick={() => void snapshotQuery.refetch()}
+              >
+                Try again
+              </Btn>
+            }
+          >
+            {getStandardErrorMessage(
+              snapshotQuery.error,
+              "Failed to load outreach",
+            )}
+          </SectionMessage>
+        </Panel>
+      </PageFrame>
     );
   }
 
@@ -120,52 +144,48 @@ export function OutreachPage({
   const replies = outreachReplyQueue(data.prospects);
 
   return (
-    <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <PageHeader
-          title="Outreach"
-          description={
-            <>
-              Earned links for {settings.siteUrl || "this project"}: prospects,
-              emails you approve, replies and verified links.
-            </>
-          }
-          actions={
-            <p
-              className="text-sm text-muted-foreground sm:mt-1 sm:text-right"
-              title={`Days and weeks in ${limits.timeZoneLabel}`}
-            >
-              Sent today{" "}
-              <span className="font-medium text-foreground tabular-nums">
-                {limits.sentToday}/{limits.dailyMax}
-              </span>{" "}
-              · this week{" "}
-              <span className="font-medium text-foreground tabular-nums">
-                {limits.sentWeek}/{limits.weeklyMax}
-              </span>
-            </p>
-          }
-        />
-
-        <div className="overflow-x-auto pb-1.5">
-          <Tabs
+    <>
+      <PageFrame
+        head={
+          <PageHead
+            title="Outreach"
+            description={`Earned links for ${settings.siteUrl || "this project"}: prospects, emails you approve, replies and verified links.`}
+            actions={
+              <p
+                className="text-(--o-ink-2)"
+                title={`Days and weeks in ${limits.timeZoneLabel}`}
+              >
+                Sent today{" "}
+                <span className="font-medium text-(--o-ink) tabular-nums">
+                  {limits.sentToday}/{limits.dailyMax}
+                </span>{" "}
+                · this week{" "}
+                <span className="font-medium text-(--o-ink) tabular-nums">
+                  {limits.sentWeek}/{limits.weeklyMax}
+                </span>
+              </p>
+            }
+          />
+        }
+      >
+        <div className="overflow-x-auto">
+          <Seg
+            label="Outreach sections"
             value={tab}
-            onValueChange={(value) => {
-              const next = OUTREACH_TABS.find((item) => item.value === value);
-              if (next) onTab(next.value);
-            }}
-          >
-            <TabsList variant="line" className="w-max *:flex-none">
-              {OUTREACH_TABS.map((item) => (
-                <TabsTrigger key={item.value} value={item.value}>
-                  {item.label}
-                  {item.value === "replies" && replies.length ? (
-                    <Badge size="sm">{replies.length}</Badge>
-                  ) : null}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+            onChange={onTab}
+            options={OUTREACH_TABS.map((item) => ({
+              value: item.value,
+              label:
+                item.value === "replies" && replies.length ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    {item.label}
+                    <span className="o-badge">{replies.length}</span>
+                  </span>
+                ) : (
+                  item.label
+                ),
+            }))}
+          />
         </div>
 
         {tab === "overview" ? (
@@ -173,6 +193,7 @@ export function OutreachPage({
             projectId={projectId}
             data={data}
             favicons={favicons}
+            current={prospectNumber}
             onProspect={onProspect}
             onTab={onTab}
           />
@@ -181,6 +202,7 @@ export function OutreachPage({
             prospects={data.prospects}
             favicons={favicons}
             angles={data}
+            current={prospectNumber}
             onProspect={onProspect}
           />
         ) : tab === "scheduled" ? (
@@ -191,17 +213,24 @@ export function OutreachPage({
             onSettings={() => onTab("settings")}
           />
         ) : tab === "replies" ? (
-          <Panel
-            title="Replies to answer"
-            meta="The agent drafts each answer; you approve it like any other email."
-          >
+          <Panel>
+            <PanelHead title="Replies to answer" count={replies.length}>
+              <span className="o-hint">
+                The agent drafts each answer; you approve it like any other
+                email.
+              </span>
+            </PanelHead>
             <ProspectList
               prospects={replies}
               favicons={favicons}
-              empty="No replies waiting for an answer."
+              empty={{
+                icon: ChatsIcon,
+                title: "No replies waiting",
+                text: "Replies that need an answer show here.",
+              }}
               detail={(p) => (
                 <>
-                  <span className="text-muted-foreground">{p.replyAt} · </span>
+                  <span className="text-(--o-ink-3)">{p.replyAt} · </span>
                   {p.replySummary}
                 </>
               )}
@@ -209,48 +238,12 @@ export function OutreachPage({
             />
           </Panel>
         ) : tab === "links" ? (
-          <Panel
-            title="Links"
-            meta="Links found on prospects' pages, and any that disappeared since."
-          >
-            <ProspectList
-              prospects={[
-                ...outreachLinks(data.prospects),
-                ...data.prospects.filter(
-                  (p) => p.linkLost && p.status !== "linked",
-                ),
-              ]}
-              favicons={favicons}
-              empty="No links yet. A link check marks a prospect linked when it finds one."
-              detail={(p) => (
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <a
-                    className="min-w-0 truncate text-primary underline-offset-4 hover:underline"
-                    href={p.linkUrl || p.theirPage}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {p.linkUrl || p.theirPage}
-                  </a>
-                  {p.rel ? (
-                    <Badge variant="secondary" size="sm">
-                      {p.rel}
-                    </Badge>
-                  ) : null}
-                  {p.linkLost ? (
-                    <span className="text-xs text-destructive">Lost</span>
-                  ) : null}
-                  <span className="text-xs text-muted-foreground">
-                    checked {p.linkCheckedAt || "never"}
-                  </span>
-                  {/* Fork addition: PostHog visits and signups. */}
-                  <LinkTrafficInline projectId={projectId} number={p.number} />
-                </span>
-              )}
-              onProspect={onProspect}
-            />
-          </Panel>
+          <LinksPanel
+            projectId={projectId}
+            prospects={data.prospects}
+            favicons={favicons}
+            onProspect={onProspect}
+          />
         ) : (
           <OutreachSettingsForm
             key={data.readAt}
@@ -258,7 +251,7 @@ export function OutreachPage({
             settings={settings}
           />
         )}
-      </div>
+      </PageFrame>
 
       {selected ? (
         <OutreachProspectPanel
@@ -272,7 +265,7 @@ export function OutreachPage({
           onClose={() => onProspect(undefined)}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -288,12 +281,14 @@ function Overview({
   projectId,
   data,
   favicons,
+  current,
   onProspect,
   onTab,
 }: {
   projectId: string;
   data: OutreachSnapshot;
   favicons: Record<number, string>;
+  current: number | undefined;
   onProspect: (number: number) => void;
   onTab: (tab: OutreachTab) => void;
 }) {
@@ -302,130 +297,257 @@ function Overview({
   const { settings } = data;
   const setupMissing = !settings.siteUrl || settings.linkDomains.length === 0;
 
-  return (
-    <div className="space-y-4">
-      {setupMissing || !settings.mailReady ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-foreground/80">
-            {setupMissing
-              ? "Set the site and link domains so link checks know what to look for."
-              : `Sending from the app is off. ${settings.mailProblem ?? ""} Drafts and approvals still work.`}
+  const columns: GridColumn<OutreachProspect>[] = [
+    {
+      id: "prospect",
+      header: "Prospect",
+      width: "minmax(180px, 1fr)",
+      cell: (p) => (
+        <span className="flex min-w-0 items-center gap-2">
+          <Favicon src={favicons[p.number]} domain={p.domain} />
+          <span className="truncate" title={p.prospect}>
+            <ProspectName number={p.number} name={p.prospect} />
           </span>
-          <Button
-            type="button"
-            variant="ghost"
+        </span>
+      ),
+    },
+    {
+      id: "why",
+      header: "Waiting for",
+      width: "minmax(160px, 1.4fr)",
+      hideBelow: 640,
+      cell: (p) => {
+        const text = [
+          p.attention ? OUTREACH_ATTENTION_LABELS[p.attention] : "",
+          p.subject,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <span className="text-(--o-ink-2)" title={text}>
+            {text}
+          </span>
+        );
+      },
+    },
+    {
+      id: "next",
+      header: "Next",
+      width: "minmax(120px, 200px)",
+      align: "end",
+      cell: (p) => {
+        const button = p.attention ? OWNER_BUTTON[p.attention] : null;
+        return button && p.action.who === "owner" ? (
+          <Btn
+            variant="quiet"
             size="sm"
-            className="self-start sm:self-auto"
-            onClick={() => onTab("settings")}
+            className="text-(--o-accent-text)"
+            onClick={(event) => {
+              event.stopPropagation();
+              onProspect(p.number);
+            }}
           >
-            <Settings2 data-icon="inline-start" /> Settings
-          </Button>
-        </div>
+            {button}
+          </Btn>
+        ) : (
+          <ActionPill prospect={p} />
+        );
+      },
+    },
+  ];
+
+  return (
+    <>
+      {setupMissing || !settings.mailReady ? (
+        <Note
+          tone="warn"
+          action={
+            <Btn
+              variant="quiet"
+              size="sm"
+              icon={<SlidersHorizontalIcon aria-hidden />}
+              onClick={() => onTab("settings")}
+            >
+              Settings
+            </Btn>
+          }
+        >
+          {setupMissing
+            ? "Set the site and link domains so link checks know what to look for."
+            : `Sending from the app is off. ${settings.mailProblem ?? ""} Drafts and approvals still work.`}
+        </Note>
       ) : null}
 
       <ScheduleStrip projectId={projectId} onOpen={() => onTab("scheduled")} />
 
-      <Panel
-        title="Needs attention"
-        meta={
-          attention.length
-            ? `${yours} waiting on you, ${attention.length - yours} on the agent`
-            : undefined
-        }
-      >
+      <Panel>
+        <PanelHead title="Needs attention" count={attention.length || null}>
+          {attention.length ? (
+            <span className="o-hint">
+              {yours} waiting on you, {attention.length - yours} on the agent
+            </span>
+          ) : null}
+        </PanelHead>
         {attention.length === 0 ? (
-          <EmptyState>Nothing waits on you or the agent right now.</EmptyState>
+          <SectionMessage icon={ChecksIcon} title="All clear" compact divider>
+            Nothing waits on you or the agent right now.
+          </SectionMessage>
         ) : (
-          <ul className="divide-y divide-border">
-            {attention.map((p) => {
-              const button = p.attention ? OWNER_BUTTON[p.attention] : null;
-              return (
-                <li
-                  key={p.number}
-                  className="flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors hover:bg-foreground/[0.03]"
-                  onClick={() => onProspect(p.number)}
-                >
-                  <Favicon src={favicons[p.number]} domain={p.domain} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm">
-                      <span className="text-muted-foreground">#{p.number}</span>{" "}
-                      {p.prospect}
-                    </div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {p.attention
-                        ? OUTREACH_ATTENTION_LABELS[p.attention]
-                        : ""}
-                      {p.subject ? ` · ${p.subject}` : ""}
-                    </div>
-                  </div>
-                  {button && p.action.who === "owner" ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      className="shrink-0 text-primary hover:text-primary"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onProspect(p.number);
-                      }}
-                    >
-                      {button}
-                    </Button>
-                  ) : (
-                    <span className="shrink-0">
-                      <ActionPill prospect={p} />
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <DataGrid
+            label="Needs attention"
+            columns={columns}
+            rows={attention}
+            getRowId={(p) => String(p.number)}
+            currentRowId={current === undefined ? null : String(current)}
+            onRowOpen={(p) => onProspect(p.number)}
+          />
         )}
       </Panel>
 
       <OutreachAnalytics projectId={projectId} />
-    </div>
+    </>
   );
 }
 
-const SORTABLE: Array<{
-  key: OutreachSortKey;
-  label: string;
-  className?: string;
-}> = [
-  { key: "number", label: "#", className: "hidden w-10 sm:table-cell" },
-  { key: "site", label: "Prospect" },
-  { key: "theirPage", label: "Their page", className: "hidden xl:table-cell" },
-  { key: "ourPage", label: "Our page", className: "hidden 2xl:table-cell" },
-  { key: "angle", label: "Angle", className: "hidden lg:table-cell" },
-  { key: "score", label: "Score", className: "text-right" },
-  {
-    key: "authority",
-    label: "Auth.",
-    className: "hidden text-right 2xl:table-cell",
-  },
-  {
-    key: "traffic",
-    label: "Traffic",
-    className: "hidden text-right 2xl:table-cell",
-  },
-  { key: "status", label: "Status" },
-  {
-    key: "lastAction",
-    label: "Last action",
-    className: "hidden 2xl:table-cell",
-  },
+const SORT_KEYS: OutreachSortKey[] = [
+  "number",
+  "site",
+  "theirPage",
+  "ourPage",
+  "angle",
+  "score",
+  "authority",
+  "traffic",
+  "status",
+  "lastAction",
 ];
+
+function prospectColumns(
+  favicons: Record<number, string>,
+  angleLabel: Map<string, string>,
+): GridColumn<OutreachProspect>[] {
+  return [
+    {
+      id: "number",
+      header: "#",
+      width: "56px",
+      sortable: true,
+      hideBelow: 640,
+      cell: (p) => (
+        <span className="text-(--o-ink-3) tabular-nums">{p.number}</span>
+      ),
+    },
+    {
+      id: "site",
+      header: "Prospect",
+      width: "minmax(180px, 1.4fr)",
+      sortable: true,
+      cell: (p) => (
+        <span className="flex min-w-0 items-center gap-2">
+          <Favicon src={favicons[p.number]} domain={p.domain} />
+          <span className="truncate" title={p.prospect}>
+            {p.prospect}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "theirPage",
+      header: "Their page",
+      width: "minmax(160px, 1fr)",
+      sortable: true,
+      hideBelow: 1180,
+      cell: (p) => <span title={p.theirPage}>{p.theirPageTitle}</span>,
+    },
+    {
+      id: "ourPage",
+      header: "Our page",
+      width: "minmax(120px, 0.8fr)",
+      sortable: true,
+      hideBelow: 1440,
+      cell: (p) => <span title={p.ourPage}>{p.ourPage}</span>,
+    },
+    {
+      id: "angle",
+      header: "Angle",
+      width: "minmax(100px, 160px)",
+      sortable: true,
+      hideBelow: 980,
+      cell: (p) => (
+        <span className="text-(--o-ink-2)">
+          {p.angle ? (angleLabel.get(p.angle) ?? p.angle) : "—"}
+        </span>
+      ),
+    },
+    {
+      id: "score",
+      header: "Score",
+      width: "72px",
+      align: "end",
+      sortable: true,
+      cell: (p) => <ScorePill prospect={p} />,
+    },
+    {
+      id: "authority",
+      header: "Auth.",
+      width: "72px",
+      align: "end",
+      sortable: true,
+      hideBelow: 1440,
+      cell: (p) => formatNumber(p.metrics?.authority),
+    },
+    {
+      id: "traffic",
+      header: "Traffic",
+      width: "88px",
+      align: "end",
+      sortable: true,
+      hideBelow: 1440,
+      cell: (p) => formatNumber(p.metrics?.traffic),
+    },
+    {
+      id: "status",
+      header: "Status",
+      width: "150px",
+      sortable: true,
+      cell: (p) => <StatusBadge prospect={p} />,
+    },
+    {
+      id: "lastAction",
+      header: "Last action",
+      width: "200px",
+      sortable: true,
+      hideBelow: 1560,
+      cell: (p) =>
+        p.lastAction ? (
+          <span className="text-xs text-(--o-ink-2)">
+            {p.lastAction.label}, {formatDateTime(p.lastAction.at)}
+          </span>
+        ) : (
+          <span className="o-nil">—</span>
+        ),
+    },
+    {
+      id: "next",
+      header: "Next",
+      width: "minmax(120px, 200px)",
+      hideBelow: 640,
+      cell: (p) => <ActionPill prospect={p} />,
+    },
+  ];
+}
 
 function ProspectsTable({
   prospects,
   favicons,
   angles,
+  current,
   onProspect,
 }: {
   prospects: OutreachProspect[];
   favicons: Record<number, string>;
   angles: Pick<OutreachSnapshot, "angles">;
+  current: number | undefined;
   onProspect: (number: number) => void;
 }) {
   const [filter, setFilter] = useState<OutreachFilter>("active");
@@ -435,8 +557,13 @@ function ProspectsTable({
     direction: "asc" | "desc";
   }>({ key: "default", direction: "desc" });
   const counts = outreachFilterCounts(prospects);
-  const angleLabel = new Map(
-    angles.angles.map((angle) => [angle.key, angle.label]),
+  const columns = useMemo(
+    () =>
+      prospectColumns(
+        favicons,
+        new Map(angles.angles.map((angle) => [angle.key, angle.label])),
+      ),
+    [favicons, angles],
   );
   const rows = useMemo(
     () =>
@@ -449,142 +576,146 @@ function ProspectsTable({
   );
 
   return (
-    <Panel
-      title={
-        <Tabs
+    <Panel className="o-results">
+      <header className="o-res-head">
+        <h2 className="o-sr">Prospects</h2>
+        <Seg
+          label="Show"
           value={filter}
-          onValueChange={(value) => {
-            const next = OUTREACH_FILTERS.find((item) => item.value === value);
-            if (next) setFilter(next.value);
-          }}
-        >
-          <TabsList
-            variant="line"
-            className="h-auto! flex-wrap justify-start *:flex-none"
-          >
-            {OUTREACH_FILTERS.map((item) => (
-              <TabsTrigger key={item.value} value={item.value}>
+          onChange={setFilter}
+          options={OUTREACH_FILTERS.map((item) => ({
+            value: item.value,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
                 {item.label}
-                <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                <span className="text-(--o-ink-3) tabular-nums">
                   {counts[item.value]}
                 </span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      }
-      actions={
-        <InputGroup className="h-9 w-full sm:w-64">
-          <InputGroupAddon>
-            <Search />
-          </InputGroupAddon>
-          <InputGroupInput
+              </span>
+            ),
+          }))}
+        />
+        <span className="o-grow" />
+        <label className="o-field w-full sm:w-64">
+          <MagnifyingGlassIcon aria-hidden />
+          <input
             placeholder="Search site, page, contact"
             aria-label="Search prospects"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-        </InputGroup>
-      }
-    >
-      {rows.length === 0 ? (
-        <EmptyState>
-          {prospects.length === 0
-            ? "No prospects yet. Ask your agent to find some with the link-outreach skill (add_outreach_prospect)."
-            : "No prospects match."}
-        </EmptyState>
+        </label>
+      </header>
+      {prospects.length === 0 ? (
+        <SectionMessage icon={UsersThreeIcon} title="No prospects yet" divider>
+          Ask your agent to find some with the link-outreach skill
+          (add_outreach_prospect).
+        </SectionMessage>
+      ) : rows.length === 0 ? (
+        <SectionMessage
+          icon={MagnifyingGlassMinusIcon}
+          title="No prospects match"
+          divider
+          actions={
+            query ? (
+              <Btn size="sm" onClick={() => setQuery("")}>
+                Clear search
+              </Btn>
+            ) : filter === "all" ? null : (
+              <Btn size="sm" onClick={() => setFilter("all")}>
+                Show all
+              </Btn>
+            )
+          }
+        >
+          {query
+            ? `Nothing in this list matches “${query}”.`
+            : "Nothing in this list yet."}
+        </SectionMessage>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {SORTABLE.map((column) => (
-                <TableHead key={column.key} className={column.className}>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 rounded-sm whitespace-nowrap outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                    onClick={() =>
-                      setSort((current) => ({
-                        key: column.key,
-                        direction:
-                          current.key === column.key &&
-                          current.direction === "desc"
-                            ? "asc"
-                            : "desc",
-                      }))
-                    }
-                  >
-                    {column.label}
-                    {sort.key === column.key ? (
-                      sort.direction === "asc" ? (
-                        <ArrowUp className="size-3" />
-                      ) : (
-                        <ArrowDown className="size-3" />
-                      )
-                    ) : null}
-                  </button>
-                </TableHead>
-              ))}
-              <TableHead className="hidden sm:table-cell">Next</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((p) => (
-              <TableRow
-                key={p.number}
-                className="cursor-pointer"
-                onClick={() => onProspect(p.number)}
-              >
-                <TableCell className="hidden tabular-nums text-muted-foreground sm:table-cell">
-                  {p.number}
-                </TableCell>
-                <TableCell className="max-w-44 sm:max-w-72">
-                  <div className="flex items-center gap-2">
-                    <Favicon src={favicons[p.number]} domain={p.domain} />
-                    <span className="truncate" title={p.prospect}>
-                      {p.prospect}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell
-                  className="hidden max-w-64 truncate xl:table-cell"
-                  title={p.theirPage}
-                >
-                  {p.theirPageTitle}
-                </TableCell>
-                <TableCell
-                  className="hidden max-w-48 truncate 2xl:table-cell"
-                  title={p.ourPage}
-                >
-                  {p.ourPage}
-                </TableCell>
-                <TableCell className="hidden whitespace-nowrap text-muted-foreground lg:table-cell">
-                  {p.angle ? (angleLabel.get(p.angle) ?? p.angle) : "—"}
-                </TableCell>
-                <TableCell className="text-right">
-                  <ScorePill prospect={p} />
-                </TableCell>
-                <TableCell className="hidden text-right tabular-nums 2xl:table-cell">
-                  {formatNumber(p.metrics?.authority)}
-                </TableCell>
-                <TableCell className="hidden text-right tabular-nums 2xl:table-cell">
-                  {formatNumber(p.metrics?.traffic)}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge prospect={p} />
-                </TableCell>
-                <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground 2xl:table-cell">
-                  {p.lastAction
-                    ? `${p.lastAction.label}, ${formatDateTime(p.lastAction.at)}`
-                    : "—"}
-                </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  <ActionPill prospect={p} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataGrid
+          label="Prospects"
+          columns={columns}
+          rows={rows}
+          getRowId={(p) => String(p.number)}
+          sort={
+            sort.key === "default"
+              ? undefined
+              : { field: sort.key, dir: sort.direction }
+          }
+          onSort={(field) => {
+            const key = SORT_KEYS.find((item) => item === field);
+            if (!key) return;
+            setSort((currentSort) => ({
+              key,
+              direction:
+                currentSort.key === key && currentSort.direction === "desc"
+                  ? "asc"
+                  : "desc",
+            }));
+          }}
+          currentRowId={current === undefined ? null : String(current)}
+          onRowOpen={(p) => onProspect(p.number)}
+        />
       )}
+    </Panel>
+  );
+}
+
+function LinksPanel({
+  projectId,
+  prospects,
+  favicons,
+  onProspect,
+}: {
+  projectId: string;
+  prospects: OutreachProspect[];
+  favicons: Record<number, string>;
+  onProspect: (number: number) => void;
+}) {
+  const rows = [
+    ...outreachLinks(prospects),
+    ...prospects.filter((p) => p.linkLost && p.status !== "linked"),
+  ];
+  return (
+    <Panel>
+      <PanelHead title="Links" count={rows.length || null}>
+        <span className="o-hint">
+          Links found on prospects&rsquo; pages, and any that disappeared since.
+        </span>
+      </PanelHead>
+      <ProspectList
+        prospects={rows}
+        favicons={favicons}
+        empty={{
+          icon: LinkIcon,
+          title: "No links yet",
+          text: "A link check marks a prospect linked when it finds one.",
+        }}
+        detail={(p) => (
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <a
+              className="min-w-0 truncate text-(--o-accent-text) underline-offset-4 hover:underline"
+              href={p.linkUrl || p.theirPage}
+              target="_blank"
+              rel="noreferrer noopener"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {p.linkUrl || p.theirPage}
+            </a>
+            {p.rel ? <Tag>{p.rel}</Tag> : null}
+            {p.linkLost ? (
+              <span className="text-xs text-(--o-bad)">Lost</span>
+            ) : null}
+            <span className="text-xs text-(--o-ink-3)">
+              checked {p.linkCheckedAt || "never"}
+            </span>
+            {/* Fork addition: PostHog visits and signups. */}
+            <LinkTrafficInline projectId={projectId} number={p.number} />
+          </span>
+        )}
+        onProspect={onProspect}
+      />
     </Panel>
   );
 }
@@ -598,17 +729,27 @@ function ProspectList({
 }: {
   prospects: OutreachProspect[];
   favicons: Record<number, string>;
-  empty: string;
+  empty: {
+    icon: typeof LinkIcon;
+    title: string;
+    text: string;
+  };
   detail: (prospect: OutreachProspect) => ReactNode;
   onProspect: (number: number) => void;
 }) {
-  if (prospects.length === 0) return <EmptyState>{empty}</EmptyState>;
+  if (prospects.length === 0) {
+    return (
+      <SectionMessage icon={empty.icon} title={empty.title} compact divider>
+        {empty.text}
+      </SectionMessage>
+    );
+  }
   return (
-    <ul className="divide-y divide-border">
+    <RowList>
       {prospects.map((p) => (
         <li
           key={p.number}
-          className="flex cursor-pointer items-start gap-3 px-4 py-3 text-sm transition-colors hover:bg-foreground/[0.03]"
+          className="flex cursor-pointer items-start gap-3 px-5 py-3 transition-colors hover:bg-(--o-hover)"
           onClick={() => onProspect(p.number)}
         >
           <span className="mt-0.5">
@@ -616,12 +757,9 @@ function ProspectList({
           </span>
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="truncate font-medium">
-              <span className="font-normal text-muted-foreground">
-                #{p.number}
-              </span>{" "}
-              {p.prospect}
+              <ProspectName number={p.number} name={p.prospect} />
             </div>
-            <div className="min-w-0 break-words text-foreground/80">
+            <div className="min-w-0 break-words text-(--o-ink-2)">
               {detail(p)}
             </div>
           </div>
@@ -630,6 +768,6 @@ function ProspectList({
           </span>
         </li>
       ))}
-    </ul>
+    </RowList>
   );
 }

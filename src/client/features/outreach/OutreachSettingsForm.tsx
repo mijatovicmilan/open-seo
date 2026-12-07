@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { cn } from "cn";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import { Input } from "@/client/components/ui/input";
 import { Textarea } from "@/client/components/ui/textarea";
+import { Note, Row, Section } from "@/client/features/settings/optic/layout";
 import { outreachQueryKey } from "@/client/features/outreach/outreachUi";
 import { outreachScheduleKey } from "@/client/features/outreach/OutreachSchedule";
 import { ScheduleSection } from "@/client/features/outreach/OutreachScheduleSettings";
@@ -33,6 +33,7 @@ export function OutreachSettingsForm({
   settings: OutreachSettingsView;
 }) {
   const queryClient = useQueryClient();
+  const ids = useId();
   const [form, setForm] = useState<FormState>(() => {
     const {
       mailReady: _ready,
@@ -94,63 +95,50 @@ export function OutreachSettingsForm({
   type NumberKey = {
     [K in keyof FormState]: FormState[K] extends number ? K : never;
   }[keyof FormState];
+  const textInput = (key: TextKey, placeholder?: string) => (
+    <Input
+      id={`${ids}-${key}`}
+      value={form[key]}
+      placeholder={placeholder}
+      onChange={(event) =>
+        setForm((current) => ({ ...current, [key]: event.target.value }))
+      }
+    />
+  );
   const text = (
     key: TextKey,
     label: string,
     hint?: string,
     placeholder?: string,
   ) => (
-    <label className="flex w-full flex-col">
-      <span className="mb-1 text-sm font-medium">{label}</span>
-      <Input
-        className="h-9"
-        value={form[key]}
-        placeholder={placeholder}
-        onChange={(event) =>
-          setForm((current) => ({ ...current, [key]: event.target.value }))
-        }
-      />
-      {hint ? (
-        <span className="mt-1 text-xs text-muted-foreground">{hint}</span>
-      ) : null}
-    </label>
+    <Row label={label} htmlFor={`${ids}-${key}`} field hint={hint}>
+      {textInput(key, placeholder)}
+    </Row>
   );
   const number = (key: NumberKey, label: string) => (
-    <label className="flex flex-col">
-      <span className="mb-1 text-sm font-medium">{label}</span>
-      <Input
-        type="number"
-        className="h-9"
-        value={form[key]}
-        onChange={(event) =>
-          setForm((current) => ({
-            ...current,
-            [key]: Number(event.target.value),
-          }))
-        }
-      />
-    </label>
+    <Input
+      type="number"
+      aria-label={label}
+      value={form[key]}
+      onChange={(event) =>
+        setForm((current) => ({
+          ...current,
+          [key]: Number(event.target.value),
+        }))
+      }
+    />
   );
 
   return (
-    <div className="max-w-3xl space-y-4">
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted px-4 py-3 text-sm">
-        <span
-          className={cn(
-            "mt-1.5 size-1.5 shrink-0 rounded-full",
-            settings.mailReady ? "bg-success" : "bg-muted-foreground/40",
-          )}
-          aria-hidden
-        />
-        <span className="text-foreground/80">
-          {settings.mailReady
-            ? "Sending from the app is ready."
-            : `Sending from the app is off. ${settings.mailProblem ?? ""} Prospects, drafts and approvals still work.`}
-        </span>
-      </div>
+    // Upstream's settings sections and rows, which style under this area.
+    <div className="o-area-workspace flex max-w-(--ws-col) flex-col gap-(--o-gap)">
+      <Note tone={settings.mailReady ? "ok" : "warn"}>
+        {settings.mailReady
+          ? "Sending from the app is ready."
+          : `Sending from the app is off. ${settings.mailProblem ?? ""} Prospects, drafts and approvals still work.`}
+      </Note>
 
-      <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-        <h3 className="font-semibold">Site</h3>
+      <Section title="Site">
         {text(
           "siteUrl",
           "Site URL",
@@ -163,10 +151,9 @@ export function OutreachSettingsForm({
           "Hosts that count as a link to us, separated by spaces. Subdomains count too.",
           "example.com",
         )}
-      </section>
+      </Section>
 
-      <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-        <h3 className="font-semibold">Sender</h3>
+      <Section title="Sender">
         {text(
           "senderName",
           "Sender name",
@@ -179,68 +166,79 @@ export function OutreachSettingsForm({
           "The outreach mailbox. Never a support address.",
           "outreach@example.com",
         )}
-        <label className="flex w-full flex-col">
-          <span className="mb-1 text-sm font-medium">Signature</span>
+        <Row
+          label="Signature"
+          htmlFor={`${ids}-signature`}
+          field
+          hint="Pen name, brand and site, one per line. Added under every email."
+        >
           <Textarea
-            className="h-24 field-sizing-fixed text-sm"
+            id={`${ids}-signature`}
+            className="h-24 field-sizing-fixed"
             value={form.signature}
             placeholder={"Alex\nExample\nhttps://example.com"}
             onChange={(event) => set("signature", event.target.value)}
           />
-          <span className="mt-1 text-xs text-muted-foreground">
-            Pen name, brand and site, one per line. Added under every email.
-          </span>
-        </label>
-        <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
-          {text("smtpHost", "SMTP host (SSL)", undefined, "smtp.zoho.com")}
-          {number("smtpPort", "Port")}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {text(
-            "smtpUser",
-            "SMTP user",
-            "Usually the mailbox address.",
-            "outreach@example.com",
-          )}
-          <label className="flex w-full flex-col">
-            <span className="mb-1 text-sm font-medium">SMTP password</span>
-            <Input
-              type="password"
-              autoComplete="new-password"
-              className="h-9"
-              value={smtpPassword}
-              placeholder={
-                settings.smtpPasswordSet ? "Saved (leave blank to keep)" : ""
-              }
-              onChange={(event) => setSmtpPassword(event.target.value)}
-            />
-            <span className="mt-1 text-xs text-muted-foreground">
-              Use an app password. Stored encrypted and never shown again.
-            </span>
-          </label>
-        </div>
-      </section>
+        </Row>
+        <Row label="SMTP host (SSL)" htmlFor={`${ids}-smtpHost`} field>
+          <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
+            {textInput("smtpHost", "smtp.zoho.com")}
+            {number("smtpPort", "Port")}
+          </div>
+        </Row>
+        {text(
+          "smtpUser",
+          "SMTP user",
+          "Usually the mailbox address.",
+          "outreach@example.com",
+        )}
+        <Row
+          label="SMTP password"
+          htmlFor={`${ids}-smtpPassword`}
+          field
+          hint="Use an app password. Stored encrypted and never shown again."
+        >
+          <Input
+            id={`${ids}-smtpPassword`}
+            type="password"
+            autoComplete="new-password"
+            value={smtpPassword}
+            placeholder={
+              settings.smtpPasswordSet ? "Saved (leave blank to keep)" : ""
+            }
+            onChange={(event) => setSmtpPassword(event.target.value)}
+          />
+        </Row>
+      </Section>
 
-      <section className="space-y-3 rounded-xl border border-border bg-card p-4">
-        <h3 className="font-semibold">Pace</h3>
+      <Section
+        title="Pace"
+        description="A new mailbox: 2 to 3 a working day and 10 to 20 a week, counting first emails, follow-ups and replies."
+      >
         {text(
           "timeZone",
           "Time zone",
           "Days and weeks (from Monday) are counted here.",
           "Europe/Belgrade",
         )}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {number("dailyMin", "Per day, min")}
-          {number("dailyMax", "Per day, max")}
-          {number("weeklyMin", "Per week, min")}
-          {number("weeklyMax", "Per week, max")}
-          {number("followUpDays", "Follow up after (days)")}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          A new mailbox: 2 to 3 a working day and 10 to 20 a week, counting
-          first emails, follow-ups and replies.
-        </p>
-      </section>
+        <Row label="Per day" description="Least and most." field>
+          <div className="grid grid-cols-2 gap-2">
+            {number("dailyMin", "Per day, min")}
+            {number("dailyMax", "Per day, max")}
+          </div>
+        </Row>
+        <Row label="Per week" description="Least and most." field>
+          <div className="grid grid-cols-2 gap-2">
+            {number("weeklyMin", "Per week, min")}
+            {number("weeklyMax", "Per week, max")}
+          </div>
+        </Row>
+        <Row label="Follow up after" description="Days without a reply." field>
+          <div className="w-32">
+            {number("followUpDays", "Follow up after (days)")}
+          </div>
+        </Row>
+      </Section>
 
       <ScheduleSection
         form={form}
@@ -248,12 +246,8 @@ export function OutreachSettingsForm({
         onChange={(values) => setForm((current) => ({ ...current, ...values }))}
       />
 
-      <div className="flex flex-wrap gap-2">
-        <Button pending={saving} onClick={() => void save()}>
-          Save settings
-        </Button>
-        <Button
-          variant="ghost"
+      <div className="flex flex-wrap justify-end gap-2">
+        <Btn
           pending={testing}
           disabled={!settings.mailReady}
           title={
@@ -264,7 +258,10 @@ export function OutreachSettingsForm({
           onClick={() => void testConnection()}
         >
           Test mail login
-        </Button>
+        </Btn>
+        <Btn variant="primary" pending={saving} onClick={() => void save()}>
+          Save settings
+        </Btn>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { cn } from "cn";
-import { Badge } from "@/client/components/ui/badge";
+import { cssVars } from "@/client/components/optic";
 import {
   type OutreachProspect,
   type OutreachSnapshot,
@@ -51,14 +51,31 @@ export function useProspectMutation<Vars>(
   });
 }
 
+/** A status dot in an Optic tone. */
+export function Dot({
+  tone,
+}: {
+  tone: "good" | "warn" | "info" | "bad" | "off";
+}) {
+  return (
+    <span
+      className="o-dot"
+      style={cssVars({
+        "--c": tone === "off" ? "var(--o-ink-3)" : `var(--o-${tone})`,
+      })}
+      aria-hidden
+    />
+  );
+}
+
 // Status reads as quiet text with a coloured dot; colour carries meaning only
 // (green done, amber needs a decision, blue waiting, red closed against us).
 const STATUS_DOTS = {
-  healthy: "bg-success",
-  degraded: "bg-warning",
-  attention: "bg-info",
-  down: "bg-destructive",
-  unknown: "bg-muted-foreground/40",
+  healthy: "good",
+  degraded: "warn",
+  attention: "info",
+  down: "bad",
+  unknown: "off",
 } as const;
 
 export function StatusBadge({
@@ -67,35 +84,28 @@ export function StatusBadge({
   prospect: Pick<OutreachProspect, "status" | "approval">;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
-      <span
-        className={cn(
-          "size-1.5 shrink-0 rounded-full",
-          STATUS_DOTS[outreachStatusTone(prospect)],
-        )}
-        aria-hidden
-      />
+    <span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap text-(--o-ink-2)">
+      <Dot tone={STATUS_DOTS[outreachStatusTone(prospect)]} />
       {outreachStatusLabel(prospect.status)}
     </span>
   );
 }
 
-// The score's band as an upstream badge tone: good scores green, borderline
-// amber, low red, unscored a quiet outline.
-const SCORE_BADGE = {
-  top: "success",
-  good: "success",
-  warn: "warning",
-  low: "destructive",
-  none: "outline",
+// The score's band as a badge tone: good scores green, borderline amber, low
+// red, unscored quiet.
+const SCORE_TONES = {
+  top: "bg-[color-mix(in_oklab,var(--o-good)_14%,transparent)] text-(--o-good)",
+  good: "bg-[color-mix(in_oklab,var(--o-good)_14%,transparent)] text-(--o-good)",
+  warn: "bg-(--o-warn-tint) text-(--o-warn)",
+  low: "bg-(--o-bad-tint) text-(--o-bad)",
+  none: "bg-(--o-fill) text-(--o-ink-3)",
 } as const;
 
 export function ScorePill({ prospect }: { prospect: OutreachProspect }) {
   const tone = outreachScoreTone(outreachScorePercent(prospect.score));
   return (
-    <Badge
-      variant={SCORE_BADGE[tone]}
-      className={cn("tabular-nums", tone === "none" && "text-muted-foreground")}
+    <span
+      className={cn("o-badge", SCORE_TONES[tone])}
       title={
         prospect.score
           ? `${prospect.score.total ?? "?"}/10, ${prospect.score.band ?? "incomplete"}`
@@ -103,17 +113,26 @@ export function ScorePill({ prospect }: { prospect: OutreachProspect }) {
       }
     >
       {prospect.score?.total ?? "—"}
-    </Badge>
+    </span>
   );
 }
 
-// The next step as text: the owner's steps in the primary colour, the
-// agent's muted with an "Agent" prefix, finished ones faint.
+/** A quiet tag, for a link's rel ("nofollow"). */
+export function Tag({ children }: { children: ReactNode }) {
+  return (
+    <span className="o-badge bg-(--o-fill) font-medium text-(--o-ink-2)">
+      {children}
+    </span>
+  );
+}
+
+// The next step as text: the owner's steps in the accent, the agent's
+// secondary with an "Agent" prefix, finished ones tertiary.
 export function ActionPill({ prospect }: { prospect: OutreachProspect }) {
   const { action } = prospect;
   if (action.who === "owner") {
     return (
-      <span className="text-xs font-medium whitespace-nowrap text-primary">
+      <span className="text-xs font-medium whitespace-nowrap text-(--o-accent-text)">
         {action.label}
       </span>
     );
@@ -122,9 +141,7 @@ export function ActionPill({ prospect }: { prospect: OutreachProspect }) {
     <span
       className={cn(
         "text-xs whitespace-nowrap",
-        action.who === "agent"
-          ? "text-muted-foreground"
-          : "text-muted-foreground/70",
+        action.who === "agent" ? "text-(--o-ink-2)" : "text-(--o-ink-3)",
       )}
     >
       {action.who === "agent" ? `Agent · ${action.label}` : action.label}
@@ -132,6 +149,7 @@ export function ActionPill({ prospect }: { prospect: OutreachProspect }) {
   );
 }
 
+/** The prospect's icon from the app's own favicon cache, else its letter. */
 export function Favicon({
   src,
   domain,
@@ -139,20 +157,37 @@ export function Favicon({
   src: string | undefined;
   domain: string;
 }) {
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt=""
-        className="size-4 shrink-0 rounded-sm"
-        loading="lazy"
-      />
-    );
-  }
   return (
-    <span className="flex size-4 shrink-0 items-center justify-center rounded-sm bg-muted text-[10px] font-semibold text-muted-foreground uppercase">
-      {domain.charAt(0) || "?"}
+    <span className="o-favi" data-loaded={src ? "" : undefined} aria-hidden>
+      {src ? <img src={src} alt="" loading="lazy" /> : domain.charAt(0) || "?"}
     </span>
+  );
+}
+
+/** "#12 Example Blog", the number tertiary. */
+export function ProspectName({
+  number,
+  name,
+}: {
+  number: number;
+  name: string;
+}) {
+  return (
+    <>
+      <span className="font-normal text-(--o-ink-3) tabular-nums">
+        #{number}
+      </span>{" "}
+      {name}
+    </>
+  );
+}
+
+/** Rows of a list inside a panel, each on a hairline. */
+export function RowList({ children }: { children: ReactNode }) {
+  return (
+    <ul className="shadow-[inset_0_1px_0_var(--o-line)] [&>li+li]:shadow-[inset_0_1px_0_var(--o-line)]">
+      {children}
+    </ul>
   );
 }
 
@@ -171,44 +206,4 @@ export function formatNumber(value: number | null | undefined) {
   return value === null || value === undefined
     ? "—"
     : value.toLocaleString("en-US");
-}
-
-// Panels follow the Search Performance page: a bordered card with a header
-// row, tables inside their own horizontal scroll so the page never scrolls
-// sideways.
-export function Panel({
-  title,
-  meta,
-  actions,
-  children,
-}: {
-  title?: ReactNode;
-  meta?: ReactNode;
-  actions?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-      {title || actions ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-          <div className="min-w-0">
-            {title ? <h2 className="font-semibold">{title}</h2> : null}
-            {meta ? (
-              <p className="text-xs text-muted-foreground">{meta}</p>
-            ) : null}
-          </div>
-          {actions}
-        </div>
-      ) : null}
-      {children}
-    </section>
-  );
-}
-
-export function EmptyState({ children }: { children: ReactNode }) {
-  return (
-    <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-      {children}
-    </p>
-  );
 }

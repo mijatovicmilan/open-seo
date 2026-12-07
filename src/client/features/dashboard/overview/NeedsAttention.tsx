@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
+import { cssVars } from "@/client/components/optic";
 import { pathOf } from "@/client/features/gsc-history/SearchInsightsSections";
 import type { Insights } from "@/client/features/gsc-history/types";
 import {
@@ -11,15 +11,16 @@ import {
   rankDrops,
   type DashboardRank,
 } from "@/client/features/dashboard/overview/DashboardTrendCards";
+import { DashPanel } from "@/client/features/dashboard/parts";
 
 // Fork feature (FORK-CHANGES.md): the few things worth doing next, from
 // Search Insights and rank tracking, each linking to where it is handled.
 
 const TONES = {
-  accent: "bg-primary/10 text-primary",
-  warning: "bg-warning/15 text-warning-foreground dark:text-warning",
-  danger: "bg-destructive/10 text-destructive",
-  success: "bg-success/10 text-success",
+  accent: "var(--o-info)",
+  warning: "var(--o-warn)",
+  danger: "var(--o-bad)",
+  success: "var(--o-good)",
 } as const;
 
 type Item = {
@@ -89,36 +90,34 @@ export function NeedsAttention({
       target: { search: { page: row.page } },
     })),
   ];
-  const linkClass = "shrink-0 text-sm text-primary hover:underline";
+  const linkClass = "o-btn o-btn-quiet o-sm shrink-0";
 
   return (
-    <section className="rounded-xl border border-border bg-card">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="font-semibold">
-          Needs attention
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            {items.length}
-          </span>
-        </h2>
-      </div>
+    <DashPanel
+      id="attention"
+      title="Needs attention"
+      meta={<span className="o-tnum">{items.length}</span>}
+      wide
+    >
       {items.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-muted-foreground">
-          Nothing stands out right now. Queries near page one, low CTR, falling
-          pages and rank drops show up here.
-        </p>
+        <div className="o-dash-body">
+          <p className="o-dash-quiet mt-0!">
+            Nothing stands out right now. Queries near page one, low CTR,
+            falling pages and rank drops show up here.
+          </p>
+        </div>
       ) : (
-        <ul>
+        <ul className="px-(--o-pad) pb-3">
           {items.map((item) => (
             <li
               key={item.key}
-              className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-sm last:border-b-0"
+              className="flex min-h-10 items-center gap-3 border-t border-(--o-line) first:border-t-0"
             >
-              <span
-                className={cn(
-                  "w-28 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-medium",
-                  TONES[item.tone],
-                )}
-              >
+              <span className="flex w-32 shrink-0 items-center gap-2 text-xs font-medium text-(--o-ink-2)">
+                <i
+                  className="o-dot"
+                  style={cssVars({ "--c": TONES[item.tone] })}
+                />
                 {item.tag}
               </span>
               <span className="min-w-0 flex-1 truncate" title={item.text}>
@@ -146,6 +145,6 @@ export function NeedsAttention({
           ))}
         </ul>
       )}
-    </section>
+    </DashPanel>
   );
 }

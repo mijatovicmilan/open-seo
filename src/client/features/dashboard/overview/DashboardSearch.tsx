@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowRightIcon as ArrowRight } from "@phosphor-icons/react";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { PanelHead, SectionMessage } from "@/client/components/optic";
+import { DashPanel, Ghost, PanelLink } from "@/client/features/dashboard/parts";
 import { periodText } from "@/client/features/gsc-history/ChartPanel";
 import type { MetricKey } from "@/client/features/gsc-history/searchSeries";
 import type {
@@ -33,23 +33,40 @@ export function DashboardSearch({
   ]);
   const signups = useSearchSignups(projectId, insights, {});
   const bing = useBingSearch(projectId, insights);
-  if (loading) return <Skeleton className="h-96" />;
+  const link = (
+    <PanelLink to="/p/$projectId/search-insights" params={{ projectId }}>
+      Search Insights
+    </PanelLink>
+  );
+  if (loading)
+    return (
+      <DashPanel id="search" title="Search" wide>
+        <div className="o-dash-body" aria-busy>
+          <div className="o-dash-stats">
+            {[64, 56, 72, 48].map((width, index) => (
+              <div key={index} className="o-stat">
+                <Ghost width={72} height={6} />
+                <Ghost width={width} height={14} className="o-dash-ghost-v" />
+              </div>
+            ))}
+          </div>
+          <div className="o-dash-ghost-chart" />
+        </div>
+      </DashPanel>
+    );
   if (!status?.connected || !insights) {
     return (
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm">
-        <span className="text-muted-foreground">
+      <DashPanel id="search" title="Search" action={link} wide>
+        <SectionMessage
+          icon={MagnifyingGlassIcon}
+          title="No search data yet"
+          compact
+        >
           {status?.connected
             ? "Search Console history is still syncing; the chart fills in when the first days are stored."
             : "Connect Search Console to see clicks, impressions and signups here."}
-        </span>
-        <Link
-          to="/p/$projectId/search-insights"
-          params={{ projectId }}
-          className="inline-flex items-center gap-1 text-primary hover:underline"
-        >
-          Open Search Insights <ArrowRight className="size-3.5" />
-        </Link>
-      </section>
+        </SectionMessage>
+      </DashPanel>
     );
   }
   const joined =
@@ -57,34 +74,23 @@ export function DashboardSearch({
   const { period } = insights;
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">
-          Search
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            {periodText(period.current)}
-            {period.previous ? ` vs ${periodText(period.previous)}` : ""}
-          </span>
-        </h2>
-        <Link
-          to="/p/$projectId/search-insights"
-          params={{ projectId }}
-          className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-        >
-          Search Insights <ArrowRight className="size-3.5" />
-        </Link>
-      </div>
-      <SearchCardsAndChart
-        projectId={projectId}
-        insights={insights}
-        signups={joined}
-        bing={bing}
-        metrics={metrics}
-        onMetrics={setMetrics}
-        // 28 days are always drawn by day.
-        granularity="day"
-        onShowDays={() => undefined}
-      />
-    </section>
+    <SearchCardsAndChart
+      projectId={projectId}
+      insights={insights}
+      signups={joined}
+      bing={bing}
+      metrics={metrics}
+      onMetrics={setMetrics}
+      // 28 days are always drawn by day.
+      granularity="day"
+      onShowDays={() => undefined}
+      head={
+        <PanelHead
+          title="Search"
+          count={`${periodText(period.current)}${period.previous ? ` vs ${periodText(period.previous)}` : ""}`}
+          actions={link}
+        />
+      }
+    />
   );
 }

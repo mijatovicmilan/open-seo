@@ -39,7 +39,7 @@ export function DashboardOverview({
   const insights = insightsQuery.data?.data ?? null;
   const rank = useDashboardRank(projectId);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-(--o-gap)">
       <DashboardSearch
         projectId={projectId}
         status={insightsQuery.data?.status}

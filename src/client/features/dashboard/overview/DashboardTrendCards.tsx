@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRightIcon as ArrowRight } from "@phosphor-icons/react";
+import { RobotIcon, TrendUpIcon } from "@phosphor-icons/react";
 import { sort } from "remeda";
 import { cn } from "cn";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { DashPanel, Ghost, PanelLink } from "@/client/features/dashboard/parts";
 import { getAiVisibilityTrend } from "@/serverFunctions/ai-visibility";
 import {
   getLatestRankResults,
@@ -104,42 +103,73 @@ export function DashboardTrendCards({
   rank: DashboardRank;
 }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="o-dash-grid">
       <RankCard projectId={projectId} rank={rank} />
       <AiCard projectId={projectId} />
     </div>
   );
 }
 
+const rankIcon = <TrendUpIcon className="o-dash-src-ic" aria-hidden />;
+const aiIcon = <RobotIcon className="o-dash-src-ic" aria-hidden />;
+
+/** One number with its note, and its trend as a sparkline on the right. */
 function TrendCard({
+  id,
   title,
-  to,
+  icon,
+  action,
+  label,
   value,
   note,
   points,
   color,
 }: {
+  id: string;
   title: string;
-  to: ReactNode;
+  icon: ReactNode;
+  action: ReactNode;
+  label: string;
   value: ReactNode;
   note: ReactNode;
   points: number[];
   color: string;
 }) {
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="text-muted-foreground">{title}</span>
-        {to}
-      </div>
-      <div className="flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="text-2xl font-semibold tabular-nums">{value}</div>
-          <div className="text-xs text-muted-foreground">{note}</div>
-        </div>
+    <DashPanel id={id} title={title} icon={icon} action={action}>
+      <div className="o-dash-body flex-row! items-end justify-between gap-4">
+        <dl className="o-dash-stats">
+          <div className="o-stat">
+            <dt>{label}</dt>
+            <dd className="o-v">{value}</dd>
+            <dd className="o-d text-xs text-(--o-ink-2)">{note}</dd>
+          </div>
+        </dl>
         <Sparkline points={points} color={color} />
       </div>
-    </section>
+    </DashPanel>
+  );
+}
+
+/** The panel's shape while its numbers load. */
+function TrendGhost({
+  id,
+  title,
+  icon,
+}: {
+  id: string;
+  title: string;
+  icon: ReactNode;
+}) {
+  return (
+    <DashPanel id={id} title={title} icon={icon}>
+      <div className="o-dash-body" aria-busy>
+        <div className="o-stat">
+          <Ghost width={120} height={6} />
+          <Ghost width={64} height={14} className="o-dash-ghost-v" />
+        </div>
+      </div>
+    </DashPanel>
   );
 }
 
@@ -159,39 +189,19 @@ function Sparkline({ points, color }: { points: number[]; color: string }) {
   return (
     <svg
       viewBox="0 0 100 32"
-      className="h-8 w-24 shrink-0 overflow-visible"
+      className="mb-1 h-10 w-32 shrink-0 overflow-visible"
       aria-hidden
     >
       <polyline
         points={path}
         fill="none"
         stroke={color}
-        strokeWidth={1.5}
+        strokeWidth={2}
         strokeLinejoin="round"
+        strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
       />
     </svg>
-  );
-}
-
-function CardLink({
-  children,
-  ...props
-}: { children: ReactNode } & (
-  | { to: "/p/$projectId/rank-tracking"; params: { projectId: string } }
-  | {
-      to: "/p/$projectId/rank-tracking/$configId";
-      params: { projectId: string; configId: string };
-    }
-  | { to: "/p/$projectId/ai-visibility"; params: { projectId: string } }
-)) {
-  return (
-    <Link
-      {...props}
-      className="inline-flex items-center gap-1 text-primary hover:underline"
-    >
-      {children} <ArrowRight className="size-3.5" />
-    </Link>
   );
 }
 
@@ -211,16 +221,20 @@ function RankCard({
       }),
     enabled: Boolean(config),
   });
-  if (rank.loading) return <Skeleton className="h-28" />;
+  const title = "Rank tracking";
+  if (rank.loading)
+    return <TrendGhost id="rank-trend" title={title} icon={rankIcon} />;
   if (!config) {
     return (
-      <EmptyLine
-        title="Rank tracking"
+      <EmptyCard
+        id="rank-trend"
+        title={title}
+        icon={rankIcon}
         text="No keywords tracked yet."
-        link={
-          <CardLink to="/p/$projectId/rank-tracking" params={{ projectId }}>
+        action={
+          <PanelLink to="/p/$projectId/rank-tracking" params={{ projectId }}>
             Track keywords
-          </CardLink>
+          </PanelLink>
         }
       />
     );
@@ -228,19 +242,22 @@ function RankCard({
   const summary = rankSummary(rows, device);
   return (
     <TrendCard
-      title={`Tracked keywords in the top 10 (${device})`}
-      to={
-        <CardLink
+      id="rank-trend"
+      title={title}
+      icon={rankIcon}
+      action={
+        <PanelLink
           to="/p/$projectId/rank-tracking/$configId"
           params={{ projectId, configId: config.id }}
         >
-          Rank tracking
-        </CardLink>
+          Open tracker
+        </PanelLink>
       }
+      label={`Tracked keywords in the top 10 (${device})`}
       value={
         <>
           {summary.top10}
-          <span className="text-base font-normal text-muted-foreground">
+          <span className="text-[15px] font-normal text-(--o-ink-2)">
             {" "}
             of {summary.checked}
           </span>
@@ -254,9 +271,9 @@ function RankCard({
           {summary.up + summary.down > 0 ? (
             <>
               {" · "}
-              <span className="text-success">{summary.up} up</span>
+              <span className="text-(--o-good)">{summary.up} up</span>
               {", "}
-              <span className={cn(summary.down > 0 && "text-destructive")}>
+              <span className={cn(summary.down > 0 && "text-(--o-bad)")}>
                 {summary.down} down
               </span>{" "}
               in 7 days
@@ -265,7 +282,7 @@ function RankCard({
         </>
       }
       points={(trend.data ?? []).map((run) => run.top3 + run.top4to10)}
-      color="#378ADD"
+      color="var(--chart-1)"
     />
   );
 }
@@ -276,26 +293,33 @@ function AiCard({ projectId }: { projectId: string }) {
     queryFn: () => getAiVisibilityTrend({ data: { projectId, days: 28 } }),
     retry: false,
   });
-  if (trend.isPending) return <Skeleton className="h-28" />;
+  const title = "AI visibility";
+  if (trend.isPending)
+    return <TrendGhost id="ai-trend" title={title} icon={aiIcon} />;
   const data = trend.data;
   const link = (
-    <CardLink to="/p/$projectId/ai-visibility" params={{ projectId }}>
-      AI visibility
-    </CardLink>
+    <PanelLink to="/p/$projectId/ai-visibility" params={{ projectId }}>
+      Prompt tracking
+    </PanelLink>
   );
   if (!data || data.comparison === "no_data" || data.mentions.current === null)
     return (
-      <EmptyLine
-        title="AI answers that name you"
-        text="No prompts tracked yet."
-        link={link}
+      <EmptyCard
+        id="ai-trend"
+        title={title}
+        icon={aiIcon}
+        text="No prompts tracked yet. Track prompts to see how often AI answers name you."
+        action={link}
       />
     );
   const change = data.mentions.change;
   return (
     <TrendCard
-      title="AI answers that name you"
-      to={link}
+      id="ai-trend"
+      title={title}
+      icon={aiIcon}
+      action={link}
+      label="AI answers that name you"
       // Rates come as percents.
       value={`${Math.round(data.mentions.current)}%`}
       note={
@@ -305,8 +329,8 @@ function AiCard({ projectId }: { projectId: string }) {
             <span
               className={cn(
                 "ml-1",
-                change > 0 && "text-success",
-                change < 0 && "text-destructive",
+                change > 0 && "text-(--o-good)",
+                change < 0 && "text-(--o-bad)",
               )}
             >
               {change > 0 ? "+" : ""}
@@ -318,27 +342,29 @@ function AiCard({ projectId }: { projectId: string }) {
       points={data.runs
         .map((run) => run.mentionRate)
         .filter((rate): rate is number => rate !== null)}
-      color="#D4537E"
+      color="var(--chart-5)"
     />
   );
 }
 
-function EmptyLine({
+function EmptyCard({
+  id,
   title,
+  icon,
   text,
-  link,
+  action,
 }: {
+  id: string;
   title: string;
+  icon: ReactNode;
   text: string;
-  link: ReactNode;
+  action: ReactNode;
 }) {
   return (
-    <section className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm">
-      <span>
-        <span className="text-muted-foreground">{title}: </span>
-        {text}
-      </span>
-      {link}
-    </section>
+    <DashPanel id={id} title={title} icon={icon} action={action}>
+      <div className="o-dash-body">
+        <p className="o-dash-quiet mt-0!">{text}</p>
+      </div>
+    </DashPanel>
   );
 }

@@ -2,16 +2,16 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle,
-  CalendarClock,
-  Clock,
-  Loader2,
-  Pause,
-  Play,
-  Send,
-  Undo2,
-  X,
-} from "lucide-react";
+  WarningIcon as AlertTriangle,
+  CalendarDotsIcon as CalendarClock,
+  ClockIcon as Clock,
+  CircleNotchIcon as Loader2,
+  PauseIcon as Pause,
+  PlayIcon as Play,
+  PaperPlaneTiltIcon as Send,
+  ArrowCounterClockwiseIcon as Undo2,
+  XIcon as X,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";

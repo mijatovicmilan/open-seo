@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRightIcon as ArrowRight } from "@phosphor-icons/react";
 import { Skeleton } from "@/client/components/ui/skeleton";
 import { periodText } from "@/client/features/gsc-history/ChartPanel";
 import type { MetricKey } from "@/client/features/gsc-history/searchSeries";

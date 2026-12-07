@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2, X } from "lucide-react";
+import {
+  PencilSimpleIcon as Pencil,
+  TrashIcon as Trash2,
+  XIcon as X,
+} from "@phosphor-icons/react";
 import { reverse } from "remeda";
 import { toast } from "sonner";
 import { Button } from "@/client/components/ui/button";

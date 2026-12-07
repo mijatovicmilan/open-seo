@@ -6,7 +6,11 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search } from "lucide-react";
+import {
+  CheckIcon as Check,
+  CaretDownIcon as ChevronDown,
+  MagnifyingGlassIcon as Search,
+} from "@phosphor-icons/react";
 import { cn } from "cn";
 
 // Toolbar controls for the fork's chart pages, in the style of the app's

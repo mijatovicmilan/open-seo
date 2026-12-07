@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Pencil, Plus, X } from "lucide-react";
+import {
+  ArrowSquareOutIcon as ExternalLink,
+  PencilSimpleIcon as Pencil,
+  PlusIcon as Plus,
+  XIcon as X,
+} from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import type {
   ChartMetric,

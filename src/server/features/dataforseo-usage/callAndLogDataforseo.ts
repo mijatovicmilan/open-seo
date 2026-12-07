@@ -26,6 +26,17 @@ export async function callAndLogDataforseo<T>(
   }
 }
 
+/** Several calls at once, each settled and logged on its own. */
+export function callAndLogEachDataforseo<T>(
+  customer: BillingCustomerContext,
+  executes: (() => Promise<DataforseoApiResponse<T>>)[],
+  feature: string,
+): Promise<PromiseSettledResult<T>[]> {
+  return Promise.allSettled(
+    executes.map((execute) => callAndLogDataforseo(customer, execute, feature)),
+  );
+}
+
 // A failed write never fails the call it describes.
 async function logCall(
   customer: BillingCustomerContext,

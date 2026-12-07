@@ -1,5 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Info, RefreshCw } from "lucide-react";
+import {
+  WarningIcon as AlertTriangle,
+  InfoIcon as Info,
+  ArrowClockwiseIcon as RefreshCw,
+} from "@phosphor-icons/react";
 import { cn } from "cn";
 import { Button } from "@/client/components/ui/button";
 import { Spinner } from "@/client/components/ui/spinner";

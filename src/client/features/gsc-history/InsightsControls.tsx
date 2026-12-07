@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { ChoiceMenu, SegmentGroup } from "@/client/features/charts/ChoiceMenu";
 import { countryName } from "@/client/features/gsc-history/countryNames";
-import { CalendarRange, X } from "lucide-react";
+import {
+  CalendarBlankIcon as CalendarRange,
+  XIcon as X,
+} from "@phosphor-icons/react";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";

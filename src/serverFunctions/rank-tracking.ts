@@ -88,7 +88,11 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(createConfigSchema)
   .handler(async ({ data, context }) => {
-    const result = await RankTrackingService.createConfig({
+    const {
+      config: result,
+      copiedKeywords,
+      overLimit,
+    } = await RankTrackingService.createConfigWithCopiedKeywords({
       projectId: context.projectId,
       projectMarket: context.project,
       domain: data.domain,
@@ -99,18 +103,40 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       serpDepth: data.serpDepth,
       scheduleInterval: data.scheduleInterval,
       scheduleTime: data.scheduleTime,
+      copyKeywordsFrom: data.copyKeywordsFromConfigId
+        ? {
+            configId: data.copyKeywordsFromConfigId,
+            organizationId: context.organizationId,
+          }
+        : undefined,
     });
 
-    // Re-adding an archived domain keeps its keywords, and the keyword step
-    // then adds nothing new — so this is the only place its check can start.
-    // Fork addition (FORK-CHANGES.md): not while automatic DataForSEO calls
-    // are off.
-    if (!(await automaticDataforseoCallsOff(context.organizationId)))
-      await runAutoCheck({
-        configId: result.id,
-        projectId: context.projectId,
-        billingCustomer: context,
-      });
+    // Fork addition (FORK-CHANGES.md): no check or stats refresh while
+    // automatic DataForSEO calls are off.
+    const automaticCallsOff = await automaticDataforseoCallsOff(
+      context.organizationId,
+    );
+    // Re-adding an archived domain or copying keywords from another location
+    // leaves the keyword step with nothing new to add, so start its check here.
+    const autoCheck = automaticCallsOff
+      ? null
+      : await runAutoCheck({
+          configId: result.id,
+          projectId: context.projectId,
+          billingCustomer: context,
+        });
+
+    if (copiedKeywords > 0 && !automaticCallsOff) {
+      try {
+        await RankTrackingService.refreshKeywordMetrics(
+          result.id,
+          context.projectId,
+          context,
+        );
+      } catch (err) {
+        logAutoActionFailure("auto-metrics-refresh", err);
+      }
+    }
 
     await markOnboardingMilestone(context, "rankTrackingSetUp");
     waitUntil(
@@ -126,7 +152,13 @@ export const createRankTrackingConfig = createServerFn({ method: "POST" })
       }),
     );
 
-    return result;
+    return {
+      ...result,
+      copiedKeywords,
+      overLimit,
+      checkScheduledSoon:
+        autoCheck?.ok === false && autoCheck.reason === "scheduled_soon",
+    };
   });
 
 export const updateRankTrackingConfig = createServerFn({ method: "POST" })

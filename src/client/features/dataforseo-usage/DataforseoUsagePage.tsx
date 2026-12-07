@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Receipt } from "lucide-react";
+import { ReceiptIcon as Receipt } from "@phosphor-icons/react";
 import { CardShell } from "@/client/components/CardShell";
 import { EmptyState } from "@/client/components/EmptyState";
 import { SectionHeader } from "@/client/components/PageHeader";
 import { QueryState } from "@/client/components/QueryState";
+import { Spinner } from "@/client/components/optic";
 import {
   Table,
   TableBody,
@@ -42,7 +43,11 @@ export function DataforseoUsagePage() {
     queryFn: () => getDataforseoUsage(),
   });
   return (
-    <QueryState query={query} errorFallback="Could not load DataForSEO usage">
+    <QueryState
+      query={query}
+      errorFallback="Could not load DataForSEO usage"
+      loading={<Spinner label="Loading DataForSEO usage" />}
+    >
       {(usage) => (
         <div className="space-y-8">
           <section className="space-y-3">

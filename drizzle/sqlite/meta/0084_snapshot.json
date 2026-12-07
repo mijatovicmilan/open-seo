@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "31846332-b5e5-4eb4-8910-77ab7bda8731",
-  "prevId": "6b61e433-3cf8-45cc-8f3e-2532cecb8f92",
+  "id": "37fa36b4-c157-4542-a3a3-1d54b817caae",
+  "prevId": "9c3c869c-1d6e-4395-bc1b-fddda3a5b28f",
   "tables": {
     "account_deletion_requests": {
       "name": "account_deletion_requests",
@@ -4004,13 +4004,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "distance_unit": {
-          "name": "distance_unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -6080,13 +6073,6 @@
         },
         "settled_through": {
           "name": "settled_through",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "newest_hour": {
-          "name": "newest_hour",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -8214,164 +8200,6 @@
         "dataforseo_settings_organization_id_organization_id_fk": {
           "name": "dataforseo_settings_organization_id_organization_id_fk",
           "tableFrom": "dataforseo_settings",
-          "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "bing_connections": {
-      "name": "bing_connections",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "credential_id": {
-          "name": "credential_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "site_url": {
-          "name": "site_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
-        }
-      },
-      "indexes": {
-        "bing_connections_credential_idx": {
-          "name": "bing_connections_credential_idx",
-          "columns": [
-            "credential_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "bing_connections_project_id_projects_id_fk": {
-          "name": "bing_connections_project_id_projects_id_fk",
-          "tableFrom": "bing_connections",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "bing_connections_credential_id_bing_credentials_id_fk": {
-          "name": "bing_connections_credential_id_bing_credentials_id_fk",
-          "tableFrom": "bing_connections",
-          "tableTo": "bing_credentials",
-          "columnsFrom": [
-            "credential_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "bing_credentials": {
-      "name": "bing_credentials",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "encrypted_key": {
-          "name": "encrypted_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "key_hint": {
-          "name": "key_hint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
-        }
-      },
-      "indexes": {
-        "bing_credentials_org_idx": {
-          "name": "bing_credentials_org_idx",
-          "columns": [
-            "organization_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "bing_credentials_organization_id_organization_id_fk": {
-          "name": "bing_credentials_organization_id_organization_id_fk",
-          "tableFrom": "bing_credentials",
           "tableTo": "organization",
           "columnsFrom": [
             "organization_id"

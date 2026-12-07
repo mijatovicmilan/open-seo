@@ -1,6 +1,4 @@
-import { CirclePause } from "lucide-react";
-import { EmptyState } from "@/client/components/EmptyState";
-import { Button } from "@/client/components/ui/button";
+import { PauseCircleIcon } from "@phosphor-icons/react";
 
 /**
  * Fork feature (FORK-CHANGES.md): shown in place of DataForSEO data that was
@@ -17,16 +15,25 @@ export function LoadDataforseoPrompt({
   isLoading: boolean;
 }) {
   return (
-    <EmptyState
-      variant="plain"
-      icon={CirclePause}
-      title="Automatic DataForSEO calls are off"
-      description={`Load this when you want it. It uses DataForSEO credits (${cost}) and is saved for a day.`}
-      action={
-        <Button variant="outline" onClick={onLoad} disabled={isLoading}>
+    <div className="o-msg o-compact o-dash-fill">
+      <span className="o-ic">
+        <PauseCircleIcon aria-hidden />
+      </span>
+      <h3>Automatic DataForSEO calls are off</h3>
+      <p>
+        Load this when you want it. It uses DataForSEO credits ({cost}) and is
+        saved for a day.
+      </p>
+      <div className="o-actions">
+        <button
+          type="button"
+          className="o-btn o-btn-secondary o-sm"
+          onClick={onLoad}
+          disabled={isLoading}
+        >
           {isLoading ? "Loading…" : "Load"}
-        </Button>
-      }
-    />
+        </button>
+      </div>
+    </div>
   );
 }

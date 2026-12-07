@@ -1,5 +1,9 @@
 import { useRef, useState } from "react";
-import { ChevronDown, NotebookPen, Plus } from "lucide-react";
+import {
+  CaretDownIcon as ChevronDown,
+  NotePencilIcon as NotebookPen,
+  PlusIcon as Plus,
+} from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import {
   Popover,

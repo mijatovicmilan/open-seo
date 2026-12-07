@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
+import { KeyIcon as KeyRound } from "@phosphor-icons/react";
 import { CardShell } from "@/client/components/CardShell";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { PermissionHint } from "@/client/components/PermissionHint";

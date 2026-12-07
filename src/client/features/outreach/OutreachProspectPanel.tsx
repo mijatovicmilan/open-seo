@@ -2,15 +2,15 @@
 import { LinkTrafficSection } from "@/client/features/posthog/LinkTraffic";
 import { useState } from "react";
 import {
-  CheckCircle2,
-  ExternalLink,
-  Link2,
-  Pencil,
-  CalendarClock,
-  Send,
-  Undo2,
-  X,
-} from "lucide-react";
+  CheckCircleIcon as CheckCircle2,
+  ArrowSquareOutIcon as ExternalLink,
+  LinkIcon as Link2,
+  PencilSimpleIcon as Pencil,
+  CalendarDotsIcon as CalendarClock,
+  PaperPlaneTiltIcon as Send,
+  ArrowCounterClockwiseIcon as Undo2,
+  XIcon as X,
+} from "@phosphor-icons/react";
 import { Alert } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";
 import { Button } from "@/client/components/ui/button";

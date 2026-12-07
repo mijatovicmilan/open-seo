@@ -1,5 +1,5 @@
 import * as React from "react";
-import { KeyRound } from "lucide-react";
+import { KeyIcon as KeyRound } from "@phosphor-icons/react";
 import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";

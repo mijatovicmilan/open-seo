@@ -18,16 +18,5 @@ export const Route = createFileRoute("/_app/settings/agent")({
 
 function AgentSettingsRoute() {
   const { tab = "setup" } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  return (
-    <AgentSetupContent
-      tab={tab}
-      onTab={(next) =>
-        void navigate({
-          search: { tab: next === "skills" ? "skills" : undefined },
-          replace: true,
-        })
-      }
-    />
-  );
+  return <AgentSetupContent tab={tab} />;
 }

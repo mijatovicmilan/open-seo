@@ -2,7 +2,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LinkTrafficInline } from "@/client/features/posthog/LinkTraffic";
-import { ArrowDown, ArrowUp, Loader2, Search, Settings2 } from "lucide-react";
+import {
+  ArrowDownIcon as ArrowDown,
+  ArrowUpIcon as ArrowUp,
+  CircleNotchIcon as Loader2,
+  MagnifyingGlassIcon as Search,
+  SlidersHorizontalIcon as Settings2,
+} from "@phosphor-icons/react";
 import { PageHeader } from "@/client/components/PageHeader";
 import { Alert } from "@/client/components/ui/alert";
 import { Badge } from "@/client/components/ui/badge";

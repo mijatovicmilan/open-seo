@@ -1,7 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
-import { AuditHealthCard } from "@/client/features/dashboard/DashboardCards";
+import { SiteHealthPanel } from "@/client/features/dashboard/SiteHealthPanel";
 import { DashboardLinkActivity } from "@/client/features/dashboard/DashboardLinkActivity";
 import { DashboardSearch } from "@/client/features/dashboard/overview/DashboardSearch";
 import {
@@ -21,10 +19,16 @@ export function DashboardOverview({
   projectId,
   domain,
   audit,
+  auditError,
+  auditRetrying,
+  onAuditRetry,
 }: {
   projectId: string;
   domain: string | null;
   audit: DashboardAuditSummary | null;
+  auditError: unknown;
+  auditRetrying: boolean;
+  onAuditRetry: () => void;
 }) {
   const request = { projectId, range: "28d", compare: "previous" } as const;
   const insightsQuery = useQuery({
@@ -48,20 +52,14 @@ export function DashboardOverview({
       {domain ? (
         <DashboardLinkActivity projectId={projectId} domain={domain} />
       ) : null}
-      {audit ? (
-        <AuditHealthCard projectId={projectId} audit={audit} domain={domain} />
-      ) : (
-        <div className="flex items-center justify-between gap-3 px-1 text-sm text-muted-foreground">
-          <span>Site health: not scanned yet.</span>
-          <Link
-            to="/p/$projectId/audit"
-            params={{ projectId }}
-            className="inline-flex items-center gap-1 text-primary hover:underline"
-          >
-            Site audit <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-      )}
+      <SiteHealthPanel
+        projectId={projectId}
+        domain={domain}
+        audit={audit}
+        error={auditError}
+        retrying={auditRetrying}
+        onRetry={onAuditRetry}
+      />
     </div>
   );
 }

@@ -1,5 +1,8 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowDownRightIcon as ArrowDownRight,
+  ArrowUpRightIcon as ArrowUpRight,
+} from "@phosphor-icons/react";
 import { cn } from "cn";
 import {
   Table,

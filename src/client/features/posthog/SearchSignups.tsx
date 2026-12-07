@@ -1,7 +1,10 @@
 import * as React from "react";
 import { sort } from "remeda";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import {
+  ArrowDownIcon as ArrowDown,
+  ArrowUpIcon as ArrowUp,
+} from "@phosphor-icons/react";
 import { Alert } from "@/client/components/ui/alert";
 import {
   Table,

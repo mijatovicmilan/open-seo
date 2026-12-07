@@ -5,7 +5,7 @@ import {
   PlusIcon as Plus,
   XIcon as X,
 } from "@phosphor-icons/react";
-import { Button } from "@/client/components/ui/button";
+import { btnClass } from "@/client/components/optic";
 import type {
   ChartMetric,
   ChartNote,
@@ -49,7 +49,7 @@ function ChangeCell({
     prior === null ||
     prior === undefined
   ) {
-    return <td className="py-0.5 pl-2 text-right text-muted-foreground">—</td>;
+    return <td className="py-0.5 pl-2 text-right text-(--o-ink-3)">—</td>;
   }
   const diff = value - prior;
   let text: string;
@@ -66,10 +66,10 @@ function ChangeCell({
   const better = metric.inverted ? diff < 0 : diff > 0;
   const tone =
     Math.abs(diff) < 1e-9
-      ? "text-muted-foreground"
+      ? "text-(--o-ink-3)"
       : better
-        ? "text-success"
-        : "text-destructive";
+        ? "text-(--o-good)"
+        : "text-(--o-bad)";
   return (
     <td className={`py-0.5 pl-2 text-right tabular-nums ${tone}`}>
       {Math.abs(diff) < 1e-9 ? "0" : text}
@@ -89,7 +89,7 @@ function MetricsTable({
     <table className="w-full">
       {hasCompare ? (
         <thead>
-          <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
+          <tr className="text-(--o-ink-3)">
             <th />
             <th className="pb-1 text-right font-normal">This</th>
             <th
@@ -109,21 +109,21 @@ function MetricsTable({
           return (
             <tr key={s.key}>
               <td className="py-0.5">
-                <span className="flex items-center gap-2 text-muted-foreground">
+                <span className="flex items-center gap-2 text-(--o-ink-2)">
                   <span
-                    className="size-2 shrink-0 rounded-full"
+                    className="o-dot"
                     style={{ backgroundColor: s.color }}
                   />
                   {s.metric.name}
                 </span>
               </td>
-              <td className="py-0.5 text-right font-medium tabular-nums text-foreground">
+              <td className="py-0.5 text-right font-semibold tabular-nums">
                 {value === null || value === undefined
                   ? "—"
                   : s.metric.format(value)}
               </td>
               {hasCompare ? (
-                <td className="py-0.5 pl-2 text-right tabular-nums text-muted-foreground">
+                <td className="py-0.5 pl-2 text-right tabular-nums text-(--o-ink-3)">
                   {prior === null || prior === undefined
                     ? "—"
                     : s.metric.format(prior)}
@@ -140,7 +140,7 @@ function MetricsTable({
   );
 }
 
-const ICON_BUTTON = "text-muted-foreground";
+const ICON_BUTTON = `${btnClass("quiet", "sm")} o-icon-btn size-6!`;
 
 function NoteRow({
   note,
@@ -155,45 +155,41 @@ function NoteRow({
   return (
     <li className="flex h-6 items-center gap-2">
       <span
-        className="size-1.5 shrink-0 rounded-full"
+        className="o-dot"
         style={{ backgroundColor: note.color }}
         aria-hidden
       />
       {showDate && note.date ? (
-        <span className="shrink-0 tabular-nums text-muted-foreground">
+        <span className="shrink-0 tabular-nums text-(--o-ink-3)">
           {shortDay(note.date)}
         </span>
       ) : null}
-      <span className="shrink-0 text-muted-foreground">{note.label}</span>
-      <span className="min-w-0 flex-1 truncate text-foreground/80" title={full}>
+      <span className="shrink-0 text-(--o-ink-3)">{note.label}</span>
+      <span className="min-w-0 flex-1 truncate text-(--o-ink-2)" title={full}>
         {note.text}
       </span>
       {note.url ? (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          nativeButton={false}
-          render={
-            <a href={note.url} target="_blank" rel="noopener noreferrer" />
-          }
+        <a
+          href={note.url}
+          target="_blank"
+          rel="noopener noreferrer"
           className={ICON_BUTTON}
           aria-label={`Open ${note.url} in a new tab`}
           title="Open in a new tab"
         >
-          <ExternalLink className="size-3.5" />
-        </Button>
+          <ExternalLink aria-hidden />
+        </a>
       ) : null}
       {note.editable && onEdit ? (
-        <Button
-          variant="ghost"
-          size="icon-xs"
+        <button
+          type="button"
           className={ICON_BUTTON}
           aria-label={`Edit note: ${note.text}`}
           title="Edit note"
           onClick={() => onEdit(note)}
         >
-          <Pencil className="size-3.5" />
-        </Button>
+          <Pencil aria-hidden />
+        </button>
       ) : null}
     </li>
   );
@@ -225,31 +221,33 @@ function TooltipCard({
   const visible = expanded ? notes : notes.slice(0, VISIBLE_NOTES);
   const hidden = notes.length - visible.length;
   return (
-    <div className="rounded-lg bg-popover p-3 text-xs text-popover-foreground shadow-md ring-1 ring-foreground/10">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-medium text-foreground">{point.label}</span>
+    <div
+      className="o-lens o-thick o-cast rounded-(--o-r-ctl) bg-(--o-float-face) px-3 py-2.5 font-(family-name:--o-font) text-xs leading-5 text-(--o-ink)"
+      data-glass="tip"
+    >
+      <div className="mb-1 flex min-h-6 items-center justify-between gap-2">
+        <span className="font-semibold">{point.label}</span>
         <span className="flex items-center gap-1">
           {point.partial ? (
-            <span className="text-muted-foreground">
+            <span className="text-(--o-ink-2)">
               {point.partialNote ?? "partial data"}
             </span>
           ) : null}
           {pinned ? (
-            <Button
-              variant="ghost"
-              size="icon-xs"
+            <button
+              type="button"
               className={ICON_BUTTON}
               aria-label="Close"
               onClick={onClose}
             >
-              <X className="size-3.5" />
-            </Button>
+              <X aria-hidden />
+            </button>
           ) : null}
         </span>
       </div>
       <MetricsTable point={point} series={series} />
       {notes.length ? (
-        <div className="mt-2 border-t border-border pt-1.5">
+        <div className="mt-2 border-t border-(--o-line) pt-1.5">
           <ul
             className={
               expanded ? "max-h-48 overflow-y-auto overscroll-contain" : ""
@@ -265,30 +263,28 @@ function TooltipCard({
             ))}
           </ul>
           {hidden > 0 ? (
-            <Button
-              variant="link"
-              size="xs"
-              className="mt-1 h-auto px-0 py-0.5"
+            <button
+              type="button"
+              className="mt-1 font-medium text-(--o-accent-text) hover:underline"
               onClick={() => setExpanded(true)}
             >
               Show {hidden} more
-            </Button>
+            </button>
           ) : null}
         </div>
       ) : null}
       {pinned && onAddNote ? (
-        <div className="mt-2 flex justify-end border-t border-border pt-1.5">
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground"
+        <div className="mt-2 flex justify-end border-t border-(--o-line) pt-1.5">
+          <button
+            type="button"
+            className={btnClass("quiet", "sm")}
             onClick={onAddNote}
           >
-            <Plus data-icon="inline-start" /> Note on this day
-          </Button>
+            <Plus aria-hidden /> Note on this day
+          </button>
         </div>
       ) : !pinned && (notes.length || onAddNote) ? (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-(--o-ink-3)">
           Click to pin{onAddNote ? " or add a note" : ""}
         </p>
       ) : null}

@@ -10,7 +10,7 @@ import { reverse } from "remeda";
 import { toast } from "sonner";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
-import { SegmentGroup } from "@/client/features/charts/ChoiceMenu";
+import { Seg } from "@/client/components/optic";
 import {
   ANNOTATION_STYLES,
   formatDay,
@@ -169,9 +169,9 @@ export function NoteEditor({
           setValue((current) => ({ ...current, date: event.target.value }))
         }
       />
-      <SegmentGroup
+      <Seg
         label="Kind"
-        items={KIND_ITEMS}
+        options={KIND_ITEMS}
         value={value.kind}
         onChange={(kind) => setValue((current) => ({ ...current, kind }))}
       />

@@ -296,7 +296,6 @@ function ScheduleRow({
                 ? undefined
                 : `${clock(slot.start, view.timeZone)} ${zoneCity(view.timeZone)}`,
           }))}
-          menuWidth="w-72"
           display={
             <span className="inline-flex items-center gap-1.5">
               <CalendarClock className="size-3.5" /> Move

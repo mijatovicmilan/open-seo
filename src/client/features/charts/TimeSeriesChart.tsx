@@ -93,11 +93,11 @@ export type ChartSeries = {
   color: string;
 };
 
-// Neutral greys from the theme: markers and axis labels from the text
-// colour, the grid from the border colour.
-const NOTE = "color-mix(in oklab, var(--foreground) 55%, transparent)";
-const AXIS = "var(--muted-foreground)";
-const GRID = "var(--border)";
+// Optic greys: markers and axis labels in tertiary ink, the grid a hairline.
+const NOTE = "var(--o-ink-3)";
+const AXIS = "var(--o-ink-3)";
+const GRID = "var(--o-line)";
+const TICK = { fontSize: 12, fontFamily: "var(--o-font)" };
 const faint = (color: string) =>
   `color-mix(in oklab, ${color} 35%, transparent)`;
 /** Fresh days: lighter than the line, but clear in both themes. */
@@ -168,7 +168,7 @@ function axisWidth(axis: ReturnType<typeof axisFor>, series: ChartSeries) {
     1,
     ...axis.ticks.map((tick) => tickLabel(series, tick).length),
   );
-  return Math.ceil(longest * 6.5) + 10;
+  return Math.ceil(longest * 7) + 10;
 }
 
 /** A note marker under the baseline; merged markers show their count. A
@@ -200,7 +200,7 @@ function NoteMarker({
         cy={cy}
         r={count > 1 ? 6 : 3.5}
         fill={NOTE}
-        stroke="var(--card)"
+        stroke="var(--o-slab-solid)"
         strokeWidth={1.5}
       />
       {count > 1 ? (
@@ -210,7 +210,7 @@ function NoteMarker({
           textAnchor="middle"
           fontSize={8}
           fontWeight={600}
-          fill="var(--card)"
+          fill="var(--o-slab-solid)"
         >
           {count}
         </text>
@@ -396,7 +396,7 @@ export function TimeSeriesChart({
         tickFormatter={(key: string) =>
           rows.find((row) => row.key === key)?.tick ?? key
         }
-        tick={{ fontSize: 11, fill: AXIS }}
+        tick={{ ...TICK, fill: AXIS }}
         tickMargin={hasNotes ? 16 : 6}
         height={hasNotes ? 36 : 24}
         tickLine={false}
@@ -418,11 +418,11 @@ export function TimeSeriesChart({
           // With two scales the ticks take each line's colour, so it is
           // clear which axis belongs to which line.
           tick={{
-            fontSize: 11,
+            ...TICK,
             // Mixed toward the text colour so light tones stay readable.
             fill:
               axes.length > 1
-                ? `color-mix(in oklab, ${axis.series.color} 70%, var(--foreground))`
+                ? `color-mix(in oklab, ${axis.series.color} 70%, var(--o-ink))`
                 : AXIS,
           }}
           tickLine={false}
@@ -441,8 +441,7 @@ export function TimeSeriesChart({
         <ReferenceLine
           x={shownRow.key}
           yAxisId={baseAxis?.series.key}
-          stroke={shownNotes.length ? NOTE : "var(--foreground)"}
-          strokeOpacity={shownNotes.length ? 1 : 0.2}
+          stroke={shownNotes.length ? NOTE : "var(--o-line-2)"}
           strokeDasharray={shownNotes.length ? "3 3" : undefined}
           ifOverflow="visible"
         />
@@ -504,7 +503,7 @@ export function TimeSeriesChart({
       aria-label="Chart. Arrow keys move between days; Escape closes the details."
       onKeyDown={onKeyDown}
       // recharts focuses its surface on click; the app shows no ring there.
-      className="relative w-full min-w-0 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&_.recharts-wrapper_*:focus]:outline-none"
+      className="relative w-full min-w-0 rounded-(--o-r-xs) outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--o-focus) [&_.recharts-wrapper_*:focus]:outline-none"
       style={{ height }}
     >
       {width > 0 ? (

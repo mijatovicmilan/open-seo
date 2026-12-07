@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
-import { SegmentGroup } from "@/client/features/charts/ChoiceMenu";
+import { Seg } from "@/client/components/optic";
 import {
   EmptyState,
   formatNumber,
@@ -102,9 +102,9 @@ export function OutreachAnalytics({
           Last {analytics.days} days compared with the {analytics.days} before ·{" "}
           {analytics.timeZoneLabel}
         </p>
-        <SegmentGroup
+        <Seg
           label="Period"
-          items={PERIODS}
+          options={PERIODS}
           value={`${days}`}
           onChange={(value) => {
             const next = DAYS.find((d) => `${d}` === value);
@@ -245,9 +245,9 @@ function ActivityPanel({ analytics }: { analytics: Analytics }) {
           : "Last 12 weeks, Monday first"
       }
       actions={
-        <SegmentGroup
+        <Seg
           label="Granularity"
-          items={[
+          options={[
             { value: "day", label: "Days" },
             { value: "week", label: "Weeks" },
           ]}

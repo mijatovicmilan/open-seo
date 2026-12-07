@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChoiceMenu, SegmentGroup } from "@/client/features/charts/ChoiceMenu";
+import { Seg } from "@/client/components/optic";
+import { ChoiceMenu } from "@/client/features/charts/ChoiceMenu";
 import { countryName } from "@/client/features/gsc-history/countryNames";
 import {
   CalendarBlankIcon as CalendarRange,
@@ -131,9 +132,9 @@ export function InsightsControls({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <SegmentGroup
+        <Seg
           label="Period"
-          items={RANGE_LABELS}
+          options={RANGE_LABELS}
           value={showCustom ? "custom" : range}
           onChange={(value) => {
             if (value === "custom") {
@@ -201,7 +202,6 @@ export function InsightsControls({
             value={compare}
             options={COMPARE_OPTIONS}
             onChange={(value) => onChange({ compare: value })}
-            menuWidth="w-52"
           />
           <ChoiceMenu
             label="Granularity"
@@ -220,20 +220,16 @@ export function InsightsControls({
                 : item,
             )}
             onChange={(value) => onChange({ gran: value })}
-            menuWidth="w-44"
           />
           <ChoiceMenu
             label="Country"
             value={country ?? ALL}
             options={countryOptions}
-            searchable
-            searchPlaceholder="Search countries"
             narrowed={Boolean(country)}
             display={country ? countryName(country) : "All countries"}
             onChange={(value) =>
               onChange({ country: value === ALL ? undefined : value })
             }
-            menuWidth="w-64"
           />
           <ChoiceMenu
             label="Device"
@@ -246,7 +242,6 @@ export function InsightsControls({
                   ?.value,
               })
             }
-            menuWidth="w-44"
           />
           <ChoiceMenu
             label="Page type"
@@ -257,7 +252,6 @@ export function InsightsControls({
             onChange={(value) =>
               onChange({ section: value === ALL ? undefined : value })
             }
-            menuWidth="w-56"
           />
           {/* Fork addition (FORK-CHANGES.md): count the partial days too. */}
           <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm whitespace-nowrap">

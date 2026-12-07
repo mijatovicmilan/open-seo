@@ -1,8 +1,7 @@
 import * as React from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import { Input } from "@/client/components/ui/input";
-import { RadioGroup } from "@/client/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -15,9 +14,11 @@ import {
   connectPosthog,
 } from "@/serverFunctions/analyticsSource";
 import {
+  HINT,
   HOSTS,
+  KeyChoices,
   KeyEventPicker,
-  KeyOption,
+  LEGEND,
   MutationError,
   useSourceMutation,
   type KeyRef,
@@ -98,44 +99,48 @@ export function ConnectPosthog({
   );
 
   return (
-    <div className="space-y-5">
-      <fieldset className="min-w-0 space-y-2" disabled={!source.canManage}>
-        <legend className="text-sm font-medium">1. API key</legend>
-        <RadioGroup
-          aria-label="PostHog API key"
+    <div className="flex flex-col gap-5">
+      <fieldset className="min-w-0 space-y-3" disabled={!source.canManage}>
+        <legend className={LEGEND}>1. API key</legend>
+        <KeyChoices
+          label="PostHog API key"
           value={choice}
-          onValueChange={(value) => {
-            if (typeof value === "string") pickChoice(value);
-          }}
+          onChange={pickChoice}
           disabled={!source.canManage}
-        >
-          {source.savedKeys.map((saved) => (
-            <KeyOption key={saved.id} value={`existing:${saved.id}`}>
-              Use existing key <span className="font-mono">{saved.hint}</span>
-              <span className="text-muted-foreground">
-                {" "}
-                · {new URL(saved.host).host}
-                {saved.projectCount > 0
+          options={[
+            ...source.savedKeys.map((saved) => ({
+              value: `existing:${saved.id}`,
+              label: (
+                <>
+                  Use existing key{" "}
+                  <span className="font-mono">{saved.hint}</span>
+                </>
+              ),
+              hint: `${new URL(saved.host).host}${
+                saved.projectCount > 0
                   ? ` · used by ${saved.projectCount} project${saved.projectCount === 1 ? "" : "s"}`
-                  : ""}
-              </span>
-            </KeyOption>
-          ))}
-          {source.envKey ? (
-            <KeyOption value="env">
-              Use the key from the server's .env{" "}
-              <span className="font-mono">{source.envKey.hint}</span>
-              <span className="text-muted-foreground">
-                {" "}
-                · {new URL(source.envKey.host).host} · stored encrypted on
-                connect
-              </span>
-            </KeyOption>
-          ) : null}
-          <KeyOption value="new">Paste a new personal API key</KeyOption>
-        </RadioGroup>
+                  : ""
+              }`,
+            })),
+            ...(source.envKey
+              ? [
+                  {
+                    value: "env",
+                    label: (
+                      <>
+                        Use the key from the server's .env{" "}
+                        <span className="font-mono">{source.envKey.hint}</span>
+                      </>
+                    ),
+                    hint: `${new URL(source.envKey.host).host} · stored encrypted on connect`,
+                  },
+                ]
+              : []),
+            { value: "new", label: "Paste a new personal API key" },
+          ]}
+        />
         {choice === "new" ? (
-          <div className="grid gap-2 pl-6 sm:grid-cols-[10rem_1fr]">
+          <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
             <Select
               items={HOST_ITEMS}
               value={host}
@@ -145,7 +150,7 @@ export function ConnectPosthog({
                 setCheckedRef(null);
               }}
             >
-              <SelectTrigger className="h-9 w-full" aria-label="PostHog region">
+              <SelectTrigger className="w-full" aria-label="PostHog region">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -158,7 +163,7 @@ export function ConnectPosthog({
             </Select>
             <Input
               type="password"
-              className="h-9 font-mono"
+              className="font-mono"
               autoComplete="off"
               placeholder="phx_…"
               aria-label="Personal API key"
@@ -170,40 +175,38 @@ export function ConnectPosthog({
             />
             {host === "custom" ? (
               <Input
-                className="h-9 sm:col-span-2"
+                className="sm:col-span-2"
                 placeholder="https://posthog.example.com"
                 aria-label="PostHog host"
                 value={customHost}
                 onChange={(event) => setCustomHost(event.target.value)}
               />
             ) : null}
-            <p className="text-xs text-muted-foreground sm:col-span-2">
+            <p className={`${HINT} mt-0.5! sm:col-span-2`}>
               PostHog → Settings → Personal API keys: scope Query: read, for
               this project or the organization.
             </p>
           </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
+          <Btn
             size="sm"
             pending={check.isPending}
             disabled={keyRef.kind === "new" && keyRef.apiKey.length < 20}
             onClick={() => check.mutate(keyRef)}
           >
             Check key
-          </Button>
+          </Btn>
           {checkedRef ? (
-            <span className="text-sm text-success">Key works.</span>
+            <span className="text-(--o-good)">Key works.</span>
           ) : null}
         </div>
         <MutationError mutation={check} />
       </fieldset>
 
       {checkedRef ? (
-        <fieldset className="min-w-0 space-y-2" disabled={!source.canManage}>
-          <legend className="text-sm font-medium">2. PostHog project</legend>
+        <fieldset className="min-w-0 space-y-3" disabled={!source.canManage}>
+          <legend className={LEGEND}>2. PostHog project</legend>
           {listed && listed.length > 0 ? (
             <Select
               items={projectItems}
@@ -212,7 +215,7 @@ export function ConnectPosthog({
               disabled={!source.canManage}
             >
               <SelectTrigger
-                className="h-9 w-full max-w-md"
+                className="w-full max-w-md"
                 aria-label="PostHog project"
               >
                 <SelectValue placeholder="Choose a project…" />
@@ -228,7 +231,7 @@ export function ConnectPosthog({
           ) : (
             <>
               <Input
-                className="h-9 max-w-xs tabular-nums"
+                className="max-w-xs tabular-nums"
                 inputMode="numeric"
                 autoComplete="off"
                 placeholder="Project ID, e.g. 352215"
@@ -236,7 +239,7 @@ export function ConnectPosthog({
                 value={posthogProjectId}
                 onChange={(event) => setPosthogProjectId(event.target.value)}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className={HINT}>
                 This key is limited to chosen projects, so PostHog won't list
                 them. Enter the number from PostHog's address bar (/project/
                 <b>352215</b>/…).
@@ -244,18 +247,16 @@ export function ConnectPosthog({
               {usedIds.length > 0 ? (
                 <div className="flex flex-wrap gap-1">
                   {usedIds.map((used) => (
-                    <Button
+                    <Btn
                       key={`${used.posthogProjectId}-${used.projectName}`}
-                      type="button"
-                      variant="outline"
-                      size="xs"
+                      size="sm"
                       className="max-w-full"
                       onClick={() => setPosthogProjectId(used.posthogProjectId)}
                     >
                       <span className="truncate">
                         {used.posthogProjectId} · {used.projectName}
                       </span>
-                    </Button>
+                    </Btn>
                   ))}
                 </div>
               ) : null}
@@ -278,15 +279,16 @@ export function ConnectPosthog({
       {checkedRef ? (
         <>
           <MutationError mutation={connect} />
-          <Button
-            type="button"
+          <Btn
+            variant="primary"
             size="sm"
+            className="self-start"
             pending={connect.isPending}
             disabled={!validId || !source.canManage}
             onClick={() => connect.mutate(undefined)}
           >
             Connect PostHog
-          </Button>
+          </Btn>
         </>
       ) : null}
     </div>

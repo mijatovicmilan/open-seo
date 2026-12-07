@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { LEGEND } from "@/client/features/posthog/posthogUi";
 import { getBingDataSummary } from "@/serverFunctions/bing";
 
 // Fork addition (FORK-CHANGES.md): what Bing Webmaster Tools holds for the
@@ -33,43 +34,46 @@ export function BingDataSummary({ projectId }: { projectId: string }) {
   const numbers = new Intl.NumberFormat();
 
   return (
-    <section className="space-y-2" aria-label="Data in Bing">
-      <h3 className="text-sm font-medium">What Bing has</h3>
+    <section aria-label="Data in Bing">
+      <h3 className={LEGEND}>What Bing has</h3>
       {summaryQuery.isPending ? (
-        <Skeleton className="h-16 w-full max-w-md" />
+        <div
+          role="status"
+          aria-label="Reading Bing"
+          className="o-ws-gcard-wait"
+        >
+          <span className="o-ghost" style={{ width: "80%" }} />
+          <span className="o-ghost" style={{ width: "60%" }} />
+        </div>
       ) : summaryQuery.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {getStandardErrorMessage(summaryQuery.error)}
-        </p>
+        <Note tone="bad">{getStandardErrorMessage(summaryQuery.error)}</Note>
       ) : result && !result.ok ? (
-        <p role="alert" className="text-sm text-destructive">
-          {result.message}
-        </p>
+        <Note tone="bad">{result.message}</Note>
       ) : result?.ok ? (
-        <dl className="grid min-w-0 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="text-muted-foreground">Site traffic</dt>
+        <dl className="grid min-w-0 gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+          <dt className="text-(--o-ink-2)">Site traffic</dt>
           <dd>
             {describeSpan(result.value.traffic)}
             {result.value.traffic.first ? (
-              <span className="text-muted-foreground">
+              <span className="text-(--o-ink-2)">
                 {" "}
                 · {numbers.format(result.value.traffic.clicks)} clicks,{" "}
                 {numbers.format(result.value.traffic.impressions)} impressions
               </span>
             ) : null}
           </dd>
-          <dt className="text-muted-foreground">Top queries</dt>
+          <dt className="text-(--o-ink-2)">Top queries</dt>
           <dd>
             {describeSpan(result.value.queries)}
-            <span className="text-muted-foreground">
+            <span className="text-(--o-ink-2)">
               {" "}
               · {numbers.format(result.value.queries.distinct)} queries
             </span>
           </dd>
-          <dt className="text-muted-foreground">Top pages</dt>
+          <dt className="text-(--o-ink-2)">Top pages</dt>
           <dd>
             {describeSpan(result.value.pages)}
-            <span className="text-muted-foreground">
+            <span className="text-(--o-ink-2)">
               {" "}
               · {numbers.format(result.value.pages.distinct)} pages
             </span>

@@ -1,13 +1,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CardShell } from "@/client/components/CardShell";
-import { PermissionHint } from "@/client/components/PermissionHint";
-import { Badge } from "@/client/components/ui/badge";
-import { Skeleton } from "@/client/components/ui/skeleton";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/client/components/ui/toggle-group";
+import { Panel, Seg } from "@/client/components/optic";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getAnalyticsSource } from "@/serverFunctions/analyticsSource";
 import { ConnectPosthog } from "./PosthogConnect";
@@ -52,67 +46,57 @@ export function AnalyticsSourceSection({
   const labelId = React.useId();
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       {/* The cards below name their integration, so this row only labels the
           source switch and carries no section heading. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span id={labelId} className="text-sm text-muted-foreground">
+        <span id={labelId} className="text-(--o-ink-2)">
           Analytics source
         </span>
-        <ToggleGroup
-          aria-labelledby={labelId}
+        <Seg
+          label="Analytics source"
           size="sm"
-          spacing={0.5}
-          value={[shown]}
-          onValueChange={(next) => {
-            // A press on the active item empties the group. Keep one on.
-            const picked = PROVIDERS.find(([value]) => value === next[0]);
-            if (picked) setView(picked[0]);
-          }}
-          className="max-w-full flex-wrap rounded-lg border border-border bg-muted p-0.5 data-[size=sm]:rounded-lg"
-        >
-          {PROVIDERS.map(([value, label]) => (
-            <ToggleGroupItem
-              key={value}
-              value={value}
-              className="text-muted-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
-            >
-              {label}
-              {source?.provider === value ? (
-                <Badge variant="success" size="sm">
-                  in use
-                </Badge>
-              ) : null}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+          value={shown}
+          onChange={setView}
+          options={PROVIDERS.map(([value, label]) => ({
+            value,
+            label: (
+              <>
+                {label}
+                {source?.provider === value ? (
+                  <span className="o-badge ml-1.5">in use</span>
+                ) : null}
+              </>
+            ),
+          }))}
+        />
       </div>
       {sourceQuery.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {getStandardErrorMessage(sourceQuery.error)}
-        </p>
+        <Note tone="bad">{getStandardErrorMessage(sourceQuery.error)}</Note>
       ) : null}
       {shown === "ga4" ? (
         <>
           {source?.provider === "posthog" ? (
-            <p className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
+            <Note>
               This project reads its analytics from PostHog. Disconnect PostHog
               to use Google Analytics again.
-            </p>
+            </Note>
           ) : null}
           {children}
         </>
       ) : source ? (
         <PosthogCard projectId={projectId} source={source} />
       ) : (
-        <div
-          role="status"
-          aria-label="Loading analytics source"
-          className="space-y-3 rounded-xl border border-border bg-card p-6"
-        >
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-9 w-24" />
-        </div>
+        <Panel className="o-ws-gcard">
+          <div
+            role="status"
+            aria-label="Loading analytics source"
+            className="o-ws-gcard-wait p-(--o-pad)"
+          >
+            <span className="o-ghost" style={{ width: "62%" }} />
+            <span className="o-ghost" style={{ width: 120, height: 28 }} />
+          </div>
+        </Panel>
       )}
     </div>
   );
@@ -125,42 +109,46 @@ function PosthogCard({
   projectId: string;
   source: SourceView;
 }) {
+  const titleId = React.useId();
   const connected =
     source.provider === "posthog" && Boolean(source.posthogProjectId);
   return (
-    <CardShell
-      title="PostHog"
-      action={
-        <Badge
-          variant={connected ? (source.key ? "success" : "warning") : "outline"}
+    <Panel className="o-ws-gcard" labelledBy={titleId}>
+      <header className="o-ws-gcard-head">
+        <h2 className="o-panel-title" id={titleId}>
+          PostHog
+        </h2>
+        <span
+          className="o-ws-status"
+          data-tone={connected ? (source.key ? "ok" : "warn") : undefined}
         >
-          <span className="size-1.5 rounded-full bg-current" />
           {connected
             ? source.key
               ? "Connected"
               : "Setup required"
             : "Not connected"}
-        </Badge>
-      }
-    >
-      {!source.canManage ? (
-        <PermissionHint
-          action="change this project's analytics source"
-          className="mb-4"
-        />
-      ) : null}
-      {connected ? (
-        <ConnectedPosthog projectId={projectId} source={source} />
-      ) : (
-        <ConnectPosthog projectId={projectId} source={source} />
-      )}
-      <p className="mt-5 text-xs text-muted-foreground">
-        Read with a read-only personal API key (scope Query: read) over
-        PostHog's query API; the key is stored encrypted and shown only as its
-        first and last characters. Page views and events are exact; on sites
-        that count visitors without cookies, users and sessions are estimates.
-        PostHog has no ecommerce data.
-      </p>
-    </CardShell>
+        </span>
+      </header>
+      <div className="o-ws-gcard-body">
+        {connected ? (
+          <ConnectedPosthog projectId={projectId} source={source} />
+        ) : (
+          <ConnectPosthog projectId={projectId} source={source} />
+        )}
+        {!source.canManage ? (
+          <p className="o-ws-gcard-hint">
+            Ask an organization owner or admin to change this project&rsquo;s
+            analytics source.
+          </p>
+        ) : null}
+        <p className="text-xs leading-4 text-(--o-ink-3)">
+          Read with a read-only personal API key (scope Query: read) over
+          PostHog's query API; the key is stored encrypted and shown only as its
+          first and last characters. Page views and events are exact; on sites
+          that count visitors without cookies, users and sessions are estimates.
+          PostHog has no ecommerce data.
+        </p>
+      </div>
+    </Panel>
   );
 }

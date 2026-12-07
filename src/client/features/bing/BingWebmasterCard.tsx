@@ -1,15 +1,9 @@
 import * as React from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { KeyIcon as KeyRound } from "@phosphor-icons/react";
-import { CardShell } from "@/client/components/CardShell";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { PermissionHint } from "@/client/components/PermissionHint";
+import { Btn, ConfirmAction, Panel } from "@/client/components/optic";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
-import { Label } from "@/client/components/ui/label";
-import { RadioGroup } from "@/client/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -17,11 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/client/components/ui/select";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { BingDataSummary } from "./BingDataSummary";
 import {
-  KeyOption,
+  HINT,
+  KeyChoices,
+  LEGEND,
   MutationError,
   useSourceMutation,
 } from "@/client/features/posthog/posthogUi";
@@ -45,6 +41,7 @@ const BING_API_ACCESS_URL = "https://www.bing.com/webmasters/settings/api";
 const MIN_KEY_LENGTH = 16;
 
 export function BingWebmasterCard({ projectId }: { projectId: string }) {
+  const titleId = React.useId();
   const viewQuery = useQuery({
     queryKey: ["bingConnection", projectId],
     queryFn: () => getBingConnection({ data: { projectId } }),
@@ -54,51 +51,49 @@ export function BingWebmasterCard({ projectId }: { projectId: string }) {
   const connected = Boolean(view?.connection);
 
   return (
-    <CardShell
-      title="Bing Webmaster Tools"
-      action={
-        view ? (
-          <Badge variant={connected ? "success" : "outline"}>
-            <span className="size-1.5 rounded-full bg-current" />
+    <Panel className="o-ws-gcard" labelledBy={titleId}>
+      <header className="o-ws-gcard-head">
+        <h2 className="o-panel-title" id={titleId}>
+          Bing Webmaster Tools
+        </h2>
+        {view ? (
+          <span
+            className="o-ws-status"
+            data-tone={connected ? "ok" : undefined}
+          >
             {connected ? "Connected" : "Not connected"}
-          </Badge>
-        ) : null
-      }
-    >
-      {viewQuery.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {getStandardErrorMessage(viewQuery.error)}
+          </span>
+        ) : null}
+      </header>
+      <div className="o-ws-gcard-body">
+        {viewQuery.isError ? (
+          <Note tone="bad">{getStandardErrorMessage(viewQuery.error)}</Note>
+        ) : !view ? (
+          <div
+            role="status"
+            aria-label="Loading Bing connection"
+            className="o-ws-gcard-wait"
+          >
+            <span className="o-ghost" style={{ width: "62%" }} />
+            <span className="o-ghost" style={{ width: 120, height: 28 }} />
+          </div>
+        ) : view.connection ? (
+          <ConnectedBing projectId={projectId} view={view} />
+        ) : (
+          <ConnectBing projectId={projectId} view={view} />
+        )}
+        {view && !view.canManage ? (
+          <p className="o-ws-gcard-hint">
+            Ask an organization owner or admin to connect this project to Bing.
+          </p>
+        ) : null}
+        <p className="text-xs leading-4 text-(--o-ink-3)">
+          Read with a Bing Webmaster Tools API key. One key covers every site
+          its Bing account has verified, so projects can share it; it is stored
+          encrypted and shown only as its last four characters.
         </p>
-      ) : !view ? (
-        <div
-          role="status"
-          aria-label="Loading Bing connection"
-          className="space-y-3"
-        >
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-9 w-24" />
-        </div>
-      ) : (
-        <>
-          {!view.canManage ? (
-            <PermissionHint
-              action="connect this project to Bing"
-              className="mb-4"
-            />
-          ) : null}
-          {view.connection ? (
-            <ConnectedBing projectId={projectId} view={view} />
-          ) : (
-            <ConnectBing projectId={projectId} view={view} />
-          )}
-        </>
-      )}
-      <p className="mt-5 text-xs text-muted-foreground">
-        Read with a Bing Webmaster Tools API key. One key covers every site its
-        Bing account has verified, so projects can share it; it is stored
-        encrypted and shown only as its last four characters.
-      </p>
-    </CardShell>
+      </div>
+    </Panel>
   );
 }
 
@@ -141,40 +136,41 @@ function ConnectBing({ projectId, view }: { projectId: string; view: View }) {
   };
 
   return (
-    <div className="space-y-5">
-      <fieldset className="min-w-0 space-y-2" disabled={!view.canManage}>
-        <legend className="text-sm font-medium">1. API key</legend>
+    <div className="flex flex-col gap-5">
+      <fieldset className="min-w-0 space-y-3" disabled={!view.canManage}>
+        <legend className={LEGEND}>1. API key</legend>
         {view.savedKeys.length > 0 ? (
-          <RadioGroup
-            aria-label="Bing API key"
+          <KeyChoices
+            label="Bing API key"
             value={choice}
-            onValueChange={(value) => {
-              if (typeof value !== "string") return;
+            onChange={(value) => {
               setChoice(value);
               reset();
             }}
             disabled={!view.canManage}
-          >
-            {view.savedKeys.map((saved) => (
-              <KeyOption key={saved.id} value={`existing:${saved.id}`}>
-                Use existing key <span className="font-mono">{saved.hint}</span>
-                {saved.projectCount > 0 ? (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · used by {saved.projectCount} project
-                    {saved.projectCount === 1 ? "" : "s"}
-                  </span>
-                ) : null}
-              </KeyOption>
-            ))}
-            <KeyOption value="new">Paste a new API key</KeyOption>
-          </RadioGroup>
+            options={[
+              ...view.savedKeys.map((saved) => ({
+                value: `existing:${saved.id}`,
+                label: (
+                  <>
+                    Use existing key{" "}
+                    <span className="font-mono">{saved.hint}</span>
+                  </>
+                ),
+                hint:
+                  saved.projectCount > 0
+                    ? `Used by ${saved.projectCount} project${saved.projectCount === 1 ? "" : "s"}`
+                    : undefined,
+              })),
+              { value: "new", label: "Paste a new API key" },
+            ]}
+          />
         ) : null}
         {choice === "new" ? (
-          <div className="space-y-1.5">
+          <div>
             <Input
               type="password"
-              className="h-9 max-w-md font-mono"
+              className="max-w-md font-mono"
               autoComplete="off"
               placeholder="Bing Webmaster API key"
               aria-label="Bing Webmaster API key"
@@ -184,20 +180,18 @@ function ConnectBing({ projectId, view }: { projectId: string; view: View }) {
                 reset();
               }}
             />
-            <p className="text-xs text-muted-foreground">
+            <p className={HINT}>
               In{" "}
               <SafeExternalLink
                 url={BING_API_ACCESS_URL}
                 label="Bing Webmaster Tools → Settings → API access"
-                className="inline-flex items-center gap-1 underline"
+                className="inline-flex items-center gap-1 text-(--o-accent-text) hover:underline"
               />
               , generate an API key and paste it here.
             </p>
           </div>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
+        <Btn
           size="sm"
           pending={sites.isPending}
           disabled={
@@ -206,15 +200,15 @@ function ConnectBing({ projectId, view }: { projectId: string; view: View }) {
           onClick={() => sites.mutate(keyRef)}
         >
           Check key
-        </Button>
+        </Btn>
         <MutationError mutation={sites} />
       </fieldset>
 
       {checkedRef ? (
-        <fieldset className="min-w-0 space-y-2" disabled={!view.canManage}>
-          <legend className="text-sm font-medium">2. Site</legend>
+        <fieldset className="min-w-0 space-y-3" disabled={!view.canManage}>
+          <legend className={LEGEND}>2. Site</legend>
           {listed.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-(--o-ink-2)">
               The key works, but its Bing account has no sites. Add and verify
               the site in Bing Webmaster Tools (importing it from Google Search
               Console is the quickest way), then check again.
@@ -229,10 +223,7 @@ function ConnectBing({ projectId, view }: { projectId: string; view: View }) {
               onValueChange={(value) => setSiteUrl(value ?? null)}
               disabled={!view.canManage}
             >
-              <SelectTrigger
-                className="h-9 w-full max-w-md"
-                aria-label="Bing site"
-              >
+              <SelectTrigger className="w-full max-w-md" aria-label="Bing site">
                 <SelectValue placeholder="Choose a site…" />
               </SelectTrigger>
               <SelectContent>
@@ -250,15 +241,15 @@ function ConnectBing({ projectId, view }: { projectId: string; view: View }) {
             </Select>
           )}
           <MutationError mutation={connect} />
-          <Button
-            type="button"
+          <Btn
+            variant="primary"
             size="sm"
             pending={connect.isPending}
             disabled={!siteUrl || !view.canManage}
             onClick={() => connect.mutate(undefined)}
           >
             Connect Bing
-          </Button>
+          </Btn>
         </fieldset>
       ) : null}
     </div>
@@ -282,16 +273,16 @@ function ConnectedBing({ projectId, view }: { projectId: string; view: View }) {
   if (!connection) return null;
 
   return (
-    <div className="space-y-5">
-      <dl className="grid min-w-0 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="text-muted-foreground">Site</dt>
-        <dd className="min-w-0 break-all">{connection.siteUrl}</dd>
-        <dt className="text-muted-foreground">API key</dt>
+    <div className="flex flex-col gap-5">
+      <dl className="grid min-w-0 gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+        <dt className="text-(--o-ink-2)">Site</dt>
+        <dd className="min-w-0 font-medium break-all">{connection.siteUrl}</dd>
+        <dt className="text-(--o-ink-2)">API key</dt>
         <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <KeyRound className="size-3.5 text-muted-foreground" />
+          <KeyRound className="size-3.5 text-(--o-ink-3)" aria-hidden />
           <span className="font-mono">{connection.keyHint}</span>
           {connection.projectCount > 1 ? (
-            <span className="text-muted-foreground">
+            <span className="text-(--o-ink-2)">
               shared by {connection.projectCount} projects
             </span>
           ) : null}
@@ -299,32 +290,29 @@ function ConnectedBing({ projectId, view }: { projectId: string; view: View }) {
       </dl>
 
       {view.canManage ? (
-        <div className="flex flex-wrap items-center gap-1">
-          <Button
-            type="button"
-            variant="outline"
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Btn
+            variant="quiet"
+            size="sm"
+            className="o-ws-quiet-danger"
+            disabled={disconnect.isPending}
+            onClick={() => setConfirming(true)}
+          >
+            Disconnect project
+          </Btn>
+          <Btn
             size="sm"
             aria-expanded={replacing}
             onClick={() => setReplacing((value) => !value)}
           >
             Replace key
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            disabled={disconnect.isPending}
-            onClick={() => setConfirming(true)}
-          >
-            Disconnect
-          </Button>
+          </Btn>
         </div>
       ) : null}
       {confirming ? (
-        <ConfirmDialog
+        <ConfirmAction
           title="Disconnect Bing?"
           confirmLabel="Disconnect"
-          destructive
           pending={disconnect.isPending}
           onClose={() => setConfirming(false)}
           onConfirm={() =>
@@ -334,13 +322,13 @@ function ConnectedBing({ projectId, view }: { projectId: string; view: View }) {
           }
         >
           The key is deleted when no other project uses it.
-        </ConfirmDialog>
+        </ConfirmAction>
       ) : null}
       <MutationError mutation={disconnect} />
 
       {replacing ? (
         <form
-          className="space-y-2 rounded-lg border border-border p-3"
+          className="rounded-(--o-r-ctl) bg-(--o-fill) p-3"
           onSubmit={(event) => {
             event.preventDefault();
             replace.mutate(newKey, {
@@ -352,32 +340,38 @@ function ConnectedBing({ projectId, view }: { projectId: string; view: View }) {
             });
           }}
         >
-          <div className="space-y-1.5">
-            <Label htmlFor={newKeyId}>New API key</Label>
-            <Input
-              id={newKeyId}
-              type="password"
-              className="h-9 font-mono"
-              autoComplete="off"
-              value={newKey}
-              onChange={(event) => setNewKey(event.target.value)}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
+          <label htmlFor={newKeyId} className={`block ${LEGEND}`}>
+            New API key
+          </label>
+          <Input
+            id={newKeyId}
+            type="password"
+            className="font-mono"
+            autoComplete="off"
+            value={newKey}
+            onChange={(event) => setNewKey(event.target.value)}
+          />
+          <p className={HINT}>
             Checked against {connection.siteUrl} first.
             {connection.projectCount > 1
               ? ` All ${connection.projectCount} projects sharing this key switch to the new one.`
               : ""}
           </p>
           <MutationError mutation={replace} />
-          <Button
-            type="submit"
-            size="sm"
-            pending={replace.isPending}
-            disabled={newKey.trim().length < MIN_KEY_LENGTH}
-          >
-            Replace
-          </Button>
+          <div className="mt-3 flex justify-end gap-2">
+            <Btn variant="quiet" size="sm" onClick={() => setReplacing(false)}>
+              Cancel
+            </Btn>
+            <Btn
+              type="submit"
+              variant="primary"
+              size="sm"
+              pending={replace.isPending}
+              disabled={newKey.trim().length < MIN_KEY_LENGTH}
+            >
+              Replace key
+            </Btn>
+          </div>
         </form>
       ) : null}
 

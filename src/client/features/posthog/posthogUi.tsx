@@ -1,9 +1,9 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Checkbox } from "@/client/components/ui/checkbox";
-import { RadioGroupItem } from "@/client/components/ui/radio-group";
-import { Spinner } from "@/client/components/ui/spinner";
+import { CheckIcon } from "@phosphor-icons/react";
+import { Checkbox, Spinner } from "@/client/components/optic";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import type { getAnalyticsSource } from "@/serverFunctions/analyticsSource";
 import { listPosthogEvents } from "@/serverFunctions/analyticsSource";
@@ -57,11 +57,7 @@ export function MutationError({
       : mutation.isError
         ? getStandardErrorMessage(mutation.error)
         : null;
-  return message ? (
-    <p role="alert" className="text-sm text-destructive">
-      {message}
-    </p>
-  ) : null;
+  return message ? <Note tone="bad">{message}</Note> : null;
 }
 
 export function KeyEventPicker({
@@ -109,43 +105,42 @@ export function KeyEventPicker({
     );
   return (
     <fieldset className="min-w-0 space-y-2" disabled={disabled}>
-      <legend className="text-sm font-medium">Key events (signups)</legend>
-      <p className="text-xs text-muted-foreground">
+      <legend className={LEGEND}>Key events (signups)</legend>
+      <p className="text-(--o-ink-2)">
         Events PostHog saw in the last 90 days. A visit with any checked event
         counts as a signup in Search Insights, Outreach and the reports.
       </p>
       {eventsQuery.isPending || settledId !== posthogProjectId ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 text-(--o-ink-2)">
           <Spinner /> Reading events from PostHog…
         </p>
       ) : eventsQuery.data && !eventsQuery.data.ok ? (
-        <p role="alert" className="text-sm text-destructive">
-          {eventsQuery.data.message}
-        </p>
+        <Note tone="bad">{eventsQuery.data.message}</Note>
       ) : options.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-(--o-ink-2)">
           No custom events in the last 90 days. Signups stay at zero until the
           site sends one.
         </p>
       ) : (
-        <ul className="grid gap-1 sm:grid-cols-2">
+        <ul className="-mx-2 grid gap-px sm:grid-cols-2">
           {options.map((event) => (
-            <li key={event.eventName}>
-              <label className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1 hover:bg-foreground/5">
-                <Checkbox
-                  checked={selected.includes(event.eventName)}
-                  disabled={disabled}
-                  onCheckedChange={() => toggle(event.eventName)}
-                />
-                <span className="min-w-0 truncate font-mono text-sm">
-                  {event.eventName}
-                </span>
-                <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {event.countLast90Days > 0
-                    ? event.countLast90Days.toLocaleString("en-US")
-                    : "not seen"}
-                </span>
-              </label>
+            <li
+              key={event.eventName}
+              className="flex min-h-8 min-w-0 items-center gap-2 rounded-(--o-r-ctl) px-2 hover:bg-(--o-hover)"
+            >
+              <Checkbox
+                label={event.eventName}
+                checked={selected.includes(event.eventName)}
+                onChange={() => toggle(event.eventName)}
+              />
+              <span className="min-w-0 truncate font-mono text-xs">
+                {event.eventName}
+              </span>
+              <span className="ml-auto shrink-0 text-xs tabular-nums text-(--o-ink-3)">
+                {event.countLast90Days > 0
+                  ? event.countLast90Days.toLocaleString("en-US")
+                  : "not seen"}
+              </span>
             </li>
           ))}
         </ul>
@@ -154,18 +149,44 @@ export function KeyEventPicker({
   );
 }
 
-/** One choice in the key RadioGroup of ConnectPosthog. */
-export function KeyOption({
+/** A fieldset legend in the connection cards. */
+export const LEGEND = "mb-2 text-[13px] leading-5 font-semibold";
+/** A hint under a field: 10px below, in tertiary ink. */
+export const HINT = "mt-2.5 text-xs leading-4 text-(--o-ink-3)";
+
+/** The key to connect with: saved keys, the server's key or a new one. */
+export function KeyChoices({
+  label,
   value,
-  children,
+  onChange,
+  options,
+  disabled,
 }: {
+  label: string;
   value: string;
-  children: React.ReactNode;
+  onChange: (value: string) => void;
+  options: { value: string; label: React.ReactNode; hint?: React.ReactNode }[];
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex min-w-0 cursor-pointer items-start gap-2 text-sm">
-      <RadioGroupItem value={value} className="mt-0.5" />
-      <span className="min-w-0 break-words">{children}</span>
-    </label>
+    <div className="o-radio-list -mx-2" role="radiogroup" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          className="o-radio"
+          aria-checked={option.value === value}
+          disabled={disabled}
+          onClick={() => onChange(option.value)}
+        >
+          <span className="min-w-0 break-words">
+            <b>{option.label}</b>
+            {option.hint ? <small>{option.hint}</small> : null}
+          </span>
+          <CheckIcon aria-hidden />
+        </button>
+      ))}
+    </div>
   );
 }

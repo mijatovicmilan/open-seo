@@ -1,9 +1,7 @@
 import * as React from "react";
 import { KeyIcon as KeyRound } from "@phosphor-icons/react";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { Button } from "@/client/components/ui/button";
+import { Btn, ConfirmAction } from "@/client/components/optic";
 import { Input } from "@/client/components/ui/input";
-import { Label } from "@/client/components/ui/label";
 import {
   connectPosthog,
   disconnectPosthog,
@@ -11,7 +9,9 @@ import {
   setPosthogKeyEvents,
 } from "@/serverFunctions/analyticsSource";
 import {
+  HINT,
   KeyEventPicker,
+  LEGEND,
   MutationError,
   useSourceMutation,
   type SourceView,
@@ -64,25 +64,25 @@ export function ConnectedPosthog({
   const key = source.key;
 
   return (
-    <div className="space-y-5">
-      <dl className="grid min-w-0 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="text-muted-foreground">PostHog project</dt>
-        <dd className="tabular-nums">
+    <div className="flex flex-col gap-5">
+      <dl className="grid min-w-0 gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+        <dt className="text-(--o-ink-2)">PostHog project</dt>
+        <dd className="font-medium tabular-nums">
           {posthogProjectId}
           {source.posthogTimeZone ? (
-            <span className="text-muted-foreground">
+            <span className="font-normal text-(--o-ink-2)">
               {" "}
               · days in {source.posthogTimeZone}
             </span>
           ) : null}
         </dd>
-        <dt className="text-muted-foreground">API key</dt>
+        <dt className="text-(--o-ink-2)">API key</dt>
         <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           {key ? (
             <>
-              <KeyRound className="size-3.5 text-muted-foreground" />
+              <KeyRound className="size-3.5 text-(--o-ink-3)" aria-hidden />
               <span className="font-mono">{key.hint}</span>
-              <span className="text-muted-foreground">
+              <span className="text-(--o-ink-2)">
                 {new URL(key.host).host}
                 {key.kind === "env"
                   ? " · from the server's .env"
@@ -92,7 +92,7 @@ export function ConnectedPosthog({
               </span>
             </>
           ) : (
-            <span className="text-destructive">
+            <span className="text-(--o-bad)">
               No key: the stored key is gone or can't be decrypted.
             </span>
           )}
@@ -100,45 +100,40 @@ export function ConnectedPosthog({
       </dl>
 
       {source.canManage ? (
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Btn
+            variant="quiet"
+            size="sm"
+            className="o-ws-quiet-danger"
+            disabled={disconnect.isPending}
+            onClick={() => setConfirming(true)}
+          >
+            Disconnect project
+          </Btn>
           {key?.kind === "env" ? (
-            <Button
-              type="button"
-              variant="outline"
+            <Btn
               size="sm"
               pending={importEnv.isPending}
               onClick={() => importEnv.mutate(undefined)}
             >
               Store this key encrypted
-            </Button>
+            </Btn>
           ) : null}
           {key?.kind === "stored" || !key ? (
-            <Button
-              type="button"
-              variant="outline"
+            <Btn
               size="sm"
               aria-expanded={replacing}
               onClick={() => setReplacing((value) => !value)}
             >
               Replace key
-            </Button>
+            </Btn>
           ) : null}
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            disabled={disconnect.isPending}
-            onClick={() => setConfirming(true)}
-          >
-            Disconnect
-          </Button>
         </div>
       ) : null}
       {confirming ? (
-        <ConfirmDialog
+        <ConfirmAction
           title="Disconnect PostHog?"
           confirmLabel="Disconnect"
-          destructive
           pending={disconnect.isPending}
           onClose={() => setConfirming(false)}
           onConfirm={() =>
@@ -150,14 +145,14 @@ export function ConnectedPosthog({
           This project goes back to Google Analytics. The key is deleted when no
           other project uses it; the PostHog project ID and key events are kept
           for a later reconnect.
-        </ConfirmDialog>
+        </ConfirmAction>
       ) : null}
       <MutationError mutation={importEnv} />
       <MutationError mutation={disconnect} />
 
       {replacing ? (
         <form
-          className="space-y-2 rounded-lg border border-border p-3"
+          className="rounded-(--o-r-ctl) bg-(--o-fill) p-3"
           onSubmit={(event) => {
             event.preventDefault();
             replace.mutate(newKey, {
@@ -170,33 +165,39 @@ export function ConnectedPosthog({
             });
           }}
         >
-          <div className="space-y-1.5">
-            <Label htmlFor={newKeyId}>New personal API key</Label>
-            <Input
-              id={newKeyId}
-              type="password"
-              className="h-9 font-mono"
-              autoComplete="off"
-              placeholder="phx_…"
-              value={newKey}
-              onChange={(event) => setNewKey(event.target.value)}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
+          <label htmlFor={newKeyId} className={`block ${LEGEND}`}>
+            New personal API key
+          </label>
+          <Input
+            id={newKeyId}
+            type="password"
+            className="font-mono"
+            autoComplete="off"
+            placeholder="phx_…"
+            value={newKey}
+            onChange={(event) => setNewKey(event.target.value)}
+          />
+          <p className={HINT}>
             Checked against project {posthogProjectId} first.
             {key?.kind === "stored" && key.projectCount > 1
               ? ` All ${key.projectCount} projects sharing this key switch to the new one.`
               : ""}
           </p>
           <MutationError mutation={replace} />
-          <Button
-            type="submit"
-            size="sm"
-            pending={replace.isPending}
-            disabled={newKey.trim().length < 20}
-          >
-            Replace
-          </Button>
+          <div className="mt-3 flex justify-end gap-2">
+            <Btn variant="quiet" size="sm" onClick={() => setReplacing(false)}>
+              Cancel
+            </Btn>
+            <Btn
+              type="submit"
+              variant="primary"
+              size="sm"
+              pending={replace.isPending}
+              disabled={newKey.trim().length < 20}
+            >
+              Replace key
+            </Btn>
+          </div>
         </form>
       ) : null}
 
@@ -210,15 +211,16 @@ export function ConnectedPosthog({
       />
       <MutationError mutation={saveEvents} />
       {source.canManage ? (
-        <Button
-          type="button"
+        <Btn
+          variant="primary"
           size="sm"
+          className="self-end"
           pending={saveEvents.isPending}
           disabled={!changed}
           onClick={() => saveEvents.mutate(keyEvents)}
         >
           Save key events
-        </Button>
+        </Btn>
       ) : null}
     </div>
   );

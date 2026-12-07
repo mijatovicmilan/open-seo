@@ -142,7 +142,15 @@ export function TrackerPage({
   const trackedKeywordCount = costEstimate?.keywordCount ?? allRows.length;
   const canCheck = planStatus === "paid";
 
-  const view = useKeywordView({ allRows, search, onSearchChange, device });
+  // Fork addition (FORK-CHANGES.md): projectId and view.gscPositions, for
+  // the GSC column's sort.
+  const view = useKeywordView({
+    projectId,
+    allRows,
+    search,
+    onSearchChange,
+    device,
+  });
   const { filtered, selectedRows, setSelected } = view;
   const removeMutation = useRemoveKeywords(projectId, config.id, () => {
     setSelected(new Set());
@@ -329,6 +337,7 @@ export function TrackerPage({
               currentId={historyRow?.trackingKeywordId ?? null}
               onOpen={setHistoryRow}
               onSetPinned={setKeywordPinned}
+              gscPositions={view.gscPositions}
               onAddKeywords={() => setAddOpen(true)}
               onExport={(format) => exportRows(filtered, format)}
               onRefreshMetrics={refreshMetrics}

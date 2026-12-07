@@ -22,6 +22,8 @@ import {
 import type { AddKeywordsResult } from "./AddKeywordsDialog";
 import type { PageSize } from "./KeywordsPanel";
 import { sortColumn, sortRows, type SortField } from "./KeywordTable";
+// Fork addition (FORK-CHANGES.md): sort by Search Console position.
+import { useKeywordGscPositions } from "@/client/features/gsc-history/useKeywordGscPositions";
 import type { Device } from "./positions";
 
 /**
@@ -29,11 +31,13 @@ import type { Device } from "./positions";
  * rows, the page in view, and the selection.
  */
 export function useKeywordView({
+  projectId,
   allRows,
   search,
   onSearchChange,
   device,
 }: {
+  projectId: string;
   allRows: RankTrackingRow[];
   search: RankTrackingDetailSearch;
   onSearchChange: (update: Partial<RankTrackingDetailSearch>) => void;
@@ -64,15 +68,29 @@ export function useKeywordView({
     if (!field) return;
     // Positions and words read best ascending; metrics, largest first.
     const firstDir =
-      field === "keyword" || column === "position" ? "asc" : "desc";
+      field === "keyword" || column === "position" || field === "gscPosition"
+        ? "asc"
+        : "desc";
     const flipped = sortDir === "asc" ? "desc" : "asc";
     const dir = field === sortField ? flipped : firstDir;
     onSearchChange({ sort: field, order: dir === "desc" ? "desc" : undefined });
   };
 
+  // Fork addition (FORK-CHANGES.md): every tracked keyword's Search Console
+  // position, so the GSC column sorts across pages.
+  const gscPositions = useKeywordGscPositions(
+    projectId,
+    useMemo(() => allRows.map((row) => row.keyword), [allRows]),
+  );
   const filtered = useMemo(
-    () => sortRows(applyFilters(allRows, filters), sortField, sortDir),
-    [allRows, filters, sortField, sortDir],
+    () =>
+      sortRows(
+        applyFilters(allRows, filters),
+        sortField,
+        sortDir,
+        gscPositions,
+      ),
+    [allRows, filters, sortField, sortDir, gscPositions],
   );
 
   // A page belongs to one sort and one set of filters; under another, the
@@ -98,6 +116,7 @@ export function useKeywordView({
   }, [selected.size, selectedRows.length]);
 
   return {
+    gscPositions,
     filters,
     setFilters,
     sort,

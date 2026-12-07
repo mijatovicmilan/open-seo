@@ -35,6 +35,8 @@ export const rankTrackingDetailSearchSchema = z.object({
       "volume",
       "kd",
       "cpc",
+      // Fork addition (FORK-CHANGES.md): the GSC column.
+      "gscPosition",
     ])
     .optional()
     .catch(undefined),

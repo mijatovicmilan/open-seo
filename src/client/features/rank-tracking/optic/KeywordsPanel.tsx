@@ -18,6 +18,8 @@ import { EMPTY_FILTERS, type Filters } from "../RankTrackingFilters";
 import { bestFilterToRemove, clearedGroup, FilterControls } from "./Filters";
 import { HistoryMatrix } from "./HistoryMatrix";
 import { KeywordTable } from "./KeywordTable";
+// Fork addition (FORK-CHANGES.md).
+import type { KeywordGscPosition } from "@/client/features/gsc-history/KeywordGscPosition";
 import type { Device } from "./positions";
 import { MoreMenu, TableSkeleton } from "./KeywordsParts";
 
@@ -58,6 +60,7 @@ export function KeywordsPanel({
   metricsRefreshing,
   canRefreshMetrics,
   refetchError,
+  gscPositions,
 }: {
   config: RankTrackingConfig;
   device: Device;
@@ -93,6 +96,8 @@ export function KeywordsPanel({
   canRefreshMetrics: boolean;
   /** Set when a refetch failed with rows still on screen. */
   refetchError: ReactNode;
+  // Fork addition (FORK-CHANGES.md): Search Console positions by keyword.
+  gscPositions: Map<string, KeywordGscPosition>;
 }) {
   const filtered = rows.length !== allRows.length;
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -207,6 +212,7 @@ export function KeywordsPanel({
               currentId={currentId}
               onOpen={onOpen}
               onSetPinned={onSetPinned}
+              gscPositions={gscPositions}
             />
           )}
           <footer className="o-res-foot">

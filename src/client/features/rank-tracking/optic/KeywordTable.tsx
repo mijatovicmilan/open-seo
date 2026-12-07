@@ -21,8 +21,8 @@ import type { Device } from "./positions";
 import {
   GSC_POSITION_HELP,
   GscPositionCell,
+  type KeywordGscPosition,
 } from "@/client/features/gsc-history/KeywordGscPosition";
-import { useKeywordGscPositions } from "@/client/features/gsc-history/useKeywordGscPositions";
 
 export type SortField = NonNullable<RankTrackingDetailSearch["sort"]>;
 
@@ -50,6 +50,8 @@ export function sortRows(
   rows: RankTrackingRow[],
   field: SortField,
   dir: "asc" | "desc",
+  // Fork addition (FORK-CHANGES.md): Search Console positions by keyword.
+  gscPositions: Map<string, KeywordGscPosition>,
 ): RankTrackingRow[] {
   const collator = new Intl.Collator("en", { numeric: true });
   const value = (row: RankTrackingRow): number | null => {
@@ -64,6 +66,8 @@ export function sortRows(
         return row.keywordDifficulty;
       case "cpc":
         return row.cpc;
+      case "gscPosition":
+        return gscPositions.get(row.keyword)?.position ?? null;
       default:
         return null;
     }
@@ -90,6 +94,7 @@ export function KeywordTable({
   currentId,
   onOpen,
   onSetPinned,
+  gscPositions,
 }: {
   rows: RankTrackingRow[];
   config: RankTrackingConfig;
@@ -102,6 +107,8 @@ export function KeywordTable({
   currentId: string | null;
   onOpen: (row: RankTrackingRow) => void;
   onSetPinned: (vars: { trackingKeywordId: string; pinned: boolean }) => void;
+  // Fork addition (FORK-CHANGES.md).
+  gscPositions: Map<string, KeywordGscPosition>;
 }) {
   const depth = config.serpDepth;
   // An empty column adds nothing: show SERP features only when some row has one.
@@ -109,11 +116,6 @@ export function KeywordTable({
     row[device].serpFeatures.some((feature) => feature in FEATURE_SHORT_LABELS),
   );
   const local = Boolean(config.locationName);
-  // Fork addition (FORK-CHANGES.md): Search Console positions for this page.
-  const gscPositions = useKeywordGscPositions(
-    config.projectId,
-    rows.map((row) => row.keyword),
-  );
 
   const columns: GridColumn<RankTrackingRow>[] = [
     {
@@ -183,6 +185,8 @@ export function KeywordTable({
       id: "gscPosition",
       header: "GSC",
       width: "124px",
+      align: "end",
+      sortable: true,
       hideBelow: 700,
       help: GSC_POSITION_HELP,
       cell: (row) => <GscPositionCell value={gscPositions.get(row.keyword)} />,

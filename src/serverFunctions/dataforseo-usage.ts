@@ -15,6 +15,14 @@ export const getDataforseoUsage = createServerFn({ method: "POST" })
     return DataforseoUsageService.getUsage(context.organizationId);
   });
 
+// Fork feature (FORK-CHANGES.md): the balance in the sidebar. A free call.
+export const getDataforseoBalance = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async () => {
+    if (await isHostedServerAuthMode()) throw new AppError("NOT_FOUND");
+    return { balanceUsd: await DataforseoUsageService.readBalance() };
+  });
+
 // Fork feature (FORK-CHANGES.md): the switch on the DataForSEO usage page.
 export const setDataforseoAutomaticCalls = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)

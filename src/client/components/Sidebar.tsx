@@ -22,6 +22,7 @@ import {
   getProjectNavGroups,
 } from "@/client/navigation/items";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
+import { DataforseoBalanceLink } from "@/client/features/dataforseo-usage/DataforseoBalanceLink";
 import {
   SamChatListSkeleton,
   SamSidebarPanel,
@@ -285,7 +286,9 @@ function AccountFooter({ ready }: { ready: boolean }) {
             label="Help & Community"
             linkProps={{ to: "/support" }}
           />
-        ) : null}
+        ) : (
+          <DataforseoBalanceLink ready={ready} />
+        )}
         {everyApp ? (
           <SidebarNavLink
             icon={GearSixIcon}

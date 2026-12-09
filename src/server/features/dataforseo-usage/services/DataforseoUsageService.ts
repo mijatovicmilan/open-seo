@@ -51,4 +51,4 @@ async function getUsage(organizationId: string) {
   };
 }
 
-export const DataforseoUsageService = { getUsage };
+export const DataforseoUsageService = { getUsage, readBalance };

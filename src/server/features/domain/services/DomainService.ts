@@ -2,6 +2,7 @@ import { waitUntil } from "cloudflare:workers";
 import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { assertSpendConfirmed } from "@/server/features/dataforseo-usage/spendConfirmation";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
 import { buildRankedKeywordsScopeFilter } from "@/server/lib/dataforseo/researchScopeFilters";
@@ -43,6 +44,8 @@ async function getOverview(
     scope?: ResearchScope;
     locationCode: number;
     languageCode: string;
+    // Fork addition (FORK-CHANGES.md): see assertSpendConfirmed.
+    confirmed?: boolean;
   },
   billingCustomer: BillingCustomerContext,
   metering: MeteringOverrides = {},
@@ -70,6 +73,7 @@ async function getOverview(
       displayTarget: target.display,
     };
   }
+  assertSpendConfirmed(input.confirmed);
 
   const nowIso = new Date().toISOString();
   const dataforseo = createDataforseoClient(billingCustomer);

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
+import { z } from "zod";
 import { getPublicOrigin } from "@/server/mcp/public-origin";
 import { AiVisibilityService } from "@/server/features/ai-visibility/services/AiVisibilityService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
@@ -34,10 +35,17 @@ export const generateAiVisibilityPrompts = createServerFn({ method: "POST" })
 
 export const researchAiVisibilityPrompts = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(researchAiPromptsSchema)
+  // Fork addition (FORK-CHANGES.md): `confirmed`, see assertSpendConfirmed.
+  .validator(
+    researchAiPromptsSchema.extend({ confirmed: z.boolean().optional() }),
+  )
   .handler(({ data, context }) =>
     AiVisibilityService.researchPrompts(
-      { ...data, projectId: context.projectId },
+      {
+        ...data,
+        confirmed: data.confirmed ?? false,
+        projectId: context.projectId,
+      },
       context,
     ),
   );

@@ -6,6 +6,11 @@ import {
   usePageShortcuts,
 } from "@/client/components/optic";
 import { SearchTabs } from "@/client/components/optic/SearchTabs";
+import {
+  confirmSpend,
+  SpendConfirm,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import type { SearchTab } from "@/client/features/search-tabs/types";
 import type { BacklinksSearchHistoryItem } from "@/client/hooks/useBacklinksSearchHistory";
 import type { ResearchScope } from "@/shared/researchScope";
@@ -55,6 +60,8 @@ export function BacklinksLayout({
     data: BacklinksOverviewData | undefined;
     error: unknown;
     errorMessage: string | null;
+    /** The lookup would spend and nobody confirmed it. */
+    askToSpend: boolean;
     onRetry: () => void;
     retrying: boolean;
     onShowBroken: () => void;
@@ -114,7 +121,12 @@ export function BacklinksLayout({
         band={
           <LookupBar
             initialValues={searchValues}
-            onSubmit={onSearch}
+            // Fork addition (FORK-CHANGES.md): the bar is asked for by name;
+            // the tiles and row links that share onSearch are not.
+            onSubmit={(values) => {
+              confirmSpend(spendScope("backlinks", projectId));
+              onSearch(values);
+            }}
             inputRef={inputRef}
           />
         }
@@ -129,6 +141,16 @@ export function BacklinksLayout({
           />
         ) : overview.pending ? (
           <LoadingPanels target={target} />
+        ) : overview.askToSpend ? (
+          <SpendConfirm
+            title="Run this lookup?"
+            action="Look up"
+            pending={overview.retrying}
+            onConfirm={overview.onRetry}
+            onCancel={onShowRecent}
+          >
+            There is no saved result for <b>{target}</b>.
+          </SpendConfirm>
         ) : !overview.data ? (
           <LookupError
             error={overview.error}

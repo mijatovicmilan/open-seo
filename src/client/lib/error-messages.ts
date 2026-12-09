@@ -56,6 +56,8 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   SUBREQUEST_LIMIT:
     "Cloudflare stopped this at its limit on requests per run. On Workers Paid, redeploy OpenSEO to raise it.",
   CONFLICT: "This request conflicts with existing data.",
+  SPEND_CONFIRMATION_REQUIRED:
+    "This result is not saved, and loading it uses DataForSEO credits. Run the search again to load it.",
   INTERNAL_ERROR: UNEXPECTED_ERROR_MESSAGE,
 };
 

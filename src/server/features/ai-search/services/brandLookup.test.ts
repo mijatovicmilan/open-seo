@@ -140,6 +140,25 @@ describe("getBrandLookup", () => {
     expect(cacheMock.setCached).not.toHaveBeenCalled();
   });
 
+  it("asks before spending when the result is not saved and nobody confirmed the cost", async () => {
+    await expect(
+      getBrandLookup(
+        {
+          projectId: "project_123",
+          query: "acme.com",
+          competitors: [],
+          confirmed: false,
+          locationCode: 2840,
+          languageCode: "en",
+        },
+        billingCustomer,
+      ),
+    ).rejects.toMatchObject({ code: "SPEND_CONFIRMATION_REQUIRED" });
+    expect(
+      dataforseoClientMock.aiSearch.aggregatedMetrics,
+    ).not.toHaveBeenCalled();
+  });
+
   it("uses semantic cache keys and reapplies the current display query", async () => {
     cacheMock.getCached.mockResolvedValueOnce({
       ...cachedResult,

@@ -13,6 +13,10 @@ import {
 import { useKeywordFiltering } from "@/client/features/keywords/hooks/useKeywordFiltering";
 import { usePreferredKeywordGrouping } from "@/client/features/keywords/hooks/usePreferredKeywordGrouping";
 import { useLocalKeywordFilters } from "@/client/features/keywords/hooks/useLocalKeywordFilters";
+import {
+  confirmSpend,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import { useKeywordResearchData } from "@/client/features/keywords/hooks/useKeywordResearchData";
 import { useKeywordSerpAnalysis } from "@/client/features/keywords/hooks/useKeywordSerpAnalysis";
 import { captureClientEvent } from "@/client/lib/posthog";
@@ -111,6 +115,7 @@ export function useKeywordResearchController(
   const {
     rows,
     hasSearched,
+    askToSpend,
     lastSearchError,
     lastSearchKeyword,
     lastSearchLocationCode,
@@ -167,6 +172,8 @@ export function useKeywordResearchController(
     },
     (value) => {
       setPreferredLocationCode(value.locationCode);
+      // Fork addition (FORK-CHANGES.md): Search is asked for by name.
+      confirmSpend(spendScope("keywords", input.projectId));
       onFormSubmit({ ...value, groupKeywords: preferredGroupKeywords });
     },
   );
@@ -268,6 +275,7 @@ export function useKeywordResearchController(
     setPreferredGroupKeywords,
     activeFilterCount,
     activeSerpKeyword,
+    askToSpend,
     confirmSave,
     controlsForm,
     exportAll,

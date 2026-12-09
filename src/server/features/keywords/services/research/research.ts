@@ -1,5 +1,6 @@
 import { AppError } from "@/server/lib/errors";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { assertSpendConfirmed } from "@/server/features/dataforseo-usage/spendConfirmation";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import {
   CACHE_TTL,
@@ -303,7 +304,8 @@ function persistRows(
 }
 
 export async function research(
-  input: ResolvedResearchKeywordsInput,
+  // Fork addition (FORK-CHANGES.md): `confirmed`, see assertSpendConfirmed.
+  input: ResolvedResearchKeywordsInput & { confirmed?: boolean },
   billingCustomer: BillingCustomerContext,
   creditFeature?: CreditFeature,
 ): Promise<ResearchResult> {
@@ -350,6 +352,7 @@ export async function research(
   if (cached && cached.rows.length > 0) {
     return cached;
   }
+  assertSpendConfirmed(input.confirmed);
 
   const result = effectiveInput.locationName
     ? await researchLocal(

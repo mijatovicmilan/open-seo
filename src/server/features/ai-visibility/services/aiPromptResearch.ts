@@ -8,6 +8,7 @@ import {
 } from "@/server/billing/researchSpend";
 import { type BillingCustomerContext } from "@/server/billing/subscription";
 import { assertPaidAiSearchPlan } from "@/server/features/ai-search/services/access";
+import { assertSpendConfirmed } from "@/server/features/dataforseo-usage/spendConfirmation";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
@@ -119,7 +120,8 @@ export async function updateAiResearchKeywords(
 }
 
 export async function researchAiPrompts(
-  input: ResearchAiPromptsInput,
+  // Fork addition (FORK-CHANGES.md): `confirmed`, see assertSpendConfirmed.
+  input: ResearchAiPromptsInput & { confirmed?: boolean },
   customer: BillingCustomerContext,
 ): Promise<AiPromptResearchResult> {
   await assertPaidAiSearchPlan(customer.organizationId, "Prompt Research");
@@ -141,6 +143,7 @@ export async function researchAiPrompts(
           languageCode: CHATGPT_LANGUAGE_CODE,
         },
         customer,
+        input.confirmed,
       );
       const matched = await relevantQuestions(
         {
@@ -148,6 +151,7 @@ export async function researchAiPrompts(
           keyword,
           prompts: found.prompts,
           openRouter,
+          confirmed: input.confirmed,
         },
         customer,
       );
@@ -192,6 +196,7 @@ async function loadPrompts(
     languageCode: string;
   },
   customer: BillingCustomerContext,
+  confirmed: boolean | undefined,
 ): Promise<CachedResearch> {
   const cacheKey = await buildCacheKey("ai-visibility:prompt-research", {
     organizationId: customer.organizationId,
@@ -199,6 +204,7 @@ async function loadPrompts(
   });
   const cached = cachedResearchSchema.safeParse(await getCached(cacheKey));
   if (cached.success) return cached.data;
+  assertSpendConfirmed(confirmed);
 
   const client = createDataforseoClient(customer);
   // Answers often use the category words when the question doesn't. Short
@@ -259,6 +265,7 @@ async function relevantQuestions(
     keyword: string;
     prompts: CachedPrompt[];
     openRouter: OpenRouterAccess;
+    confirmed: boolean | undefined;
   },
   customer: BillingCustomerContext,
 ): Promise<Set<string>> {
@@ -290,6 +297,7 @@ async function relevantQuestions(
   });
   const cached = z.array(z.string()).safeParse(await getCached(cacheKey));
   if (cached.success) return new Set(cached.data);
+  assertSpendConfirmed(input.confirmed);
 
   const result = await generateText({
     model: buildChatAgentModel(

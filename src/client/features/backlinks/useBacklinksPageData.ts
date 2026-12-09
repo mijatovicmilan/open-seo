@@ -5,6 +5,12 @@ import type {
   BacklinksSearchState,
 } from "./backlinksPageTypes";
 import {
+  isSpendConfirmed,
+  needsSpendConfirmation,
+  refetchUnlessAskingToSpend,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
+import {
   getErrorCode,
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
@@ -105,8 +111,25 @@ export function useBacklinksPageData({
     queryKey: ["backlinksOverview", ...baseQueryKeyParts],
     enabled: targetReady,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
-    queryFn: () => getBacklinksOverview({ data: { projectId, target, scope } }),
+    retry: (failureCount, error) =>
+      failureCount < 3 && !needsSpendConfirmation(error),
+    refetchOnWindowFocus: refetchUnlessAskingToSpend,
+    refetchOnReconnect: refetchUnlessAskingToSpend,
+    queryFn: () =>
+      getBacklinksOverview({
+        data: {
+          projectId,
+          target,
+          scope,
+          // Fork addition (FORK-CHANGES.md): the lookup bar, or the cost
+          // prompt, confirmed it. A tile, a link or a reopened tab did not.
+          confirmed: isSpendConfirmed(spendScope("backlinks", projectId)),
+        },
+      }),
   });
+  // Fork addition (FORK-CHANGES.md): the tables wait for the overview, so a
+  // lookup that is still waiting for its cost prompt buys no rows either.
+  const tablesReady = targetReady && overviewQuery.data !== undefined;
 
   const rowsSort = toSort(
     sort,
@@ -135,7 +158,7 @@ export function useBacklinksPageData({
       rowsMode,
       searchState.includeSpam ?? false,
     ],
-    enabled: targetReady && tab === "backlinks" && !rowsFilterError,
+    enabled: tablesReady && tab === "backlinks" && !rowsFilterError,
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     // Over-budget filters never run the query, so no rows (and no export) may
     // stand in for them.
@@ -173,7 +196,7 @@ export function useBacklinksPageData({
       domainsSort.order,
       domainsFilters,
     ],
-    enabled: targetReady && tab === "domains",
+    enabled: tablesReady && tab === "domains",
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     placeholderData: keepSameTarget,
     queryFn: () =>
@@ -207,7 +230,7 @@ export function useBacklinksPageData({
       pagesSort.order,
       pagesFilters,
     ],
-    enabled: targetReady && tab === "pages",
+    enabled: tablesReady && tab === "pages",
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     placeholderData: keepSameTarget,
     queryFn: () =>
@@ -221,8 +244,10 @@ export function useBacklinksPageData({
       }),
   });
 
+  const askToSpend =
+    needsSpendConfirmation(overviewQuery.error) && !overviewQuery.data;
   const overviewErrorMessage = getBacklinksErrorMessage(
-    overviewQuery.error,
+    needsSpendConfirmation(overviewQuery.error) ? null : overviewQuery.error,
     "Could not load backlinks data.",
   );
   const activeTabQuery =
@@ -240,6 +265,7 @@ export function useBacklinksPageData({
     activeTabErrorMessage,
     activeTabFilterError,
     activeTabQuery,
+    askToSpend,
     overviewErrorMessage,
     overviewQuery,
     referringDomainsQuery,

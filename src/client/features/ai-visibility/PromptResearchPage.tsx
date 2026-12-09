@@ -16,6 +16,10 @@ import {
   usePageShortcuts,
 } from "@/client/components/optic";
 import { EditResearchKeywordsButton } from "./EditResearchKeywords";
+import {
+  confirmSpend,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import { PromptResearchKeyword } from "./PromptResearchKeyword";
 import {
   AiLoadFailed,
@@ -251,6 +255,7 @@ function KeywordSearch({
           setError("Enter a keyword.");
           return;
         }
+        confirmSpend(spendScope("prompt-research", projectId));
         void navigate({
           to: "/p/$projectId/ai-visibility/research",
           params: { projectId },

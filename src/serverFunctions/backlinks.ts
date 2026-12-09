@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { BacklinksService } from "@/server/features/backlinks/services/BacklinksService";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
@@ -15,12 +16,16 @@ export const getBacklinksOverview = createServerFn({
   method: "POST",
 })
   .middleware(requireProjectContext)
-  .validator(backlinksOverviewInputSchema)
+  // Fork addition (FORK-CHANGES.md): `confirmed`, see assertSpendConfirmed.
+  .validator(
+    backlinksOverviewInputSchema.extend({ confirmed: z.boolean().optional() }),
+  )
   .handler(async ({ data, context }) => {
     const profile = await BacklinksService.profileOverview(
       {
         target: data.target,
         scope: data.scope,
+        confirmed: data.confirmed ?? false,
       },
       context,
     );

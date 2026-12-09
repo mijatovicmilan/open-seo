@@ -48,6 +48,9 @@ export const brandLookupInputSchema = z.object({
   // have no URL to scope. Omitted = derive from the query (root → domain, path
   // → subfolder).
   scope: researchScopeSchema.optional(),
+  // Fork addition (FORK-CHANGES.md): the person pressed Search or accepted
+  // the cost. Without it only a saved result is returned.
+  confirmed: z.boolean().optional(),
 });
 
 // The lookup runs in the project's market, which the server function adds.

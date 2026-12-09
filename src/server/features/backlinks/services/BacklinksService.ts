@@ -37,7 +37,8 @@ type BacklinksPageCacheInput = {
 function createBacklinksService(cache: BacklinksCache = defaultCache) {
   return {
     async profileOverview(
-      input: BacklinksLookupInput,
+      // Fork addition (FORK-CHANGES.md): `confirmed`, see assertSpendConfirmed.
+      input: BacklinksLookupInput & { confirmed?: boolean },
       billingCustomer: BillingCustomerContext,
       // Lets a caller (e.g. the SAM agent) attribute the spend to its own credit
       // feature. Applied to the DataForSEO calls, not the cache key, so cached

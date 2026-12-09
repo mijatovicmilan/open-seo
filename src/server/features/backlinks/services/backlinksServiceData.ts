@@ -1,6 +1,7 @@
 import { getDomain } from "tldts";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
+import { assertSpendConfirmed } from "@/server/features/dataforseo-usage/spendConfirmation";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import {
   createDataforseoClient,
@@ -82,7 +83,7 @@ type BacklinksDateRange = {
 export async function profileBacklinksOverview(
   cache: BacklinksCache,
   cacheKey: string,
-  input: BacklinksLookupInput,
+  input: BacklinksLookupInput & { confirmed?: boolean },
   billingCustomer: BillingCustomerContext,
   creditFeature?: CreditFeature,
 ): Promise<{ overview: BacklinksOverviewResult }> {
@@ -94,6 +95,7 @@ export async function profileBacklinksOverview(
       overview: cached.data.overview,
     };
   }
+  assertSpendConfirmed(input.confirmed);
 
   const dataforseo = createDataforseoClient(billingCustomer);
 

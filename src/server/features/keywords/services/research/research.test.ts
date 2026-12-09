@@ -314,3 +314,23 @@ it("rejects a wildcard seed in a Google Ads country before any paid call", async
   });
   expect(mocks.fetchAdsRows).not.toHaveBeenCalled();
 });
+
+it("asks before buying a search that is not saved and nobody confirmed", async () => {
+  await expect(
+    research(
+      {
+        projectId: "project_1",
+        keywords: ["unsaved keyword"],
+        locationCode: 2840,
+        languageCode: "en",
+        resultLimit: 150,
+        mode: "auto",
+        clickstream: false,
+        groupKeywords: true,
+        confirmed: false,
+      },
+      customer,
+    ),
+  ).rejects.toMatchObject({ code: "SPEND_CONFIRMATION_REQUIRED" });
+  expect(mocks.fetchRows).not.toHaveBeenCalled();
+});

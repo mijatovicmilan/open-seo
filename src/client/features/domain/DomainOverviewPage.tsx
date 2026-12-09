@@ -30,6 +30,12 @@ import {
   getDomainSearchChangeValidationErrors,
   getDomainSearchValidationErrors,
 } from "@/client/features/domain/domainSearchValidation";
+import {
+  confirmSpend,
+  needsSpendConfirmation,
+  SpendConfirm,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import { useDomainOverviewQuery } from "@/client/features/domain/hooks/useDomainOverviewQuery";
 import { DomainSearchBar } from "@/client/features/domain/components/DomainSearchBar";
 import { DomainSummary } from "@/client/features/domain/components/DomainSummary";
@@ -286,6 +292,8 @@ function useDomainOverviewState({
       const target = parsed.target;
       formApi.setFieldValue("domain", target.display);
       formApi.setFieldValue("scope", target.scope);
+      // Fork addition (FORK-CHANGES.md): Search is asked for by name.
+      confirmSpend(spendScope("domain", projectId));
       setSearchParams(
         getSearchSubmitUpdate({
           domain: target.display,
@@ -547,6 +555,13 @@ export function DomainOverviewPage({
 
   const hasLookup = routeState.domain.trim() !== "";
   const { overview, overviewQuery } = state;
+  // Fork addition (FORK-CHANGES.md): a lookup that would spend and that
+  // nobody confirmed asks first. Retry, and the prompt's button, confirm it.
+  const unconfirmed = needsSpendConfirmation(overviewQuery.error);
+  const retryOverview = () => {
+    confirmSpend(spendScope("domain", projectId));
+    void overviewQuery.refetch();
+  };
   const resultTabs = (count: number | null) => (
     <ResultTabs
       value={routeState.tab}
@@ -574,14 +589,24 @@ export function DomainOverviewPage({
   } else if (overview === null) {
     // The error stays until the query for this lookup succeeds; editing the
     // form doesn't clear it.
-    content = overviewQuery.isError ? (
+    content = unconfirmed ? (
+      <SpendConfirm
+        title="Run this lookup?"
+        action="Look up"
+        pending={overviewQuery.isFetching}
+        onConfirm={retryOverview}
+        onCancel={onShowRecentSearches}
+      >
+        There is no saved result for <b>{routeState.domain}</b>.
+      </SpendConfirm>
+    ) : overviewQuery.isError ? (
       <section className="o-panel o-thick o-cast">
         <FailedMessage
           divider={false}
           error={overviewQuery.error}
           title="This lookup didn't go through"
           fallback="Lookup failed."
-          onRetry={() => void overviewQuery.refetch()}
+          onRetry={retryOverview}
           retrying={overviewQuery.isFetching}
         />
       </section>
@@ -601,14 +626,14 @@ export function DomainOverviewPage({
     };
     content = (
       <>
-        {overviewQuery.isError ? (
+        {overviewQuery.isError && !unconfirmed ? (
           <div className="o-panel o-thick o-cast o-dom-strip">
             <FailedMessage
               inline
               error={overviewQuery.error}
               title="This lookup didn't go through"
               fallback="Lookup failed."
-              onRetry={() => void overviewQuery.refetch()}
+              onRetry={retryOverview}
               retrying={overviewQuery.isFetching}
             />
           </div>

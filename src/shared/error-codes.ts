@@ -24,6 +24,9 @@ const ERROR_CODES = [
   "UPSTREAM_UNAVAILABLE",
   "SUBREQUEST_LIMIT",
   "CONFLICT",
+  // Fork addition (FORK-CHANGES.md): a paid lookup nobody started by name,
+  // whose result is not saved. The page asks before it spends.
+  "SPEND_CONFIRMATION_REQUIRED",
   "INTERNAL_ERROR",
 ] as const;
 
@@ -55,6 +58,8 @@ const NON_REPORTABLE_ERROR_CODES = new Set<ErrorCode>([
   // log what they capture, so every throw site warns on its own line to keep
   // the failure rate visible in Workers Observability.
   "UPSTREAM_UNAVAILABLE",
+  // A question for the person, not a failure.
+  "SPEND_CONFIRMATION_REQUIRED",
 ]);
 
 export function isErrorCode(value: string): value is ErrorCode {

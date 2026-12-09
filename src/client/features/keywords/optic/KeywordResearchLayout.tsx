@@ -12,6 +12,7 @@ import {
   usePageShortcuts,
 } from "@/client/components/optic";
 import { SearchTabs } from "@/client/components/optic/SearchTabs";
+import { SpendConfirm } from "@/client/features/dataforseo-usage/spendConfirmation";
 import { ResultsPanel } from "./ResultsPanel";
 import { SearchBar } from "./SearchBar";
 import { SelectionDock } from "./SelectionDock";
@@ -110,6 +111,17 @@ export function KeywordResearchLayout({
         )}
       </PageFrame>
       <SaveDialog controller={controller} />
+      {controller.askToSpend ? (
+        <SpendConfirm
+          title="Run this search?"
+          action="Search"
+          pending={controller.researchRetrying}
+          onConfirm={controller.retrySearch}
+          onCancel={onShowRecentSearches}
+        >
+          There is no saved result for “{controller.searchedKeyword}”.
+        </SpendConfirm>
+      ) : null}
     </>
   );
 }
@@ -121,6 +133,8 @@ function Results({
   controller: KeywordResearchControllerState;
   onResearch: (keyword: string) => void;
 }): ReactNode {
+  // The cost prompt is open; an empty-results message behind it would lie.
+  if (controller.askToSpend) return null;
   if (controller.isLoading) {
     return (
       <LoadingPanels

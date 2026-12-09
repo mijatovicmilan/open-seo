@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  confirmSpend,
+  isSpendConfirmed,
+  needsSpendConfirmation,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { LOCATIONS } from "@/client/features/keywords/utils";
@@ -96,6 +102,9 @@ export function keywordResearchQueryFn(request: KeywordResearchRequest) {
       mode: request.mode,
       clickstream: request.clickstream,
       groupKeywords: request.groupKeywords,
+      // Fork addition (FORK-CHANGES.md): Search, or the cost prompt,
+      // confirmed it. A tile, a link or a reopened tab did not.
+      confirmed: isSpendConfirmed(spendScope("keywords", request.projectId)),
     },
   });
 }
@@ -194,15 +203,20 @@ export function useKeywordResearchData(
 
   const hasSearched = parseKeywordInput(keywordInput).length > 0;
   const rows = hasSearched ? (researchQuery.data?.rows ?? []) : [];
-  const researchError =
-    hasSearched && researchQuery.isError
-      ? getStandardErrorMessage(researchQuery.error, "Research failed.")
-      : null;
+  // A search that would spend and that nobody confirmed. With earlier
+  // results on screen they simply stay.
+  const unconfirmed =
+    hasSearched && needsSpendConfirmation(researchQuery.error);
+  const failed = hasSearched && researchQuery.isError && !unconfirmed;
+  const researchError = failed
+    ? getStandardErrorMessage(researchQuery.error, "Research failed.")
+    : null;
 
   return {
     rows,
     hasSearched,
-    lastSearchError: hasSearched && researchQuery.isError,
+    askToSpend: unconfirmed && !researchQuery.data,
+    lastSearchError: failed,
     lastSearchKeyword: request?.seedKeyword ?? "",
     lastSearchLocationCode: displayedLocationCode,
     researchError,
@@ -210,6 +224,10 @@ export function useKeywordResearchData(
     searchedKeyword: request?.seedKeyword ?? "",
     isLoading: hasSearched && researchQuery.isPending,
     researchQuery,
-    retryResearch: researchQuery.refetch,
+    // Retry, and the cost prompt's button, are both asked for by name.
+    retryResearch: () => {
+      confirmSpend(spendScope("keywords", projectId));
+      return researchQuery.refetch();
+    },
   };
 }

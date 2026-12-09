@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { ChatCenteredTextIcon, PlusIcon } from "@phosphor-icons/react";
 import {
   Checkbox,
@@ -8,6 +9,13 @@ import {
   Panel,
   SelectionDock,
 } from "@/client/components/optic";
+import {
+  confirmSpend,
+  isSpendConfirmed,
+  needsSpendConfirmation,
+  SpendConfirm,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import type { AiTrackerState } from "@/shared/ai-visibility";
@@ -16,6 +24,10 @@ import { ResearchRow, Th } from "./ResearchRow";
 import { TopicField } from "./TopicField";
 import { TrackerPatchReview } from "./TrackerPatchReview";
 import { AiLoadFailed, aiVisibilityKey } from "./shared";
+
+// Fork addition (FORK-CHANGES.md): the cost prompt's amount is the one the
+// search bar's note gives.
+const RESEARCH_COST_USD = 0.25;
 
 /** Which optional columns fit; narrow panels keep the prompt and your brand. */
 export type ResearchColumns = { site: boolean; sources: boolean };
@@ -67,6 +79,8 @@ export function PromptResearchKeyword({
   } | null>(null);
   // The tracked prompts refresh tracked flags after any tracker edit. The
   // server reuses its cached provider response, so this costs no extra credits.
+  const navigate = useNavigate();
+  const spend = spendScope("prompt-research", projectId);
   const research = useQuery({
     queryKey: [
       ...aiVisibilityKey(projectId),
@@ -75,7 +89,15 @@ export function PromptResearchKeyword({
       state.prompts.filter((prompt) => !prompt.archived).map(({ id }) => id),
     ],
     queryFn: () =>
-      researchAiVisibilityPrompts({ data: { projectId, keyword } }),
+      researchAiVisibilityPrompts({
+        data: {
+          projectId,
+          keyword,
+          // The search bar, or the cost prompt, confirmed this keyword. A
+          // tile, a link or a reopened tab did not.
+          confirmed: isSpendConfirmed(spend),
+        },
+      }),
     retry: false,
     staleTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -133,7 +155,28 @@ export function PromptResearchKeyword({
         </div>
       </>
     );
-  else if (research.isError)
+  else if (needsSpendConfirmation(research.error) && !research.data)
+    body = (
+      <SpendConfirm
+        title="Research this keyword?"
+        action="Research"
+        costUsd={RESEARCH_COST_USD}
+        pending={research.isFetching}
+        onConfirm={() => {
+          confirmSpend(spend);
+          void research.refetch();
+        }}
+        onCancel={() =>
+          void navigate({
+            to: "/p/$projectId/ai-visibility/research",
+            params: { projectId },
+          })
+        }
+      >
+        There is no saved research for “{keyword}”.
+      </SpendConfirm>
+    );
+  else if (research.isError && !needsSpendConfirmation(research.error))
     body = (
       <div className="av-divider">
         <AiLoadFailed

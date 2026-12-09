@@ -3,6 +3,10 @@ import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
 import { resolveLatestLlmModelName } from "@/server/lib/dataforseo/llm-models";
 import type { LlmResponseResult } from "@/server/lib/dataforseoLlmSchemas";
+import {
+  assertSpendConfirmed,
+  isSpendConfirmationError,
+} from "@/server/features/dataforseo-usage/spendConfirmation";
 import { AppError } from "@/server/lib/errors";
 import { assertPaidAiSearchPlan } from "./access";
 import {
@@ -54,7 +58,8 @@ const PROMPT_RESPONSE_MAX_TOKENS = 4096;
 type DataforseoClient = ReturnType<typeof createDataforseoClient>;
 
 export async function explorePrompt(
-  input: PromptExplorerInput,
+  // Fork addition (FORK-CHANGES.md): `confirmed`, see assertSpendConfirmed.
+  input: PromptExplorerInput & { confirmed?: boolean },
   billingCustomer: BillingCustomerContext,
 ): Promise<PromptExplorerResult> {
   await assertPaidAiSearchPlan(
@@ -80,6 +85,14 @@ export async function explorePrompt(
     ),
   );
 
+  // Fork addition (FORK-CHANGES.md): an answer that is not saved was not
+  // bought, so the page asks instead of showing that model as failed.
+  const refused = settled.find(
+    (result) =>
+      result.status === "rejected" && isSpendConfirmationError(result.reason),
+  );
+  if (refused?.status === "rejected") throw refused.reason;
+
   const results: PromptExplorerModelResult[] = settled.map(
     (settledResult, index) => {
       const model = uniqueModels[index];
@@ -98,7 +111,7 @@ export async function explorePrompt(
 
 type RunModelArgs = {
   model: PromptExplorerModel;
-  input: PromptExplorerInput;
+  input: PromptExplorerInput & { confirmed?: boolean };
   highlightBrand: string | null;
   billingCustomer: BillingCustomerContext;
   dataforseo: DataforseoClient;
@@ -146,6 +159,8 @@ async function runModel(
     // cached response can power different brand highlights for free.
     return reapplyHighlightBrand(cached.data, args.highlightBrand);
   }
+
+  assertSpendConfirmed(args.input.confirmed);
 
   let rawResponse = await fetchModelResponse(args, modelName, country);
   // `web_search: true` only permits searching; models the upstream can't

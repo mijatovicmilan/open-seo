@@ -1,4 +1,8 @@
 import { identity, sortBy } from "remeda";
+import {
+  isSpendConfirmed,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import { explorePrompt } from "@/serverFunctions/ai-search";
 import type {
   PromptExplorerModel,
@@ -40,6 +44,9 @@ export function promptExplorerQueryFn(
   return explorePrompt({
     data: {
       projectId,
+      // Fork addition (FORK-CHANGES.md): Ask, or the cost prompt, confirmed
+      // this search. A tile, a link or a reopened tab did not.
+      confirmed: isSpendConfirmed(spendScope("prompt-explorer", projectId)),
       prompt: search.prompt.trim(),
       models: search.models,
       highlightBrand: search.highlightBrand.trim() || undefined,

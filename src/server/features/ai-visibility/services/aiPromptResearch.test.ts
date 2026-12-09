@@ -155,6 +155,14 @@ describe("researchAiPrompts", () => {
     );
   });
 
+  it("asks before buying research that is not saved and nobody confirmed", async () => {
+    await expect(
+      researchAiPrompts({ ...input, confirmed: false }, customer),
+    ).rejects.toMatchObject({ code: "SPEND_CONFIRMATION_REQUIRED" });
+    expect(mentionsSearch).not.toHaveBeenCalled();
+    expect(generateText).not.toHaveBeenCalled();
+  });
+
   it("refuses research when hosted credits are used up before buying any data", async () => {
     creditsDepleted.mockResolvedValue({ depleted: true });
 

@@ -16,6 +16,14 @@ import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { aiTrackerQueryOptions } from "@/client/features/ai-visibility/shared";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { useBrandLookupSearchHistory } from "@/client/hooks/useBrandLookupSearchHistory";
+import {
+  confirmSpend,
+  isSpendConfirmed,
+  needsSpendConfirmation,
+  refetchUnlessAskingToSpend,
+  SpendConfirm,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { isDefaultProjectName, ownBrandName } from "@/shared/ai-visibility";
 import { detectTarget } from "@/shared/targetDetection";
@@ -32,6 +40,8 @@ import { BrandLookupLoadingState } from "./components/BrandLookupLoadingState";
 import { BrandLookupResults } from "./components/BrandLookupResults";
 import {
   BrandSearchBar,
+  COMPETITOR_COST_USD,
+  LOOKUP_COST_USD,
   MAX_COMPETITORS,
   type BrandLookupError,
 } from "./components/BrandSearchBar";
@@ -131,6 +141,11 @@ function BrandLookup({
   const scopeDisabledReason =
     query.trim() !== "" && !scopeTarget ? KEYWORD_SCOPE_REASON : undefined;
 
+  // The project is part of both keys, so switching projects resets the form
+  // and records the search in the new project's history.
+  const historyKey = `${projectId}::${trimmedInitialQuery}::${competitorKey}::${initialScope ?? ""}`;
+  const spend = spendScope("brand-lookup", projectId);
+
   const lookupQuery = useQuery({
     queryKey: [
       "brand-lookup",
@@ -146,6 +161,9 @@ function BrandLookup({
           query: trimmedInitialQuery,
           competitors: initialCompetitors,
           scope: initialScope,
+          // Search, or the cost prompt, confirmed this lookup. A tile, a link
+          // or a reopened tab did not, and gets only a saved result.
+          confirmed: isSpendConfirmed(spend),
         },
       }),
     // Client-side gate is a UX optimization only; the paywall is enforced
@@ -154,6 +172,8 @@ function BrandLookup({
     enabled: hasActiveQuery && planStatus === "paid",
     staleTime: 5 * 60 * 1000,
     retry: false,
+    refetchOnWindowFocus: refetchUnlessAskingToSpend,
+    refetchOnReconnect: refetchUnlessAskingToSpend,
   });
 
   const {
@@ -200,10 +220,6 @@ function BrandLookup({
         ]
       : []),
   ];
-
-  // The project is part of both keys, so switching projects resets the form
-  // and records the search in the new project's history.
-  const historyKey = `${projectId}::${trimmedInitialQuery}::${competitorKey}::${initialScope ?? ""}`;
 
   useSearchLifecycle({
     // The form resets whenever the URL `q`/`c`/`scope` changes, including
@@ -295,11 +311,19 @@ function BrandLookup({
     const explicitScope = scopeTarget
       ? toScopeSearchParam(trimmed, selectedScope)
       : undefined;
+    confirmSpend(spend);
     onSearchChange(trimmed, parsedCompetitors, explicitScope);
   };
 
+  // A lookup that would spend and that nobody confirmed. With earlier results
+  // on screen (a reopened tab whose saved result ran out) they simply stay.
+  const unconfirmed =
+    hasActiveQuery && needsSpendConfirmation(lookupQuery.error);
+  const askToSpend = unconfirmed && !lookupQuery.data;
+  const lookupCostUsd =
+    LOOKUP_COST_USD + (initialCompetitors.length > 0 ? COMPETITOR_COST_USD : 0);
   const errorMessage =
-    hasActiveQuery && lookupQuery.isError
+    hasActiveQuery && lookupQuery.isError && !unconfirmed
       ? getStandardErrorMessage(
           lookupQuery.error,
           "The lookup didn't go through.",
@@ -355,7 +379,23 @@ function BrandLookup({
         />
       }
     >
-      {!hasActiveQuery ? (
+      {askToSpend ? (
+        <SpendConfirm
+          title="Run this lookup?"
+          action="Run lookup"
+          costUsd={lookupCostUsd}
+          pending={lookupQuery.isFetching}
+          onConfirm={() => {
+            confirmSpend(spend);
+            void lookupQuery.refetch();
+          }}
+          onCancel={() => onSearchChange("", [], undefined)}
+        >
+          There is no saved result for <b>{trimmedInitialQuery}</b>
+          {initialCompetitors.length > 0 ? " against these competitors" : ""}.
+        </SpendConfirm>
+      ) : null}
+      {!hasActiveQuery || askToSpend ? (
         <BrandStartPanels
           projectId={projectId}
           history={history}

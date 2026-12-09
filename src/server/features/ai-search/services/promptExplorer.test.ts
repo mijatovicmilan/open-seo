@@ -127,6 +127,13 @@ describe("explorePrompt web-search retry", () => {
     });
   });
 
+  it("asks before buying an answer that is not saved and nobody confirmed", async () => {
+    await expect(
+      explorePrompt({ ...input, confirmed: false }, billing),
+    ).rejects.toMatchObject({ code: "SPEND_CONFIRMATION_REQUIRED" });
+    expect(llmResponse).not.toHaveBeenCalled();
+  });
+
   it("does not retry when the first response already searched", async () => {
     llmResponse.mockResolvedValueOnce(modelResponse(true));
 

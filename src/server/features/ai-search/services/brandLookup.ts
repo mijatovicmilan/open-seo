@@ -8,6 +8,7 @@ import {
   CHATGPT_LOCATION_CODE,
   type LlmPlatform,
 } from "@/server/lib/dataforseo";
+import { assertSpendConfirmed } from "@/server/features/dataforseo-usage/spendConfirmation";
 import { AppError } from "@/server/lib/errors";
 import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import {
@@ -100,6 +101,10 @@ export async function getBrandLookup(
       resolvedTarget: researchTarget?.display ?? detected.value,
     };
   }
+
+  // Fork addition (FORK-CHANGES.md): a tile, a link or a reopened tab never
+  // buys a lookup on its own. The page asks, then sends `confirmed`.
+  assertSpendConfirmed(input.confirmed);
 
   const dataforseo = createDataforseoClient(billingCustomer);
 

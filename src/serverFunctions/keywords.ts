@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import {
   deleteSavedKeywordTagSchema,
   researchKeywordsSchema,
@@ -28,11 +29,15 @@ async function getKeywordE2eFixtures() {
 
 export const researchKeywords = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(researchKeywordsSchema)
+  // Fork addition (FORK-CHANGES.md): `confirmed`, see assertSpendConfirmed.
+  .validator(
+    researchKeywordsSchema.extend({ confirmed: z.boolean().optional() }),
+  )
   .handler(async ({ data, context }) => {
     const input = {
       ...data,
       ...resolveMarket(data, context.project),
+      confirmed: data.confirmed ?? false,
       projectId: context.projectId,
     };
     if (shouldUseKeywordE2eFixtures()) {

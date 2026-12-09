@@ -28,6 +28,12 @@ import type {
 } from "@/client/features/search-tabs/types";
 import { useSearchTabNavigation } from "@/client/features/search-tabs/useSearchTabNavigation";
 import { usePromptExplorerSearchHistory } from "@/client/hooks/usePromptExplorerSearchHistory";
+import {
+  confirmSpend,
+  needsSpendConfirmation,
+  SpendConfirm,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { isDefaultProjectName, ownBrandName } from "@/shared/ai-visibility";
 import { projectWebSearchCountry } from "@/shared/prompt-search-countries";
@@ -166,6 +172,7 @@ function PromptExplorer({
     ),
   });
 
+  const spend = spendScope("prompt-explorer", projectId);
   const exploreQuery = useQuery({
     queryKey: buildPromptExplorerQueryKey(projectId, urlState),
     queryFn: () => promptExplorerQueryFn(projectId, urlState),
@@ -247,6 +254,7 @@ function PromptExplorer({
       return;
     }
     setValidationError(null);
+    confirmSpend(spend);
     onSubmit({
       ...form,
       prompt: trimmed,
@@ -254,15 +262,23 @@ function PromptExplorer({
     });
   };
 
+  // Answers that would be bought and that nobody confirmed. With earlier
+  // answers on screen they simply stay.
+  const unconfirmed =
+    hasActivePrompt && needsSpendConfirmation(exploreQuery.error);
+  const askToSpend = unconfirmed && !exploreQuery.data;
   const errorMessage =
-    hasActivePrompt && exploreQuery.isError
+    hasActivePrompt && exploreQuery.isError && !unconfirmed
       ? getStandardErrorMessage(
           exploreQuery.error,
           "We couldn't get answers for this prompt.",
         )
       : null;
   const result = hasActivePrompt ? exploreQuery.data : undefined;
-  const retry = () => void exploreQuery.refetch();
+  const retry = () => {
+    confirmSpend(spend);
+    void exploreQuery.refetch();
+  };
 
   return (
     <PageFrame
@@ -313,7 +329,21 @@ function PromptExplorer({
         />
       }
     >
-      {!hasActivePrompt ? (
+      {askToSpend ? (
+        <SpendConfirm
+          title="Ask the models?"
+          action="Ask"
+          pending={exploreQuery.isFetching}
+          onConfirm={retry}
+          onCancel={() => {
+            searchTabs.setActiveTab(null);
+            onClear();
+          }}
+        >
+          There are no saved answers for this prompt.
+        </SpendConfirm>
+      ) : null}
+      {!hasActivePrompt || askToSpend ? (
         <PromptStartPanels
           projectId={projectId}
           history={history}

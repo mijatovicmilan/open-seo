@@ -293,3 +293,16 @@ it("shows the provider's last_seen timestamp in backlink results", async () => {
   );
   expect(result.rows[0]?.lastSeen).toBe("2026-10-06 10:00:00 +00:00");
 });
+
+it("asks before buying an overview that is not saved and nobody confirmed", async () => {
+  mockTarget();
+
+  await expect(
+    service.profileOverview(
+      { target: "example.com", confirmed: false },
+      billingCustomer,
+    ),
+  ).rejects.toMatchObject({ code: "SPEND_CONFIRMATION_REQUIRED" });
+  expect(backlinksSummaryMock).not.toHaveBeenCalled();
+  expect(backlinksHistoryMock).not.toHaveBeenCalled();
+});

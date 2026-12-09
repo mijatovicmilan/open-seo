@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { automaticDataforseoCallsOff } from "@/server/features/dataforseo-usage/automaticCalls";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
@@ -21,11 +22,13 @@ async function getDomainE2eFixtures() {
 
 export const getDomainOverview = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(domainOverviewSchema)
+  // Fork addition (FORK-CHANGES.md): `confirmed`, see assertSpendConfirmed.
+  .validator(domainOverviewSchema.extend({ confirmed: z.boolean().optional() }))
   .handler(async ({ data, context }) => {
     const input = {
       ...data,
       ...resolveLabsMarket(data, context.project),
+      confirmed: data.confirmed ?? false,
       projectId: context.projectId,
     };
     if (shouldUseDomainE2eFixtures()) {

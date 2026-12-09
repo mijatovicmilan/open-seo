@@ -16,6 +16,11 @@ import {
 } from "@/client/features/ai-search/promptExplorerQuery";
 import { getBacklinksOverview } from "@/serverFunctions/backlinks";
 import { getDomainOverview } from "@/serverFunctions/domain";
+import {
+  isSpendConfirmed,
+  needsSpendConfirmation,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
 
 type SearchTabQueryConfig = {
   queryKey: QueryKey;
@@ -40,6 +45,10 @@ export function SearchTabStatus({
     queryKey: config.queryKey,
     queryFn: config.queryFn,
     enabled: false,
+    // Fork addition (FORK-CHANGES.md): these options can be the ones a fetch
+    // uses, and a search waiting for its cost prompt is not retried.
+    retry: (failureCount, error) =>
+      failureCount < 3 && !needsSpendConfirmation(error),
     select: () => null,
     notifyOnChangeProps: ["dataUpdatedAt", "fetchStatus", "status"],
     staleTime: config.staleTime,
@@ -48,7 +57,10 @@ export function SearchTabStatus({
 
   const isLoading = query.fetchStatus === "fetching";
   const hasResult = query.dataUpdatedAt > 0;
-  const hasError = query.status === "error";
+  // Fork addition (FORK-CHANGES.md): a search waiting for its cost prompt
+  // has not failed.
+  const hasError =
+    query.status === "error" && !needsSpendConfirmation(query.error);
   const unviewed =
     !active &&
     hasResult &&
@@ -105,6 +117,9 @@ function getSearchTabQueryConfig(
             projectId,
             target: input.target,
             scope: input.scope,
+            // Fork addition (FORK-CHANGES.md): this copy of the page's query
+            // can be the one that runs, so it confirms the same way.
+            confirmed: isSpendConfirmed(spendScope("backlinks", projectId)),
           },
         }),
     };
@@ -139,6 +154,8 @@ function getSearchTabQueryConfig(
             domain: trimmedDomain,
             scope: input.scope,
             locationCode: input.locationCode,
+            // Fork addition (FORK-CHANGES.md): as for backlinks above.
+            confirmed: isSpendConfirmed(spendScope("domain", projectId)),
           },
         }),
       staleTime: 5 * 60_000,

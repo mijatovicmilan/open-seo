@@ -16,6 +16,10 @@ import { useBacklinksDomainExpansion } from "./useBacklinksDomainExpansion";
 import { useBacklinksFilters } from "./useBacklinksFilters";
 import { useBacklinksSearchHistory } from "@/client/hooks/useBacklinksSearchHistory";
 import {
+  confirmSpend,
+  spendScope,
+} from "@/client/features/dataforseo-usage/spendConfirmation";
+import {
   defaultScopeForInput,
   type ResearchScope,
 } from "@/shared/researchScope";
@@ -148,7 +152,12 @@ export function BacklinksPage({
         data: overviewData,
         error: data.overviewQuery.error,
         errorMessage: data.overviewErrorMessage,
-        onRetry: () => void data.overviewQuery.refetch(),
+        askToSpend: data.askToSpend,
+        // Retry, and the cost prompt's button, are both asked for by name.
+        onRetry: () => {
+          confirmSpend(spendScope("backlinks", projectId));
+          void data.overviewQuery.refetch();
+        },
         retrying: data.overviewQuery.isFetching,
         onShowBroken: () =>
           updateSearch({

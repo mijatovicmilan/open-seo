@@ -11,10 +11,13 @@ export function useRerunAudit({
   projectId,
   audit,
   renderJavaScript,
+  lighthouse,
 }: {
   projectId: string;
   audit: AuditResultsData["audit"];
   renderJavaScript: boolean;
+  /** Fork addition (FORK-CHANGES.md): chosen for this run; else as before. */
+  lighthouse?: boolean;
 }) {
   const navigate = useNavigate();
   return useMutation({
@@ -24,7 +27,12 @@ export function useRerunAudit({
           projectId,
           startUrl: audit.startUrl,
           maxPages: audit.config.maxPages,
-          lighthouseStrategy: audit.config.lighthouseStrategy,
+          lighthouseStrategy:
+            lighthouse === undefined
+              ? audit.config.lighthouseStrategy
+              : lighthouse
+                ? "auto"
+                : "none",
           renderJavaScript,
           excludePaths: audit.config.excludePaths,
         },

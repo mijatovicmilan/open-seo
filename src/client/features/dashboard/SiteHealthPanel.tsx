@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -10,6 +11,7 @@ import { AuditStatus } from "@/shared/audit-status";
 import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { cssVars, fmtInt, Spinner } from "@/client/components/optic";
+import { StartAuditDialog } from "@/client/features/audit/StartAuditDialog";
 import { startAudit } from "@/serverFunctions/audit";
 import type { DashboardAuditSummary } from "@/server/features/dashboard/services/DashboardService";
 import {
@@ -55,6 +57,10 @@ export function SiteHealthPanel({
   onRetry: () => void;
 }) {
   const queryClient = useQueryClient();
+  // Fork addition (FORK-CHANGES.md): the scan asks first, with Lighthouse
+  // (the part DataForSEO charges for) as a switch that starts off.
+  const [asking, setAsking] = useState(false);
+  const [lighthouse, setLighthouse] = useState(false);
   const scan = useMutation({
     mutationFn: () =>
       startAudit({
@@ -63,6 +69,7 @@ export function SiteHealthPanel({
           startUrl: `https://${domain}`,
           maxPages: 50,
           renderJavaScript: true,
+          lighthouseStrategy: lighthouse ? "auto" : "none",
         },
       }),
     onSuccess: () =>
@@ -88,6 +95,19 @@ export function SiteHealthPanel({
   if (!audit)
     return (
       <DashPanel id="health" title="Site health" icon={icon}>
+        {asking ? (
+          <StartAuditDialog
+            title="Scan your website?"
+            startLabel="Start scan"
+            lighthouse={lighthouse}
+            onLighthouseChange={setLighthouse}
+            onStart={() => {
+              setAsking(false);
+              scan.mutate();
+            }}
+            onClose={() => setAsking(false)}
+          />
+        ) : null}
         <div className="o-msg o-dash-fill">
           <span className="o-ic">
             <ScanIcon aria-hidden />
@@ -111,7 +131,7 @@ export function SiteHealthPanel({
                 type="button"
                 className="o-btn o-btn-primary o-sm"
                 disabled={scan.isPending}
-                onClick={() => scan.mutate()}
+                onClick={() => setAsking(true)}
               >
                 {scan.isPending ? <Spinner size="xs" /> : null}
                 {scan.isPending ? "Starting scan" : "Scan my website"}

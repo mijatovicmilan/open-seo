@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
@@ -12,6 +12,7 @@ import { getAuditSummary, getAuditStatus } from "@/serverFunctions/audit";
 import { RunningView } from "@/client/features/audit/RunningView";
 import { ResultsView } from "@/client/features/audit/results/ResultsView";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
+import { StartAuditDialog } from "@/client/features/audit/StartAuditDialog";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import {
   fetchIssueRows,
@@ -268,26 +269,48 @@ function RerunButton({
   projectId: string;
   data: AuditResultsData;
 }) {
+  // Fork addition (FORK-CHANGES.md): Run again asks first, with Lighthouse
+  // (the part DataForSEO charges for) as a switch set as the last run had it.
+  const [asking, setAsking] = useState(false);
+  const [lighthouse, setLighthouse] = useState(
+    data.audit.config.lighthouseStrategy !== "none",
+  );
   const rerun = useRerunAudit({
     projectId,
     audit: data.audit,
     renderJavaScript: data.audit.config.renderJavaScript === true,
+    lighthouse,
   });
   return (
-    <button
-      type="button"
-      className="o-btn o-btn-secondary o-sm"
-      disabled={rerun.isPending}
-      title="Start a new audit with the same settings"
-      onClick={() => rerun.mutate()}
-    >
-      {rerun.isPending ? (
-        <Spinner size="xs" />
-      ) : (
-        <ArrowClockwiseIcon aria-hidden />
-      )}
-      <span className="o-t">Run again</span>
-    </button>
+    <>
+      <button
+        type="button"
+        className="o-btn o-btn-secondary o-sm"
+        disabled={rerun.isPending}
+        title="Start a new audit with the same settings"
+        onClick={() => setAsking(true)}
+      >
+        {rerun.isPending ? (
+          <Spinner size="xs" />
+        ) : (
+          <ArrowClockwiseIcon aria-hidden />
+        )}
+        <span className="o-t">Run again</span>
+      </button>
+      {asking ? (
+        <StartAuditDialog
+          title="Run this audit again?"
+          startLabel="Run audit"
+          lighthouse={lighthouse}
+          onLighthouseChange={setLighthouse}
+          onStart={() => {
+            setAsking(false);
+            rerun.mutate();
+          }}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
+    </>
   );
 }
 

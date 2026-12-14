@@ -1588,6 +1588,51 @@
   outline: 2px solid var(--o-focus);
   outline-offset: 1px;
 }
+/* Inline citations written as a domain link: one chip per cited page. */
+.o-area-ai-visibility .av-md a.av-src-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 22px;
+  margin: 2px 4px 2px 0;
+  padding: 0 8px 0 4px;
+  border-radius: 11px;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: middle;
+}
+.o-area-ai-visibility .av-md a.av-src-chip .o-favi {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.o-area-ai-visibility .av-src-chip-domain {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-ai-visibility .av-src-chip-own {
+  color: var(--o-accent-text);
+  font-weight: 600;
+}
+.o-area-ai-visibility .av-md a.av-src-chip[data-own] {
+  background: var(--o-accent-tint);
+  box-shadow: none;
+}
+.o-area-ai-visibility .av-md a.av-src-chip:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-area-ai-visibility .av-md a.av-src-chip:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
 .o-area-ai-visibility .o-cell.av-heat {
   justify-content: center;
   padding: 0 4px;

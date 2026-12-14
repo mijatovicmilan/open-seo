@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -8,7 +8,6 @@ import {
   InfoIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import { MARKDOWN_COMPONENTS } from "@/client/components/Markdown";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { getAiVisibilityAnswer } from "@/serverFunctions/ai-visibility";
 import { safeHttpUrl } from "@/shared/safe-url";
@@ -18,6 +17,7 @@ import {
   type AiAnswer,
   type AiBrandResult,
 } from "@/shared/ai-visibility";
+import { answerComponents, highlightBrands } from "./answerMarkdown";
 import { AiQueryError, aiVisibilityKey } from "./shared";
 import { Favicon } from "@/client/components/optic";
 
@@ -67,6 +67,16 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
   const brandByDomain = new Map(
     observation.brands.map((brand) => [brand.domain, brand]),
   );
+  const components = useMemo(
+    () =>
+      answerComponents(
+        answer.sources,
+        observation.brands
+          .filter((brand) => brand.own)
+          .map((brand) => brand.domain),
+      ),
+    [answer.sources, observation.brands],
+  );
   // Without text there are no brands or sources to show beside it.
   const empty = !answer.answerMarkdown && !answer.answerText;
   return (
@@ -104,7 +114,7 @@ function AnswerEvidence({ answer }: { answer: AiAnswer }) {
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               rehypePlugins={[highlightBrands(mentioned)]}
-              components={ANSWER_COMPONENTS}
+              components={components}
             >
               {answer.answerMarkdown}
             </ReactMarkdown>
@@ -280,100 +290,3 @@ function AnswerGhost() {
     </div>
   );
 }
-
-type HastNode = {
-  type: string;
-  value?: string;
-  tagName?: string;
-  properties?: Record<string, unknown>;
-  children?: HastNode[];
-};
-
-/**
- * A rehype plugin that wraps each brand name the answer mentions in a <mark>,
- * so you can see where you and your competitors come up while reading. It
- * leaves links and code alone.
- */
-const escapeName = (value: string) =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
-
-function highlightBrands(brands: AiBrandResult[]) {
-  const names = brands.flatMap((brand) =>
-    [aiBrandLabel(brand), brand.domain]
-      .filter((name) => name.trim().length >= 2)
-      .map((name) => ({ name, own: brand.own })),
-  );
-  if (!names.length) return () => () => undefined;
-  const pattern = new RegExp(
-    `(?<![\\p{L}\\p{N}_])(${sort(names, (a, b) => b.name.length - a.name.length)
-      .map((item) => escapeName(item.name))
-      .join("|")})(?![\\p{L}\\p{N}_])`,
-    "giu",
-  );
-  const ownNames = new Set(
-    names.filter((item) => item.own).map((item) => item.name.toLowerCase()),
-  );
-  const split = (value: string): HastNode[] => {
-    const out: HastNode[] = [];
-    let last = 0;
-    for (const match of value.matchAll(pattern)) {
-      const start = match.index;
-      if (start > last)
-        out.push({ type: "text", value: value.slice(last, start) });
-      out.push({
-        type: "element",
-        tagName: "mark",
-        properties: {
-          className: ownNames.has(match[0].toLowerCase())
-            ? ["av-hl", "av-hl-own"]
-            : ["av-hl"],
-        },
-        children: [{ type: "text", value: match[0] }],
-      });
-      last = start + match[0].length;
-    }
-    if (last < value.length)
-      out.push({ type: "text", value: value.slice(last) });
-    return out;
-  };
-  const walk = (node: HastNode) => {
-    if (!node.children || node.tagName === "a" || node.tagName === "code")
-      return;
-    node.children = node.children.flatMap((child) => {
-      if (child.type === "text" && child.value) return split(child.value);
-      walk(child);
-      return [child];
-    });
-  };
-  return () => (tree: HastNode) => {
-    walk(tree);
-  };
-}
-
-const ANSWER_COMPONENTS = {
-  ...MARKDOWN_COMPONENTS,
-  // Answers mark their sources inline as [1], [2]; show those as small
-  // numbered chips so they don't read as part of the sentence.
-  a: ({ href, children }: { href?: string; children?: ReactNode }) => {
-    const ref =
-      typeof children === "string" && /^\[?(\d{1,3})\]?$/.exec(children);
-    if (!ref) return MARKDOWN_COMPONENTS.a({ href, children });
-    const url = safeHttpUrl(href);
-    return url ? (
-      <a
-        className="av-cite"
-        href={url}
-        target="_blank"
-        rel="noreferrer noopener"
-        aria-label={`Source ${ref[1]}`}
-      >
-        {ref[1]}
-      </a>
-    ) : (
-      <span className="av-cite">{ref[1]}</span>
-    );
-  },
-  img: ({ alt }: { alt?: string }) => (
-    <span className="av-img">{alt ? `[Image: ${alt}]` : "[Image]"}</span>
-  ),
-};

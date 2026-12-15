@@ -1,3 +1,7 @@
+import {
+  CHANGE_CONFIDENCE_LABEL,
+  describeChangeRead,
+} from "@/shared/hubChangeRead";
 import { addDays } from "../traffic/zonedDays";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): did a
@@ -232,18 +236,12 @@ export function readChange(input: {
   return { ...base, confidence: LEVELS[level] ?? "low", reasons };
 }
 
-const signed = (change: number) =>
-  `${change >= 0 ? "+" : "−"}${Math.round(Math.abs(change) * 100)}%`;
-
-/** One sentence: what moved, against what, and how sure. */
+/** What moved, against what, and how sure, worded as the page drawer
+ *  words it. */
 export function describeChange(read: ChangeRead, metric: string): string {
-  const main = read.windows.at(-1);
-  if (!main || main.effect === null || main.page.change === null) {
-    return `Not enough ${metric} to read this change: ${read.reasons.join(" ")}`;
-  }
-  const against =
-    read.controlCount > 0 && main.controls.change !== null
-      ? `, while ${read.controlCount} comparable pages went ${signed(main.controls.change)}`
-      : "";
-  return `${metric[0]?.toUpperCase()}${metric.slice(1)} went ${signed(main.page.change)} in the ${main.daysAfter} days after against the ${main.days} before${against}: ${signed(main.effect)} beyond them. Confidence: ${read.confidence}.`;
+  return [
+    describeChangeRead(read, metric),
+    `${CHANGE_CONFIDENCE_LABEL[read.confidence]}.`,
+    ...read.reasons,
+  ].join(" ");
 }

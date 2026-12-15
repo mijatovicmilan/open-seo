@@ -48,7 +48,7 @@ const COLUMNS: GridColumn<CrawlerBotRow>[] = [
   {
     id: "bot",
     header: "Bot",
-    width: "minmax(180px, 1fr)",
+    width: "minmax(160px, 1fr)",
     cell: (bot) => (
       <span className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-center gap-2">
@@ -177,6 +177,13 @@ export function BotsPanel({
           onRowOpen={(bot) => onSelect(bot.bot === selected ? null : bot.bot)}
         />
       )}
+      {data && data.monitors.requests > 0 ? (
+        <footer className="o-res-foot">
+          <span className="text-xs text-(--o-ink-2)">
+            {`Left out: ${data.monitors.names.join(", ")}, ${data.monitors.names.length === 1 ? "an uptime monitor" : "uptime monitors"} (${fmtInt(data.monitors.requests)} requests). They check that the site is up, not its pages.`}
+          </span>
+        </footer>
+      ) : null}
     </Panel>
   );
 }

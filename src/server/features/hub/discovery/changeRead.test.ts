@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../traffic/zonedDays";
-import { readChange } from "./changeRead";
+import { describeChange, readChange } from "./changeRead";
 
 const DATE = "2026-11-01";
 const LAST = "2026-12-10";
@@ -68,5 +68,12 @@ describe("change read", () => {
     const result = read(series(5, 0), controls);
     expect(result.windows.at(-1)?.effect).toBeNull();
     expect(result.confidence).toBe("none");
+  });
+
+  // The MCP tool once said "+664%" and "Confidence: none." for this.
+  it("words a small page's read as the drawer does", () => {
+    const text = describeChange(read(series(0.5, 2), []), "clicks");
+    expect(text).toContain("14 in the 28 days before, 56 in the 28 days after");
+    expect(text).not.toMatch(/[+−]\d+%|Confidence:/);
   });
 });

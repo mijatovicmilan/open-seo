@@ -71,7 +71,7 @@ const COLUMNS: GridColumn<PageRow>[] = [
   {
     id: "path",
     header: "Landing page",
-    width: "minmax(180px, 1fr)",
+    width: "minmax(140px, 1fr)",
     cell: (row) => (
       <span className="block truncate" title={row.path}>
         {row.path}

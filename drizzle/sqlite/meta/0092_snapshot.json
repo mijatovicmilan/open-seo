@@ -10811,6 +10811,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'web'"
         }
       },
       "indexes": {

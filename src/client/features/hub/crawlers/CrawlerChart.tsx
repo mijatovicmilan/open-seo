@@ -35,14 +35,17 @@ export function dayLabel(date: string) {
 export function CrawlerChart({
   daily,
   today,
+  loading = false,
 }: {
   daily: CrawlerOverview["daily"];
   today: string;
+  /** The chart's frame and a legend of every kind, while the days load. */
+  loading?: boolean;
 }) {
   const { containerRef, width } = useChartWidth();
-  const shown = CRAWLER_KINDS.filter((kind) =>
-    daily.some((day) => day.values[kind] > 0),
-  );
+  const shown = loading
+    ? [...CRAWLER_KINDS]
+    : CRAWLER_KINDS.filter((kind) => daily.some((day) => day.values[kind] > 0));
   const data = daily.map((day) => ({ date: day.date, ...day.values }));
   const top = Math.max(
     5,
@@ -59,7 +62,7 @@ export function CrawlerChart({
         className="w-full min-w-0"
         style={{ height: HEIGHT }}
       >
-        {width > 0 ? (
+        {width > 0 && !loading ? (
           <BarChart
             width={width}
             height={HEIGHT}

@@ -21,6 +21,7 @@ import {
   shortDay,
   type QualityIssue,
   type QualityOverview,
+  type QualityScope,
 } from "./qualityQueries";
 import { RunState } from "./SourceStates";
 
@@ -52,7 +53,7 @@ const COLUMNS: GridColumn<QualityIssue>[] = [
   {
     id: "title",
     header: "Error",
-    width: "minmax(220px, 1fr)",
+    width: "minmax(180px, 1fr)",
     cell: (issue) => (
       <span className="flex min-w-0 flex-col">
         <span className="truncate" title={issue.title}>
@@ -101,6 +102,7 @@ const COLUMNS: GridColumn<QualityIssue>[] = [
     header: "Last seen",
     width: "112px",
     align: "end",
+    hideBelow: 480,
     cell: (issue) => (
       <span title={issue.lastSeen}>{seenAgo(issue.lastSeen)}</span>
     ),
@@ -111,23 +113,27 @@ export function ErrorsPanel({
   projectId,
   source,
   data,
+  scope,
+  onScope,
 }: {
   projectId: string;
   source: HubSource;
   data: QualityOverview;
+  scope: QualityScope;
+  /** Set when the site has a mobile app to switch to. */
+  onScope?: (scope: QualityScope) => void;
 }) {
   const [page, setPage] = useState(1);
-  const [scope, setScope] = useState<"web" | "app">("web");
-  const hasApp = data.annotations.some(
-    (note) => note.source === "sentry" && note.scope === "app",
-  );
-  const shownScope = hasApp ? scope : "web";
   const sentry = useMemo(
     () =>
       data.annotations.filter(
-        (note) => note.source === "sentry" && note.scope === shownScope,
+        (note) => note.source === "sentry" && note.scope === scope,
       ),
-    [data.annotations, shownScope],
+    [data.annotations, scope],
+  );
+  const issues = useMemo(
+    () => data.issues.filter((issue) => issue.scope === scope),
+    [data.issues, scope],
   );
 
   const keys = useMemo(() => lastDays(DAYS), []);
@@ -163,12 +169,9 @@ export function ErrorsPanel({
   const hasData =
     data.issues.length > 0 ||
     data.annotations.some((note) => note.source === "sentry");
-  const pageCount = Math.max(1, Math.ceil(data.issues.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(issues.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
-  const shown = data.issues.slice(
-    (current - 1) * PAGE_SIZE,
-    current * PAGE_SIZE,
-  );
+  const shown = issues.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
   if (!hasData && source.lastRun?.status !== "ok") {
     return (
@@ -190,12 +193,15 @@ export function ErrorsPanel({
         id="q-errors"
         title="Errors"
         actions={
-          hasApp ? (
+          onScope ? (
             <Seg
               size="sm"
               label="Errors of"
-              value={shownScope}
-              onChange={setScope}
+              value={scope}
+              onChange={(next) => {
+                setPage(1);
+                onScope(next);
+              }}
               options={[
                 { value: "web", label: "Site" },
                 { value: "app", label: "Mobile app" },
@@ -251,14 +257,16 @@ export function ErrorsPanel({
           ]}
         />
       </div>
-      {data.issues.length === 0 ? (
+      {issues.length === 0 ? (
         <SectionMessage
           icon={BugIcon}
           tone="ok"
           divider
           title="No errors in the last 30 days"
         >
-          Nothing from this site&apos;s Sentry projects.
+          {scope === "app"
+            ? "Nothing from the mobile app's Sentry projects."
+            : "Nothing from this site's Sentry projects."}
         </SectionMessage>
       ) : (
         <>
@@ -285,8 +293,8 @@ export function ErrorsPanel({
           />
           <footer className="o-res-foot">
             <span className="o-tnum">
-              {fmtInt(data.issues.length)}{" "}
-              {data.issues.length === 1 ? "error" : "errors"} seen in 30 days
+              {fmtInt(issues.length)} {issues.length === 1 ? "error" : "errors"}{" "}
+              seen in 30 days
             </span>
             <Pager page={current} pageCount={pageCount} onPage={setPage} />
           </footer>

@@ -165,8 +165,9 @@ upstream's version and re-apply the marked lines (each carries a
     31-day limit): totals, AI and search share, errors, status classes,
     requests per day by kind, bots by operator and role, and paths per
     bot, with the first day that has data while older days still load.
-    Uptime monitors (operator `monitoring`) stay on this screen but count
-    in no Discovery column or insight.
+    Uptime monitors (operator `monitoring`) count in no total, chart, bot
+    row, path, Discovery column or insight; the Bots panel names them in
+    a note.
   - **Index**: `gsc_ai` copies Search Console's generativeAi scope (web,
     webMultimodal, discover) daily, site totals for 16 months and per-page
     rows; `url_inspection` queues every live site page, 20 inspections an
@@ -205,16 +206,17 @@ upstream's version and re-apply the marked lines (each carries a
     left out). A project is the site's or the mobile app's (its platform,
     or the settings' app projects); the app's marks are stored under the
     `sentry_app` source, which the page drawers, the change read and the
-    insights never read. The screen shows Core Web Vitals, the errors of
-    the site or the app, the Sentry issues and a timeline of every
-    annotation.
+    insights never read, and each issue keeps its `scope` (web or app).
+    The screen shows Core Web Vitals, then the errors, Sentry issues and
+    timeline of the site or the app, one switch for all three.
   - **Discovery** (`src/server/features/hub/discovery/`, screen
     `DiscoveryScreen.tsx` with `src/client/features/hub/discovery/`): one
     row per site page or page seen in visits, joined from the area services
     (Index, Crawlers, GSC history and AI search, Traffic with first/last
     page signup credit, Stores campaigns), each column headed by its source
     and shown only when that source is connected; 7/28/90-day range,
-    filters, path search, and freshness as the stalest source. The page
+    filters, path search, and freshness as the stalest source that ever
+    synced (a source whose last run failed says so). The page
     drawer (`?page=`, `?change=` in the URL) has a daily timeline and a
     change read for an annotated day: 14 and 28 days before and after
     against same-section pages, with a placebo test and a confidence. The

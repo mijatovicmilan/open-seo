@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { HUB_SENTRY_SCOPES } from "@/shared/hubEnums";
 import { normalizeHost, normalizePath } from "@/shared/hubPath";
 import { utcDay, utcDaysBefore } from "../hubDb";
 import { APP_ANNOTATION_SOURCE } from "../quality/annotationScope";
@@ -27,7 +28,7 @@ import { defineConnector, HubSetupError } from "../types";
 // Seenly growth hub, area F (Quality): the Sentry projects that belong to
 // this site, every hour. Issues seen in the last two weeks go into
 // hub_sentry_issues (with the page they happen on when it is on the
-// site); new issues, issues that came back, releases and error spikes
+// site, and whose they are); new issues, issues that came back, releases and error spikes
 // become annotations the charts can overlay. Read only.
 // A project is the site's or the mobile app's (from its platform, or as
 // the settings name them): the app's marks go under their own source, so
@@ -52,7 +53,7 @@ const configSchema = z.object({
 });
 type SentryConfig = z.infer<typeof configSchema>;
 
-type Scope = "web" | "app";
+type Scope = (typeof HUB_SENTRY_SCOPES)[number];
 const SOURCE: Record<Scope, string> = {
   web: "sentry",
   app: APP_ANNOTATION_SOURCE,
@@ -266,6 +267,7 @@ export const sentryConnector = defineConnector({
         path: found.path,
         release: found.release,
         permalink: issue.permalink ?? null,
+        scope: issueScope(issue),
       });
       if (firstSeen.slice(0, 10) < windowStart) continue;
       fresh += 1;

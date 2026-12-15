@@ -1,48 +1,24 @@
 import { ChartLineIcon } from "@phosphor-icons/react";
-import { cssVars, fmtInt, SectionMessage } from "@/client/components/optic";
+import { cssVars, SectionMessage } from "@/client/components/optic";
 import { ChoiceMenu } from "@/client/features/charts/ChoiceMenu";
+import {
+  CHANGE_CONFIDENCE_LABEL,
+  describeChangeRead,
+} from "@/shared/hubChangeRead";
 import { shortDay, type DiscoveryPageData } from "./discoveryQueries";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
-// page drawer's change read, in plain words: the confidence as a level,
-// and counts instead of a percent when the page had little before.
+// page drawer's change read, in plain words (src/shared/hubChangeRead.ts),
+// with its confidence as a coloured level.
 
 type Changes = DiscoveryPageData["changes"];
-type Read = Changes["reads"][number];
 
-const CONFIDENCE: Record<string, { label: string; color: string }> = {
-  high: { label: "High confidence", color: "var(--o-good)" },
-  medium: { label: "Medium confidence", color: "var(--o-warn)" },
-  low: { label: "Low confidence", color: "var(--o-ink-3)" },
-  none: { label: "Not enough data to judge", color: "var(--o-ink-3)" },
-};
-
-/** Below this many before the change, a percent misleads (2 to 15 is
- *  "+650%"), so the read gives the counts instead. */
-const MIN_BASELINE = 20;
-
-const signed = (change: number) =>
-  `${change >= 0 ? "+" : "−"}${Math.round(Math.abs(change) * 100)}%`;
-
-/** One sentence: what moved, against what. The confidence is its label. */
-function describeRead({ metric, read }: Read): string {
-  const main = read.windows.at(-1);
-  if (!main || main.effect === null || main.page.change === null) {
-    return `No read of ${metric} for this change.`;
-  }
-  const name = `${metric.charAt(0).toUpperCase()}${metric.slice(1)}`;
-  if (main.page.totalBefore < MIN_BASELINE) {
-    return `${name}: ${fmtInt(main.page.totalBefore)} in the ${main.days} days before, ${fmtInt(main.page.totalAfter)} in the ${main.daysAfter} days after. Too few before the change for a percent.`;
-  }
-  const controlsBefore = Math.round(main.controls.before * main.days);
-  const against =
-    read.controlCount > 0 &&
-    main.controls.change !== null &&
-    controlsBefore >= MIN_BASELINE
-      ? `, while ${read.controlCount} comparable pages went ${signed(main.controls.change)}: ${signed(main.effect)} beyond them`
-      : "";
-  return `${name} went ${signed(main.page.change)} in the ${main.daysAfter} days after against the ${main.days} before${against}.`;
-}
+const CONFIDENCE_COLOR = {
+  high: "var(--o-good)",
+  medium: "var(--o-warn)",
+  low: "var(--o-ink-3)",
+  none: "var(--o-ink-3)",
+} as const;
 
 export function ChangeReads({
   changes,
@@ -88,18 +64,19 @@ export function ChangeReads({
       ) : (
         <ul className="m-0 mt-2 list-none space-y-2 p-0">
           {reads.map((entry) => {
-            const confidence =
-              CONFIDENCE[entry.read.confidence] ?? CONFIDENCE.none;
+            const confidence = entry.read.confidence;
             return (
               <li key={entry.metric} className="text-[13px] leading-5">
                 <span className="flex items-center gap-1.5 text-xs text-(--o-ink-3)">
                   <i
                     className="o-dot"
-                    style={cssVars({ "--c": confidence?.color ?? "" })}
+                    style={cssVars({ "--c": CONFIDENCE_COLOR[confidence] })}
                   />
-                  {entry.source} · {confidence?.label}
+                  {entry.source} · {CHANGE_CONFIDENCE_LABEL[confidence]}
                 </span>
-                <span className="text-(--o-ink)">{describeRead(entry)}</span>
+                <span className="text-(--o-ink)">
+                  {describeChangeRead(entry.read, entry.metric)}
+                </span>
                 {entry.read.reasons.length > 0 ? (
                   <span className="block text-xs text-(--o-ink-3)">
                     {entry.read.reasons.join(" ")}

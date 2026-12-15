@@ -11542,6 +11542,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'web'"
         }
       },
       "indexes": {

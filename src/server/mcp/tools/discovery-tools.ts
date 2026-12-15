@@ -54,9 +54,21 @@ const inputSchema = {
 type Args = z.infer<z.ZodObject<typeof inputSchema>>;
 
 function freshnessText(freshness: DiscoveryFreshness): string {
-  const stalest = freshness.stalest;
-  if (!stalest) return "No source connected yet.";
-  return `Stalest source: ${stalest.label}, last synced ${stalest.lastSuccessAt ?? "never"}${stalest.dataThrough ? `, data through ${stalest.dataThrough}` : ""}.`;
+  const { stalest, sources } = freshness;
+  const failing = sources.filter((source) => source.failing);
+  const parts = [
+    stalest
+      ? `Stalest source: ${stalest.label}, last synced ${stalest.lastSuccessAt}${stalest.dataThrough ? `, data through ${stalest.dataThrough}` : ""}.`
+      : sources.length === 0
+        ? "No source connected yet."
+        : "No source has synced yet.",
+  ];
+  if (failing.length > 0) {
+    parts.push(
+      `Last run failed: ${failing.map((source) => source.label).join(", ")}.`,
+    );
+  }
+  return parts.join(" ");
 }
 
 export const pageDiscoveryTool = {

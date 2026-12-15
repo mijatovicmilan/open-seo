@@ -216,7 +216,7 @@ export function BingAiPanel({ projectId }: { projectId: string }) {
               {
                 id: "file",
                 header: "File",
-                width: "minmax(160px, 1fr)",
+                width: "minmax(120px, 1fr)",
                 cell: (row: Upload) => (
                   <span className="block truncate" title={row.fileName}>
                     {row.fileName}

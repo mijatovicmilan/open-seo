@@ -124,6 +124,9 @@ export function StorePanel({
     [summary, overview],
   );
   const failing = source.lastRun?.status === "error";
+  // A store whose syncs never brought a day has nothing stored: its
+  // message shows at once, not a skeleton of numbers that won't come.
+  const waiting = !overview && source.dataThrough !== null;
 
   return (
     <Panel>
@@ -132,14 +135,19 @@ export function StorePanel({
         count={summary ? throughLabel(summary.dataThrough) : undefined}
         actions={headActions}
       />
-      {!overview ? (
+      {waiting ? (
         <div className="px-5 pb-5">
           <dl className="o-metrics mb-4" aria-hidden>
             {STORE_METRICS[store].map((metric) => (
               <div key={metric.key} className="o-metric">
                 <dt>{metric.label}</dt>
                 <dd>
-                  <span className="o-ghost" style={{ width: 64, height: 24 }} />
+                  <span className="o-v">
+                    <span
+                      className="o-ghost"
+                      style={{ display: "inline-block", width: 64, height: 24 }}
+                    />
+                  </span>
                 </dd>
               </div>
             ))}

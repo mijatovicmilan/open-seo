@@ -288,6 +288,7 @@ CREATE TABLE `hub_sentry_issues` (
 	`path` text,
 	`release` text,
 	`permalink` text,
+	`scope` text DEFAULT 'web' NOT NULL,
 	PRIMARY KEY(`project_id`, `issue_id`),
 	FOREIGN KEY (`project_id`) REFERENCES `projects`(`id`) ON UPDATE no action ON DELETE cascade
 );

@@ -149,10 +149,13 @@ export type FreshnessSource = {
   label: string;
   lastSuccessAt: string | null;
   dataThrough: string | null;
+  /** The source's latest run failed. */
+  failing: boolean;
 };
 
 export type DiscoveryFreshness = {
-  /** The source synced longest ago (never synced counts as oldest). */
+  /** The source synced longest ago, among those that ever synced: one
+   *  that never did adds nothing to the view, so it can't make it stale. */
   stalest: FreshnessSource | null;
   sources: FreshnessSource[];
 };
@@ -187,6 +190,7 @@ export async function loadSources(project: HubProject) {
       label: source.label,
       lastSuccessAt: source.lastSuccessAt,
       dataThrough: source.dataThrough,
+      failing: source.lastRun?.status === "error",
     }));
   if (sources.search) {
     fresh.push({
@@ -194,12 +198,14 @@ export async function loadSources(project: HubProject) {
       label: "Search Console",
       lastSuccessAt: gscState?.lastSuccessAt ?? null,
       dataThrough: gscBounds.newest,
+      failing: Boolean(gscState?.lastError),
     });
   }
   const freshness: DiscoveryFreshness = {
     stalest:
-      sort(fresh, (a, b) =>
-        (a.lastSuccessAt ?? "").localeCompare(b.lastSuccessAt ?? ""),
+      sort(
+        fresh.filter((source) => source.lastSuccessAt),
+        (a, b) => (a.lastSuccessAt ?? "").localeCompare(b.lastSuccessAt ?? ""),
       )[0] ?? null,
     sources: fresh,
   };

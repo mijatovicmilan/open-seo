@@ -6,6 +6,7 @@ import { getQualityOverview } from "@/serverFunctions/hub-quality";
 export type QualityOverview = Awaited<ReturnType<typeof getQualityOverview>>;
 export type QualityIssue = QualityOverview["issues"][number];
 export type QualityAnnotation = QualityOverview["annotations"][number];
+export type QualityScope = QualityIssue["scope"];
 
 export function qualityOverviewOptions(projectId: string) {
   return queryOptions({

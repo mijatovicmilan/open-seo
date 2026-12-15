@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BugIcon, GaugeIcon } from "@phosphor-icons/react";
 import { Panel, PanelHead } from "@/client/components/optic";
@@ -6,7 +7,10 @@ import { HubScreen } from "../HubScreen";
 import { hubSourcesOptions, type HubSource } from "../hubQueries";
 import { CwvPanel } from "../quality/CwvPanel";
 import { ErrorsPanel } from "../quality/ErrorsPanel";
-import { qualityOverviewOptions } from "../quality/qualityQueries";
+import {
+  qualityOverviewOptions,
+  type QualityScope,
+} from "../quality/qualityQueries";
 import { ConnectPanel } from "../quality/SourceStates";
 import { TimelinePanel } from "../quality/TimelinePanel";
 
@@ -36,6 +40,8 @@ function QualityContent({
   const crux = connected.find((source) => source.id === "crux");
   const sentry = connected.find((source) => source.id === "sentry");
   const all = sources.data?.sources ?? [];
+  // Site or mobile app: the errors and the timeline follow the switch.
+  const [scope, setScope] = useState<QualityScope>("web");
 
   if (overview.isError && !overview.data) {
     return (
@@ -50,6 +56,11 @@ function QualityContent({
     );
   }
   const data = overview.data;
+  const hasApp =
+    data?.issues.some((issue) => issue.scope === "app") ||
+    data?.annotations.some((note) => note.scope === "app") ||
+    false;
+  const shownScope = hasApp ? scope : "web";
 
   return (
     <>
@@ -73,12 +84,23 @@ function QualityContent({
           title="Trace drops to errors and releases"
         />
       ) : data ? (
-        <ErrorsPanel projectId={projectId} source={sentry} data={data} />
+        <ErrorsPanel
+          projectId={projectId}
+          source={sentry}
+          data={data}
+          scope={shownScope}
+          onScope={hasApp ? setScope : undefined}
+        />
       ) : (
         <GhostPanel title="Errors" />
       )}
       {data ? (
-        <TimelinePanel annotations={data.annotations} />
+        <TimelinePanel
+          annotations={data.annotations.filter(
+            (note) => note.scope === shownScope,
+          )}
+          scope={hasApp ? shownScope : undefined}
+        />
       ) : (
         <GhostPanel title="Timeline" />
       )}

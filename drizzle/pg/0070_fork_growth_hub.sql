@@ -255,6 +255,7 @@ CREATE TABLE "hub_sentry_issues" (
 	"path" text,
 	"release" text,
 	"permalink" text,
+	"scope" text DEFAULT 'web' NOT NULL,
 	CONSTRAINT "hub_sentry_issues_project_id_issue_id_pk" PRIMARY KEY("project_id","issue_id")
 );
 --> statement-breakpoint

@@ -1,5 +1,6 @@
 import { sort } from "remeda";
 import {
+  MONITORING_OPERATOR,
   operatorLabel,
   PROBABLY_AI_OPERATOR,
   type BotRole,
@@ -16,7 +17,9 @@ import { crawlerStateSchema } from "./CrawlerSyncService";
 
 // Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): what the
 // Crawlers screen shows, for the last 7 or 28 UTC days up to today, and
-// how far back the stored days reach.
+// how far back the stored days reach. Uptime monitors are no crawlers: as
+// on Discovery, they are left out of every total, the chart, the bots and
+// the paths, and only counted in a note of their own.
 
 const MAX_PAGES = 1000;
 
@@ -93,7 +96,13 @@ async function getOverview(
 
   const bots = new Map<string, CrawlerBot>();
   const status = emptyStatus();
+  const monitors = { requests: 0, names: new Set<string>() };
   for (const row of statusRows) {
+    if (row.operator === MONITORING_OPERATOR) {
+      monitors.requests += row.requests;
+      monitors.names.add(row.bot);
+      continue;
+    }
     const bot = bots.get(row.bot) ?? {
       bot: row.bot,
       operator: row.operator,
@@ -117,15 +126,22 @@ async function getOverview(
   }
   for (const row of dailyRows) {
     const values = byDay.get(row.date);
-    if (values) values[crawlerKind(row.role, row.operator)] += row.requests;
+    if (values && row.operator !== MONITORING_OPERATOR) {
+      values[crawlerKind(row.role, row.operator)] += row.requests;
+    }
   }
 
   const list = sort([...bots.values()], (a, b) => b.requests - a.requests);
   return {
     range,
     coverage,
-    hasData: list.length > 0,
+    hasData: statusRows.length > 0,
     requests: list.reduce((total, bot) => total + bot.requests, 0),
+    /** Uptime monitors' requests, left out of everything else. */
+    monitors: {
+      requests: monitors.requests,
+      names: sort([...monitors.names], (a, b) => a.localeCompare(b)),
+    },
     status,
     bots: list,
     daily: [...byDay].map(([date, values]) => ({ date, values })),
@@ -155,6 +171,7 @@ async function getPages(
   );
   const pages = new Map<string, CrawlerPage>();
   for (const row of rows) {
+    if (row.operator === MONITORING_OPERATOR) continue;
     const page = pages.get(row.path) ?? {
       path: row.path,
       requests: 0,

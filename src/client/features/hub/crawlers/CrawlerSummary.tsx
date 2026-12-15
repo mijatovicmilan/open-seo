@@ -57,7 +57,11 @@ function Metric({
       <dd>
         {value === null ? (
           <span className="o-v">
-            <span className="o-ghost" style={{ width: 56, height: 14 }} />
+            {/* Inline, so the number's line box holds its height. */}
+            <span
+              className="o-ghost"
+              style={{ display: "inline-block", width: 56, height: 14 }}
+            />
           </span>
         ) : (
           <span
@@ -177,16 +181,14 @@ export function CrawlerSummary({
               );
             })}
           </p>
-          {data ? (
-            <>
-              <CrawlerChart daily={daily} today={data.range.to} />
-              <p className="mt-3 text-xs leading-4 text-(--o-ink-2)">
-                {coverageNote(data)}
-              </p>
-            </>
-          ) : (
-            <div style={{ height: 256 }} aria-hidden />
-          )}
+          <CrawlerChart
+            daily={daily}
+            today={data?.range.to ?? ""}
+            loading={!data}
+          />
+          <p className="mt-3 text-xs leading-4 text-(--o-ink-2)">
+            {data ? coverageNote(data) : RETENTION}
+          </p>
         </div>
       )}
     </Panel>

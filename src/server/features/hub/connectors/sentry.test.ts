@@ -118,6 +118,13 @@ describe("sentryConnector.run", () => {
     );
     // Releases counted like the Quality screen's tiles: the last 14 days.
     expect(result.message).toContain("1 release, 1 app release");
+    // The Errors table filters on each issue's scope.
+    const rows = vi.mocked(QualityRepository.upsertSentryIssues).mock
+      .calls[0]?.[0];
+    expect(rows?.map((row) => `${row.issueId} ${row.scope}`)).toEqual([
+      "10 web",
+      "20 app",
+    ]);
   });
 
   it("takes the app projects from the settings over their platform", async () => {

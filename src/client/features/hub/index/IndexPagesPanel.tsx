@@ -215,7 +215,7 @@ export function IndexPagesPanel({
     {
       id: "path",
       header: "Page",
-      width: "minmax(180px, 1fr)",
+      width: "minmax(120px, 1fr)",
       cell: (row) => (
         <span
           className="block truncate font-medium text-(--o-ink)"
@@ -259,6 +259,7 @@ export function IndexPagesPanel({
             header: "AI impr.",
             width: "80px",
             align: "end" as const,
+            hideBelow: 560,
             help: `Impressions in Google's AI Overviews, AI Mode and Discover AI features, last ${overview.ai.days} days.`,
             cell: (row: IndexPage) =>
               row.aiImpressions ? fmtInt(row.aiImpressions) : nil,

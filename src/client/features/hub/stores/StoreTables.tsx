@@ -113,7 +113,7 @@ export function SourcesTable({ rows }: { rows: StoreSourceRow[] | undefined }) {
       id: "source",
       header: "Source",
       cell: (row) => row.sourceType || "Unknown",
-      width: "minmax(140px, 1fr)",
+      width: "minmax(120px, 1fr)",
     },
     {
       id: "referrer",
@@ -121,6 +121,7 @@ export function SourcesTable({ rows }: { rows: StoreSourceRow[] | undefined }) {
       help: "The referring app or website (App Store), or the UTM source (Google Play).",
       cell: (row) => row.referrer || "–",
       width: "minmax(140px, 1fr)",
+      hideBelow: 560,
     },
     storeColumn(),
     ...metricColumns<StoreSourceRow>(),
@@ -167,7 +168,7 @@ export function CampaignsTable({
       id: "campaign",
       header: "Campaign",
       cell: (row) => row.campaign,
-      width: "minmax(140px, 1fr)",
+      width: "minmax(120px, 1fr)",
     },
     {
       id: "page",
@@ -176,6 +177,7 @@ export function CampaignsTable({
       cell: (row) =>
         row.path ?? <span className="text-(--o-ink-3)">No matching page</span>,
       width: "minmax(160px, 1.4fr)",
+      hideBelow: 560,
     },
     storeColumn(),
     ...metricColumns<StoreCampaignRow>(),

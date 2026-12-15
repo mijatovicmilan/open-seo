@@ -52,6 +52,9 @@ function StoresBody({
     const source = connected.find((entry) => entry.id === store);
     return source ? [{ store, source }] : [];
   });
+  // No store's sync ever brought a day: the tables are empty, and say so
+  // at once.
+  const nothingStored = stores.every(({ source }) => !source.dataThrough);
   const range = (
     <Seg
       label="Range"
@@ -72,8 +75,8 @@ function StoresBody({
           headActions={index === 0 ? range : undefined}
         />
       ))}
-      <CampaignsTable rows={overview?.campaigns} />
-      <SourcesTable rows={overview?.sources} />
+      <CampaignsTable rows={nothingStored ? [] : overview?.campaigns} />
+      <SourcesTable rows={nothingStored ? [] : overview?.sources} />
     </>
   );
 }

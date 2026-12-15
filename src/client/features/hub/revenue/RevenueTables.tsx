@@ -42,6 +42,7 @@ function metricColumns<T extends RevenueTotals>(
       header: "New subscriptions",
       width: "minmax(120px, 1fr)",
       align: "end",
+      hideBelow: 560,
       cell: (row) => fmtInt(row.newSubscriptions),
     },
     {
@@ -78,6 +79,7 @@ function metricColumns<T extends RevenueTotals>(
       help: "Paying subscriptions at the end of the day, trials not included.",
       width: "minmax(72px, 1fr)",
       align: "end",
+      hideBelow: 480,
       cell: (row) => fmtInt(row.activeSubscriptions),
     },
   ];

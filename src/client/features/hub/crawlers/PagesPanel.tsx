@@ -58,7 +58,7 @@ function columns(oneBot: boolean): GridColumn<CrawlerPageRow>[] {
     {
       id: "path",
       header: "Path",
-      width: "minmax(200px, 1fr)",
+      width: "minmax(120px, 1fr)",
       cell: (page) => (
         <span className="truncate font-mono text-xs" title={page.path}>
           {page.path}

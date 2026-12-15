@@ -177,13 +177,13 @@ async function runNow(projectId: string, connector: HubConnectorId) {
   ) {
     return { ok: false as const, message: `${def.label} is already running.` };
   }
-  const slot = `m:${new Date().toISOString().slice(0, 16)}`;
+  // The slot follows the run log, not the clock: two clicks at once share
+  // it (one runs), while a click after a run finished gets a new one. A
+  // per-minute slot turned away a click made just after a quick run.
+  const slot = `m:${last?.id ?? "first"}`;
   const result = await execute(prepared, slot, "manual");
   if (result.status === "skipped") {
-    return {
-      ok: false as const,
-      message: "It ran a moment ago. Try again in a minute.",
-    };
+    return { ok: false as const, message: `${def.label} is already running.` };
   }
   return result.status === "ok"
     ? { ok: true as const, message: result.message }

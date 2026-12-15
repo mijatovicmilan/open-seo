@@ -42,23 +42,30 @@ const FRESHNESS =
   "h-5 min-w-0 grow basis-72 truncate text-xs leading-5 text-(--o-ink-2) sm:text-right";
 
 function Freshness({ data }: { data: DiscoveryPagesData }) {
-  const stalest = data.freshness.stalest;
-  if (!stalest) return <span className={FRESHNESS} />;
+  const { stalest, sources } = data.freshness;
+  const failing = sources.filter((source) => source.failing);
+  if (!stalest && failing.length === 0) return <span className={FRESHNESS} />;
   return (
     <span
       className={FRESHNESS}
-      title={data.freshness.sources
-        .map(
-          (source) =>
-            `${source.label}: ${source.lastSuccessAt ? formatRelativeTime(source.lastSuccessAt) : "not synced yet"}`,
+      title={sources
+        .map((source) =>
+          [
+            `${source.label}: ${source.lastSuccessAt ? `synced ${formatRelativeTime(source.lastSuccessAt)}` : "not synced yet"}`,
+            source.failing ? "last run failed" : null,
+          ]
+            .filter(Boolean)
+            .join(", "),
         )
         .join("\n")}
     >
-      Oldest source: {stalest.label},{" "}
-      {stalest.lastSuccessAt
-        ? `synced ${formatRelativeTime(stalest.lastSuccessAt)}`
-        : "not synced yet"}
-      {stalest.dataThrough ? ` · data through ${stalest.dataThrough}` : ""}
+      {stalest?.lastSuccessAt
+        ? `Oldest source: ${stalest.label}, synced ${formatRelativeTime(stalest.lastSuccessAt)}${stalest.dataThrough ? ` · data through ${stalest.dataThrough}` : ""}`
+        : null}
+      {stalest && failing.length > 0 ? " · " : null}
+      {failing.length > 0
+        ? `${failing.map((source) => source.label).join(", ")}: last run failed`
+        : null}
     </span>
   );
 }

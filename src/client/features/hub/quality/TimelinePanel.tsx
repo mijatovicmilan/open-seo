@@ -11,12 +11,16 @@ import {
   type GridColumn,
 } from "@/client/components/optic";
 import { kindLabel, SEVERITY_COLOR } from "./annotations";
-import { shortDay, type QualityAnnotation } from "./qualityQueries";
+import {
+  shortDay,
+  type QualityAnnotation,
+  type QualityScope,
+} from "./qualityQueries";
 
 // Seenly growth hub, area F (Quality): every annotation of the last six
 // months, newest first: releases, new errors, error spikes, Core Web
-// Vitals changes, and whatever other sources mark; the mobile app's marks
-// say so in place of a page.
+// Vitals changes, and whatever other sources mark. When the site has a
+// mobile app, only the scope the Errors switch picked.
 
 const PAGE_SIZE = 15;
 
@@ -46,7 +50,7 @@ const COLUMNS: GridColumn<QualityAnnotation>[] = [
   {
     id: "title",
     header: "What happened",
-    width: "minmax(220px, 1fr)",
+    width: "minmax(180px, 1fr)",
     cell: (note) => (
       <span className="flex min-w-0 flex-col">
         <span className="truncate" title={note.title}>
@@ -78,8 +82,11 @@ const COLUMNS: GridColumn<QualityAnnotation>[] = [
 
 export function TimelinePanel({
   annotations,
+  scope,
 }: {
   annotations: QualityAnnotation[];
+  /** Set when the screen switches between the site and the mobile app. */
+  scope?: QualityScope;
 }) {
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(annotations.length / PAGE_SIZE));
@@ -91,7 +98,13 @@ export function TimelinePanel({
 
   return (
     <Panel labelledBy="q-timeline">
-      <PanelHead id="q-timeline" title="Timeline" />
+      <PanelHead id="q-timeline" title="Timeline">
+        {scope ? (
+          <span className="o-hint">
+            {scope === "app" ? "Mobile app" : "Site"}
+          </span>
+        ) : null}
+      </PanelHead>
       {annotations.length === 0 ? (
         <SectionMessage icon={FlagIcon} divider title="Nothing marked yet">
           Releases, new errors, error spikes and Core Web Vitals changes are

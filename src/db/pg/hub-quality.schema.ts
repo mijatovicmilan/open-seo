@@ -12,6 +12,7 @@ import {
   CRUX_METRICS,
   CRUX_FORM_FACTORS,
   HUB_ANNOTATION_SEVERITIES,
+  HUB_SENTRY_SCOPES,
 } from "@/shared/hubEnums";
 
 // Postgres mirror. Column notes: see ../hub-quality.schema.ts.
@@ -70,6 +71,8 @@ export const hubSentryIssues = pgTable(
     path: text("path"),
     release: text("release"),
     permalink: text("permalink"),
+    // The site's or the mobile app's, from its Sentry project.
+    scope: text("scope", { enum: HUB_SENTRY_SCOPES }).notNull().default("web"),
   },
   (table) => [
     primaryKey({ columns: [table.projectId, table.issueId] }),

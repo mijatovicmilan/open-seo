@@ -96,7 +96,7 @@ async function upsertSentryIssues(
 ): Promise<void> {
   if (rows.length === 0) return;
   await runBatch((tx) =>
-    chunkForInsert(rows, 13).map((chunk) =>
+    chunkForInsert(rows, 14).map((chunk) =>
       tx
         .insert(hubSentryIssues)
         .values(chunk)
@@ -114,6 +114,7 @@ async function upsertSentryIssues(
             path: sql`excluded.path`,
             release: sql`excluded.release`,
             permalink: sql`excluded.permalink`,
+            scope: sql`excluded.scope`,
           },
         }),
     ),

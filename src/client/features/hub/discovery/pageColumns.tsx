@@ -30,7 +30,7 @@ export function columnsFor(
     {
       id: "path",
       header: "Page",
-      width: "minmax(180px, 1fr)",
+      width: "minmax(120px, 1fr)",
       sortable: true,
       cell: (row) => (
         <span className="flex min-w-0 flex-col">
@@ -47,6 +47,7 @@ export function columnsFor(
       id: "google",
       header: "Google · Inspection",
       width: "minmax(130px, 200px)",
+      hideBelow: 560,
       help: "Google's index verdict from URL Inspection, or why the page should not rank.",
       cell: (row) => <GoogleState row={row} />,
     },

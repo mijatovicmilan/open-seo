@@ -1,0 +1,155 @@
+import {
+  and,
+  countDistinct,
+  eq,
+  gte,
+  inArray,
+  lte,
+  sql,
+  sum,
+} from "drizzle-orm";
+import { db } from "@/db";
+import { runBatch } from "@/db/runBatch";
+import { hubCrawlerDaily } from "@/db/schema";
+import { chunkForInsert } from "../hubDb";
+
+// Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): daily
+// crawler aggregates in hub_crawler_daily. Every query is scoped by
+// project_id; callers authorize it. Postgres returns sums as strings, so
+// every aggregate goes through Number().
+
+export type CrawlerDailyRow = typeof hubCrawlerDaily.$inferInsert;
+
+const COLUMNS = 9;
+
+/** Replaces the given days' rows with `rows`, in one batch. */
+async function replaceDays(
+  projectId: string,
+  days: readonly string[],
+  rows: readonly CrawlerDailyRow[],
+): Promise<void> {
+  if (days.length === 0) return;
+  await runBatch((tx) => [
+    tx
+      .delete(hubCrawlerDaily)
+      .where(
+        and(
+          eq(hubCrawlerDaily.projectId, projectId),
+          inArray(hubCrawlerDaily.date, [...days]),
+        ),
+      ),
+    ...chunkForInsert(rows, COLUMNS).map((chunk) =>
+      tx.insert(hubCrawlerDaily).values(chunk),
+    ),
+  ]);
+}
+
+function inRange(projectId: string, from: string, to: string) {
+  return and(
+    eq(hubCrawlerDaily.projectId, projectId),
+    gte(hubCrawlerDaily.date, from),
+    lte(hubCrawlerDaily.date, to),
+  );
+}
+
+const requests = sum(hubCrawlerDaily.requests);
+const verifiedRequests = sql<
+  string | number | null
+>`sum(case when ${hubCrawlerDaily.verified} then ${hubCrawlerDaily.requests} else 0 end)`;
+
+/** Requests per bot and status class, with the verified part. */
+async function botStatusTotals(projectId: string, from: string, to: string) {
+  const rows = await db
+    .select({
+      bot: hubCrawlerDaily.bot,
+      operator: hubCrawlerDaily.operator,
+      role: hubCrawlerDaily.botRole,
+      statusClass: hubCrawlerDaily.statusClass,
+      requests,
+      verified: verifiedRequests,
+    })
+    .from(hubCrawlerDaily)
+    .where(inRange(projectId, from, to))
+    .groupBy(
+      hubCrawlerDaily.bot,
+      hubCrawlerDaily.operator,
+      hubCrawlerDaily.botRole,
+      hubCrawlerDaily.statusClass,
+    );
+  return rows.map((row) => ({
+    ...row,
+    requests: Number(row.requests ?? 0),
+    verified: Number(row.verified ?? 0),
+  }));
+}
+
+/** How many distinct pages each bot read. */
+async function botPageCounts(projectId: string, from: string, to: string) {
+  const rows = await db
+    .select({
+      bot: hubCrawlerDaily.bot,
+      pages: countDistinct(hubCrawlerDaily.path),
+    })
+    .from(hubCrawlerDaily)
+    .where(inRange(projectId, from, to))
+    .groupBy(hubCrawlerDaily.bot);
+  return new Map(rows.map((row) => [row.bot, Number(row.pages)]));
+}
+
+/** Requests per day, role and operator. */
+async function dailyTotals(projectId: string, from: string, to: string) {
+  const rows = await db
+    .select({
+      date: hubCrawlerDaily.date,
+      role: hubCrawlerDaily.botRole,
+      operator: hubCrawlerDaily.operator,
+      requests,
+    })
+    .from(hubCrawlerDaily)
+    .where(inRange(projectId, from, to))
+    .groupBy(
+      hubCrawlerDaily.date,
+      hubCrawlerDaily.botRole,
+      hubCrawlerDaily.operator,
+    );
+  return rows.map((row) => ({ ...row, requests: Number(row.requests ?? 0) }));
+}
+
+/** Requests per page, bot and status class; one bot's when `bot` is set. */
+async function pageTotals(
+  projectId: string,
+  from: string,
+  to: string,
+  bot: string | null,
+) {
+  const rows = await db
+    .select({
+      path: hubCrawlerDaily.path,
+      bot: hubCrawlerDaily.bot,
+      operator: hubCrawlerDaily.operator,
+      statusClass: hubCrawlerDaily.statusClass,
+      requests,
+    })
+    .from(hubCrawlerDaily)
+    .where(
+      and(
+        inRange(projectId, from, to),
+        bot ? eq(hubCrawlerDaily.bot, bot) : undefined,
+      ),
+    )
+    .groupBy(
+      hubCrawlerDaily.path,
+      hubCrawlerDaily.bot,
+      hubCrawlerDaily.operator,
+      hubCrawlerDaily.statusClass,
+    );
+  return rows.map((row) => ({ ...row, requests: Number(row.requests ?? 0) }));
+}
+
+export const CrawlersRepository = {
+  replaceDays,
+  botStatusTotals,
+  botPageCounts,
+  dailyTotals,
+  pageTotals,
+} as const;

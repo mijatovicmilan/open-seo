@@ -29,6 +29,7 @@ import {
 } from "./flowPeriod";
 import { clicked, paying, signedUp, store, visited } from "./flowPeopleSteps";
 import { found, indexed, shown } from "./flowSearchSteps";
+import { topPages } from "./flowPages";
 import { loadSourceStates } from "./flowSources";
 
 // Seenly growth hub, Flow (fork feature, see FORK-CHANGES.md): the whole
@@ -227,6 +228,9 @@ async function getFlow(input: {
         google: series.google[0]?.date ?? null,
       }),
     ),
+    /** The site's top pages by visits, each with its own flow; none for
+     *  one page's flow. */
+    pages: current.pages ? topPages(current.pages, index.pages) : [],
   };
 }
 

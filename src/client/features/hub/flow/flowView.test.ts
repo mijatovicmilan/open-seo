@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import type { FlowGroup } from "@/types/schemas/hub-flow";
+import type { FlowStep } from "./flowQueries";
+import { biggestDropOff, viewSteps } from "./flowView";
+
+const groups = (over: Partial<Record<FlowGroup, number>>) => ({
+  ai: 0,
+  google: 0,
+  bing: 0,
+  direct: 0,
+  other: 0,
+  ...over,
+});
+
+function step(over: Partial<FlowStep> & Pick<FlowStep, "id">): FlowStep {
+  return {
+    label: over.id,
+    unit: "things",
+    value: 0,
+    previous: 0,
+    metrics: [],
+    byChannel: null,
+    toNext: null,
+    sources: [],
+    empty: null,
+    notes: [],
+    testData: false,
+    partial: false,
+    fallback: false,
+    ...over,
+  };
+}
+
+const steps: FlowStep[] = [
+  step({
+    id: "shown",
+    value: 1_000,
+    metrics: [
+      {
+        key: "google_impressions",
+        label: "Google impressions",
+        value: 800,
+        previous: 400,
+      },
+    ],
+    toNext: { share: 0.02, previous: null, label: "of impressions" },
+  }),
+  step({
+    id: "visited",
+    value: 100,
+    previous: 50,
+    byChannel: {
+      current: groups({ google: 40, direct: 60 }),
+      previous: groups({ google: 10, direct: 40 }),
+    },
+    toNext: { share: 0.3, previous: 0.2, label: "of visits clicked" },
+  }),
+  step({
+    id: "clicked",
+    value: 30,
+    previous: 10,
+    byChannel: {
+      current: groups({ google: 10, direct: 20 }),
+      previous: groups({ google: 5, direct: 5 }),
+    },
+    // No signups yet: the flow has no share to the next step.
+    toNext: { share: null, previous: null, label: "of clicks signed up" },
+  }),
+  step({
+    id: "signed_up",
+    empty: {
+      reason: "No account_created event yet.",
+      fix: "Send it",
+      href: null,
+    },
+  }),
+  step({
+    id: "found",
+    value: 52,
+    toNext: { share: 0.01, previous: null, label: "x" },
+  }),
+];
+
+describe("viewSteps", () => {
+  it("recomputes the numbers and the shares moving on for one channel", () => {
+    const [shown, visited, clicked, , found] = viewSteps(steps, "google");
+    expect(shown).toMatchObject({ value: 800, previous: 400, split: true });
+    expect(shown?.toNext).toMatchObject({
+      share: 40 / 800,
+      previous: 10 / 400,
+    });
+    expect(visited).toMatchObject({ value: 40, previous: 10 });
+    expect(visited?.toNext).toMatchObject({ share: 10 / 40, previous: 5 / 10 });
+    // A share the whole flow has none for stays empty.
+    expect(clicked?.toNext).toMatchObject({ share: null, previous: null });
+    expect(found).toMatchObject({ value: 52, split: false });
+  });
+
+  it("leaves search impressions whole for a channel that is no engine", () => {
+    const [shown] = viewSteps(steps, "direct");
+    expect(shown).toMatchObject({ value: 1_000, split: false });
+  });
+});
+
+describe("biggestDropOff", () => {
+  it("is the smallest share among the steps split for the channel", () => {
+    expect(biggestDropOff(viewSteps(steps, "all"))?.id).toBe("found");
+    expect(biggestDropOff(viewSteps(steps, "google"))?.id).toBe("shown");
+  });
+});

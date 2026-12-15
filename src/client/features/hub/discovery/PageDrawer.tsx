@@ -26,9 +26,11 @@ import {
 } from "./discoveryQueries";
 import { BingState, GoogleState, VISIT_PARTS } from "./cells";
 import { ChangeReads } from "./ChangeReads";
+import { PageFlowStrip } from "../flow/PageFlowStrip";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): one
-// page's drawer, opened from the URL (?page=): its index state, the change
+// page's drawer, opened from the URL (?page=): its flow (crawled to
+// signed up, `PageFlowStrip`), its index state, the change
 // read for an annotated day against same-type pages, and a timeline of the
 // days anything touched it. Upstream's detail drawer frame (`sp-drawer` in
 // the search-performance area styles), as Search Insights uses it.
@@ -356,6 +358,12 @@ export function PageDrawer({
               </SheetTitle>
             </header>
             <div className="sp-drawer-body">
+              <PageFlowStrip
+                key={`flow-${shown}`}
+                projectId={projectId}
+                days={days}
+                path={shown}
+              />
               <DrawerBody
                 key={shown}
                 projectId={projectId}

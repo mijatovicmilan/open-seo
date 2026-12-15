@@ -133,6 +133,7 @@ function clicked(input: FlowInput): FlowStep {
     },
     states: [input.sources.posthog],
     empty: clicks.kind === "none" ? clicks.empty : null,
+    fallback,
     notes: fallback
       ? [
           `Fallback: PostHog key events (${clicks.events.join(", ")}), counted per event and read live from PostHog. No event carries click_id yet: send click_id on site clicks.`,

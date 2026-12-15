@@ -1,0 +1,231 @@
+import type { ReactNode } from "react";
+import { ChartLineIcon } from "@phosphor-icons/react";
+import { fmtInt, Seg, SectionMessage } from "@/client/components/optic";
+import {
+  TimeSeriesChart,
+  type ChartPoint,
+  type ChartSeries,
+} from "@/client/features/charts/TimeSeriesChart";
+import {
+  HUB_REVENUE_RANGES,
+  type HubRevenueRange,
+} from "@/types/schemas/hub-revenue";
+import {
+  formatMajor,
+  formatMoney,
+  toMajor,
+  type RevenueDayTotals,
+  type RevenueTotals,
+} from "./revenueSummary";
+
+// Seenly growth hub, area E (fork feature, see FORK-CHANGES.md): the
+// Revenue screen's summary: the period's numbers, then revenue, new
+// subscriptions and new trials per day.
+
+const RANGE_LABEL: Record<HubRevenueRange, string> = {
+  30: "30 days",
+  90: "90 days",
+  365: "12 months",
+};
+
+const dayLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    ...options,
+    timeZone: "UTC",
+  });
+
+const count = (value: number) => fmtInt(Math.round(value));
+
+function chartSeries(currency: string): ChartSeries[] {
+  return [
+    {
+      key: "revenue",
+      color: "var(--chart-1)",
+      metric: {
+        name: `Revenue (${currency})`,
+        integer: false,
+        format: (value) => formatMajor(value, currency),
+        minTop: 10,
+      },
+    },
+    {
+      key: "newSubscriptions",
+      color: "var(--chart-2)",
+      metric: {
+        name: "New subscriptions",
+        integer: true,
+        format: count,
+        minTop: 4,
+      },
+    },
+    {
+      key: "newTrials",
+      color: "var(--chart-3)",
+      metric: { name: "New trials", integer: true, format: count, minTop: 4 },
+    },
+  ];
+}
+
+function chartPoints(
+  days: RevenueDayTotals[],
+  currency: string,
+  today: string,
+): ChartPoint[] {
+  return days.map((day) => ({
+    key: day.date,
+    label: dayLabel(day.date, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    }),
+    tick: dayLabel(day.date, { month: "short", day: "numeric" }),
+    values: {
+      revenue: toMajor(day.revenue, currency),
+      newSubscriptions: day.newSubscriptions,
+      newTrials: day.newTrials,
+    },
+    partial: day.date === today,
+    partialNote: day.date === today ? "today so far" : undefined,
+  }));
+}
+
+function Metric({
+  label,
+  value,
+  note,
+  help,
+}: {
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+  help?: string;
+}) {
+  return (
+    <div className="o-metric" title={help}>
+      <dt>{label}</dt>
+      <dd>
+        {value === undefined ? (
+          <span className="o-ghost" style={{ width: 72, height: 24 }} />
+        ) : (
+          <span className={value === "–" ? "o-v o-nil" : "o-v"}>{value}</span>
+        )}
+        {note ? <span className="o-u">{note}</span> : null}
+      </dd>
+    </div>
+  );
+}
+
+export function RevenueOverview({
+  days,
+  setDays,
+  currency,
+  currencies,
+  setCurrency,
+  totals,
+  daily,
+  today,
+}: {
+  days: HubRevenueRange;
+  setDays: (days: HubRevenueRange) => void;
+  currency: string;
+  currencies: string[];
+  setCurrency: (currency: string) => void;
+  /** undefined while the first answer loads. */
+  totals: RevenueTotals | undefined;
+  daily: RevenueDayTotals[];
+  today: string;
+}) {
+  const quiet =
+    totals !== undefined &&
+    daily.every(
+      (day) =>
+        day.revenue === 0 &&
+        day.newSubscriptions === 0 &&
+        day.newTrials === 0 &&
+        day.refundCount === 0,
+    );
+  return (
+    <section
+      className="o-panel o-thick o-cast"
+      aria-labelledby="hub-rev-period"
+    >
+      <div className="o-ov-top">
+        <div className="o-ov-head">
+          <h2 id="hub-rev-period">Last {RANGE_LABEL[days]}</h2>
+          <span className="o-grow" />
+          {currencies.length > 1 ? (
+            <Seg
+              label="Currency"
+              size="sm"
+              value={currency}
+              onChange={setCurrency}
+              options={currencies.map((code) => ({ value: code, label: code }))}
+            />
+          ) : null}
+          <Seg
+            label="Period"
+            size="sm"
+            value={days}
+            onChange={setDays}
+            options={HUB_REVENUE_RANGES.map((value) => ({
+              value,
+              label: RANGE_LABEL[value],
+            }))}
+          />
+        </div>
+        <dl className="o-metrics">
+          <Metric
+            label="Revenue"
+            help="What customers paid, without tax, before refunds."
+            value={totals && formatMoney(totals.revenue, currency)}
+            note={
+              totals && totals.refunds > 0
+                ? `${formatMoney(totals.refunds, currency)} refunded`
+                : null
+            }
+          />
+          <Metric
+            label="New subscriptions"
+            help="Subscriptions with their first paid charge in the period."
+            value={totals && fmtInt(totals.newSubscriptions)}
+            note={
+              totals?.trialConversions
+                ? `${fmtInt(totals.trialConversions)} from trials`
+                : null
+            }
+          />
+          <Metric
+            label="New trials"
+            value={totals && fmtInt(totals.newTrials)}
+          />
+          <Metric
+            label="Active subscriptions"
+            help="Paying subscriptions today, trials not included."
+            value={totals && fmtInt(totals.activeSubscriptions)}
+          />
+          <Metric
+            label="Refunds"
+            value={totals && fmtInt(totals.refundCount)}
+          />
+        </dl>
+      </div>
+      {quiet ? (
+        <SectionMessage
+          divider
+          compact
+          icon={ChartLineIcon}
+          title="A quiet period"
+        >
+          No payments, subscriptions or trials in the last {RANGE_LABEL[days]}.
+        </SectionMessage>
+      ) : (
+        <div className="o-trend-wrap">
+          <TimeSeriesChart
+            points={chartPoints(daily, currency, today)}
+            series={chartSeries(currency)}
+          />
+        </div>
+      )}
+    </section>
+  );
+}

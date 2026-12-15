@@ -195,7 +195,8 @@ function MobileTopBar() {
         <SidebarSimpleIcon aria-hidden />
       </button>
       <Link to="/" className="ml-1 font-semibold text-foreground">
-        OpenSEO
+        {/* Fork addition (FORK-CHANGES.md): the app is shown as Seenly. */}
+        Seenly
       </Link>
     </div>
   );

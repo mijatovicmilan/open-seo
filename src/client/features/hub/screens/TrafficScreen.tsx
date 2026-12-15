@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowClockwiseIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { Btn, Panel, SectionMessage } from "@/client/components/optic";
@@ -67,11 +66,14 @@ function FirstSync({
 function TrafficContent({
   projectId,
   source,
+  days,
+  onDays,
 }: {
   projectId: string;
   source: HubSource;
+  days: TrafficRange;
+  onDays: (days: TrafficRange) => void;
 }) {
-  const [days, setDays] = useState<TrafficRange>(28);
   const query = useQuery(trafficOverviewOptions(projectId, days));
   const overview = query.data;
   const loading = !overview && !query.isError;
@@ -84,7 +86,7 @@ function TrafficContent({
       <TrafficOverviewPanel
         overview={overview}
         days={days}
-        onDays={setDays}
+        onDays={onDays}
         error={query.error}
         onRetry={() => void query.refetch()}
         retrying={query.isFetching}
@@ -99,7 +101,15 @@ function TrafficContent({
   );
 }
 
-export function TrafficScreen({ projectId }: { projectId: string }) {
+export function TrafficScreen({
+  projectId,
+  days,
+  onDays,
+}: {
+  projectId: string;
+  days: TrafficRange;
+  onDays: (days: TrafficRange) => void;
+}) {
   return (
     <HubScreen
       projectId={projectId}
@@ -113,7 +123,12 @@ export function TrafficScreen({ projectId }: { projectId: string }) {
           (entry) => entry.id === "posthog_traffic",
         );
         return source ? (
-          <TrafficContent projectId={projectId} source={source} />
+          <TrafficContent
+            projectId={projectId}
+            source={source}
+            days={days}
+            onDays={onDays}
+          />
         ) : null;
       }}
     </HubScreen>

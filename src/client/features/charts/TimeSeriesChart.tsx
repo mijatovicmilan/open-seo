@@ -351,7 +351,12 @@ export function TimeSeriesChart({
     bottom: hasNotes ? 12 : 0,
     left: 0,
   };
-  const widths = axes.map((axis) => axisWidth(axis, axis.series));
+  // A hidden scale (third metric on) takes no room: recharts still stacks
+  // it beside the visible axis on its side, which would push that axis's
+  // labels off the left edge.
+  const widths = axes.map((axis, index) =>
+    index > 1 ? 0 : axisWidth(axis, axis.series),
+  );
   const leftWidth = widths[0] ?? 0;
   const rightWidth = widths[1] ?? 0;
   // Where a day sits, for the keyboard (the pointer reports its own).
@@ -503,7 +508,9 @@ export function TimeSeriesChart({
       aria-label="Chart. Arrow keys move between days; Escape closes the details."
       onKeyDown={onKeyDown}
       // recharts focuses its surface on click; the app shows no ring there.
-      className="relative w-full min-w-0 rounded-(--o-r-xs) outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--o-focus) [&_.recharts-wrapper_*:focus]:outline-none"
+      // outline-none also sets the outline style to none, so the ring needs
+      // its own style back.
+      className="relative w-full min-w-0 rounded-(--o-r-xs) outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-(--o-focus) [&_.recharts-wrapper_*:focus]:outline-none"
       style={{ height }}
     >
       {width > 0 ? (

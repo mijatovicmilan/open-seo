@@ -16,6 +16,7 @@ import {
   SectionMessage,
   type GridColumn,
 } from "@/client/components/optic";
+import { ChoiceMenu } from "@/client/features/charts/ChoiceMenu";
 import { recheckIndexPage } from "@/serverFunctions/hub-index";
 import {
   indexOverviewOptions,
@@ -184,6 +185,28 @@ export function IndexPagesPanel({
           ? row.google === "unknown" && row.notMeantToRank === null
           : true,
   );
+  const filters: { value: Filter; label: string; hint: string }[] = [
+    { value: "all", label: "All", hint: fmtInt(summary.pages) },
+    {
+      value: "problems",
+      label: "Not indexed",
+      hint: fmtInt(summary.notIndexed),
+    },
+    {
+      value: "not_meant",
+      label: "Not for search",
+      hint: fmtInt(summary.notMeantToRank),
+    },
+    {
+      value: "unchecked",
+      label: "Unchecked",
+      hint: fmtInt(summary.notInspected),
+    },
+  ];
+  const choose = (next: Filter) => {
+    setFilter(next);
+    setPage(1);
+  };
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const rows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
@@ -260,30 +283,30 @@ export function IndexPagesPanel({
         title="Pages"
         count={fmtInt(shown.length)}
         actions={
-          <Seg<Filter>
-            label="Show"
-            size="sm"
-            value={filter}
-            onChange={(next) => {
-              setFilter(next);
-              setPage(1);
-            }}
-            options={[
-              { value: "all", label: `All ${fmtInt(summary.pages)}` },
-              {
-                value: "problems",
-                label: `Not indexed ${fmtInt(summary.notIndexed)}`,
-              },
-              {
-                value: "not_meant",
-                label: `Not for search ${fmtInt(summary.notMeantToRank)}`,
-              },
-              {
-                value: "unchecked",
-                label: `Unchecked ${fmtInt(summary.notInspected)}`,
-              },
-            ]}
-          />
+          <>
+            {/* The four filters with their counts are wider than a phone's
+                panel, so narrow screens pick them from a menu. */}
+            <span className="max-sm:hidden">
+              <Seg<Filter>
+                label="Show"
+                size="sm"
+                value={filter}
+                onChange={choose}
+                options={filters.map((option) => ({
+                  value: option.value,
+                  label: `${option.label} ${option.hint}`,
+                }))}
+              />
+            </span>
+            <span className="sm:hidden">
+              <ChoiceMenu<Filter>
+                label="Show"
+                value={filter}
+                onChange={choose}
+                options={filters}
+              />
+            </span>
+          </>
         }
       />
       {shown.length === 0 ? (

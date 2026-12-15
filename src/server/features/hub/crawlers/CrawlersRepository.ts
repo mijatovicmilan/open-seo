@@ -5,6 +5,7 @@ import {
   gte,
   inArray,
   lte,
+  min,
   sql,
   sum,
 } from "drizzle-orm";
@@ -146,8 +147,18 @@ async function pageTotals(
   return rows.map((row) => ({ ...row, requests: Number(row.requests ?? 0) }));
 }
 
+/** The first day with crawler rows; null before the first sync. */
+async function firstDate(projectId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ first: min(hubCrawlerDaily.date) })
+    .from(hubCrawlerDaily)
+    .where(eq(hubCrawlerDaily.projectId, projectId));
+  return row?.first ?? null;
+}
+
 export const CrawlersRepository = {
   replaceDays,
+  firstDate,
   botStatusTotals,
   botPageCounts,
   dailyTotals,

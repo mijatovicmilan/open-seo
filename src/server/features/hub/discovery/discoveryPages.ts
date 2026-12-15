@@ -3,6 +3,7 @@ import { GscHistoryRepository } from "@/server/features/gsc-history/repositories
 import { AnalyticsSourceRepository } from "@/server/features/posthog/repositories/AnalyticsSourceRepository";
 import { HUB_CONNECTOR_IDS, type HubConnectorId } from "@/shared/hubConnectors";
 import { normalizeHost, normalizePath } from "@/shared/hubPath";
+import { MONITORING_OPERATOR } from "@/shared/trafficSources";
 import type { CrawlerKind } from "@/types/schemas/hub-crawlers";
 import {
   DISCOVERY_FILTERS,
@@ -231,21 +232,29 @@ export async function loadPages(project: HubProject, days: number, now: Date) {
 
   const context = await loadSources(project);
   const searchEnd = context.searchNewest;
-  const [index, botRoles, crawlRows, searchRows, aiRows, visitRows] =
-    await Promise.all([
-      IndexService.getOverview(project.id, now),
-      CrawlersRepository.botStatusTotals(project.id, utcFrom, utcTo),
-      CrawlersRepository.pageTotals(project.id, utcFrom, utcTo, null),
-      searchEnd
-        ? GscHistoryRepository.aggregatePages(
-            project.id,
-            { start: addDays(searchEnd, -(days - 1)), end: searchEnd },
-            SEARCH_PAGE_LIMIT,
-          )
-        : Promise.resolve([]),
-      GscAiRepository.listPages(project.id, { start: utcFrom, end: utcTo }),
-      TrafficRepository.pagesByChannel(project.id, zoneStart, zoneEnd),
-    ]);
+  const [
+    index,
+    botRoles,
+    crawlRows,
+    crawlersDataFrom,
+    searchRows,
+    aiRows,
+    visitRows,
+  ] = await Promise.all([
+    IndexService.getOverview(project.id, now),
+    CrawlersRepository.botStatusTotals(project.id, utcFrom, utcTo),
+    CrawlersRepository.pageTotals(project.id, utcFrom, utcTo, null),
+    CrawlersRepository.firstDate(project.id),
+    searchEnd
+      ? GscHistoryRepository.aggregatePages(
+          project.id,
+          { start: addDays(searchEnd, -(days - 1)), end: searchEnd },
+          SEARCH_PAGE_LIMIT,
+        )
+      : Promise.resolve([]),
+    GscAiRepository.listPages(project.id, { start: utcFrom, end: utcTo }),
+    TrafficRepository.pagesByChannel(project.id, zoneStart, zoneEnd),
+  ]);
   const from = zonedDayStart(zoneStart, timeZone);
   const to = zonedDayStart(addDays(zoneEnd, 1), timeZone);
   const [clickRows, signupRows, stores] = await Promise.all([
@@ -298,13 +307,13 @@ export async function loadPages(project: HubProject, days: number, now: Date) {
   }
 
   // Crawls, search and AI numbers fill in rows; they add none (bots probe
-  // paths that are not pages).
+  // paths that are not pages). Uptime monitors are no crawlers.
   const roles = new Map(
     botRoles.map((row) => [row.bot, crawlerKind(row.role, row.operator)]),
   );
   for (const row of crawlRows) {
     const page = rows.get(row.path);
-    if (!page) continue;
+    if (!page || row.operator === MONITORING_OPERATOR) continue;
     const kind = roles.get(row.bot) ?? "other";
     const bad =
       row.statusClass === "4xx" || row.statusClass === "5xx" ? row.requests : 0;
@@ -389,6 +398,9 @@ export async function loadPages(project: HubProject, days: number, now: Date) {
     sources: context.sources,
     freshness: context.freshness,
     searchThrough: context.searchThrough,
+    /** The first UTC day with crawler data: Cloudflare backfills a new
+     *  zone over a few runs, so a range may start before it. */
+    crawlersDataFrom,
     counts,
     pages,
   };

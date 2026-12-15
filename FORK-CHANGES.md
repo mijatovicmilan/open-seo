@@ -156,14 +156,17 @@ upstream's version and re-apply the marked lines (each carries a
   - **Crawlers** (Cloudflare): finds the zone by the project's domain (or a
     configured Zone ID), reads the zone's real `httpRequestsAdaptiveGroups`
     limits, and each hour re-reads the last three UTC days and backfills
-    older days the plan keeps (8 days and 40 queries per run at most,
-    hour by hour when a day overflows a page; a rate-limit stop keeps what
-    was read). Requests to the site's host (apex and www) classify through
+    older days the plan keeps (31 on the Free plan; 16 days and 40
+    queries per run at most, hour by hour when a day overflows a page; a
+    rate-limit stop keeps what was read). Requests to the site's host (apex and www) classify through
     the registry; unknown bots that look like AI keep their own name under
     the `probably_ai` operator, everything else unknown is "Other bot",
-    browsers are dropped. The screen shows totals, AI and search share,
-    errors, status classes, requests per day by kind, bots by operator and
-    role, and paths per bot.
+    browsers are dropped. The screen shows 7 or 28 days (the Free plan's
+    31-day limit): totals, AI and search share, errors, status classes,
+    requests per day by kind, bots by operator and role, and paths per
+    bot, with the first day that has data while older days still load.
+    Uptime monitors (operator `monitoring`) stay on this screen but count
+    in no Discovery column or insight.
   - **Index**: `gsc_ai` copies Search Console's generativeAi scope (web,
     webMultimodal, discover) daily, site totals for 16 months and per-page
     rows; `url_inspection` queues every live site page, 20 inspections an
@@ -198,8 +201,13 @@ upstream's version and re-apply the marked lines (each carries a
     rating changes become `cwv_change` annotations; Sentry hourly for the
     projects listed in its settings, issues of the last 14 days with first
     release and on-site page, and new issues, regressions, releases and
-    error spikes as annotations. The screen shows Core Web Vitals, the
-    Sentry issues and a timeline of every annotation.
+    error spikes as annotations (development builds' releases, `.dev@`,
+    left out). A project is the site's or the mobile app's (its platform,
+    or the settings' app projects); the app's marks are stored under the
+    `sentry_app` source, which the page drawers, the change read and the
+    insights never read. The screen shows Core Web Vitals, the errors of
+    the site or the app, the Sentry issues and a timeline of every
+    annotation.
   - **Discovery** (`src/server/features/hub/discovery/`, screen
     `DiscoveryScreen.tsx` with `src/client/features/hub/discovery/`): one
     row per site page or page seen in visits, joined from the area services

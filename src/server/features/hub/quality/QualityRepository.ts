@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
@@ -8,6 +8,7 @@ import {
   hubTrafficDaily,
 } from "@/db/schema";
 import { chunkForInsert } from "../hubDb";
+import { APP_ANNOTATION_SOURCE } from "./annotationScope";
 
 // Seenly growth hub, area F (Quality): Chrome UX Report history, Sentry
 // issues and the chart annotations, keyed by project_id. Callers authorize
@@ -209,11 +210,37 @@ async function replaceAnnotations(
   ]);
 }
 
-/** Every source's annotations from `fromDate` on, newest first. */
+/** Removes one source's annotations by external id: marks that moved to
+ *  the other scope when a Sentry project's scope changed. */
+async function deleteAnnotations(
+  projectId: string,
+  source: string,
+  externalIds: readonly string[],
+): Promise<void> {
+  if (externalIds.length === 0) return;
+  // Two bound parameters besides the ids.
+  await runBatch((tx) =>
+    chunkForInsert(externalIds, 2).map((ids) =>
+      tx
+        .delete(hubAnnotations)
+        .where(
+          and(
+            eq(hubAnnotations.projectId, projectId),
+            eq(hubAnnotations.source, source),
+            inArray(hubAnnotations.externalId, ids),
+          ),
+        ),
+    ),
+  );
+}
+
+/** Annotations from `fromDate` on, newest first: every source's, or only
+ *  the site's ("web" leaves the mobile app's out). */
 async function listAnnotations(
   projectId: string,
   fromDate: string,
   limit: number,
+  scope: "web" | "all",
 ): Promise<AnnotationRow[]> {
   return db
     .select()
@@ -222,6 +249,9 @@ async function listAnnotations(
       and(
         eq(hubAnnotations.projectId, projectId),
         gte(hubAnnotations.date, fromDate),
+        scope === "web"
+          ? ne(hubAnnotations.source, APP_ANNOTATION_SOURCE)
+          : undefined,
       ),
     )
     .orderBy(desc(hubAnnotations.date), desc(hubAnnotations.at))
@@ -238,5 +268,6 @@ export const QualityRepository = {
   listSentryIssues,
   upsertAnnotations,
   replaceAnnotations,
+  deleteAnnotations,
   listAnnotations,
 } as const;

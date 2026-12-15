@@ -70,7 +70,8 @@ export type RulePage = {
   reason: { key: string; label: string; fix: string } | null;
   bing: BingState;
   /** AI crawler requests (training, AI search, user fetch, probably AI)
-   *  in the last 28 days, and the busiest of those bots. */
+   *  in the last 28 days (the days with crawler data among them), and the
+   *  busiest of those bots. */
   aiCrawls: number;
   aiBots: string[];
   /** Crawler requests in the last 7 days, the 4xx and 5xx among them, and
@@ -103,11 +104,16 @@ export type RuleInput = {
   searchClicks: ReadonlyMap<string, DaySeries>;
   /** Search Console's newest final day; null without history. */
   searchThrough: string | null;
+  /** How many of the last 28 days have crawler data: fewer while a new
+   *  Cloudflare zone is still being backfilled. */
+  crawlDays: number;
   annotations: readonly RuleAnnotation[];
 };
 
-// AI bots that read a page every few days, not one weekly sitemap sweep.
+// AI bots that read a page every few days, not one weekly sitemap sweep,
+// judged over at least a week of crawler data.
 const MIN_AI_CRAWLS = 10;
+const MIN_CRAWL_DAYS = 7;
 const MIN_BOT_ERRORS = 3;
 const MIN_ERROR_SHARE = 0.1;
 // A drop is two 14-day windows; it must hold on the last two days and
@@ -154,21 +160,23 @@ function aiUnvisited(
   input: RuleInput,
 ): InsightCandidate | null {
   if (!input.connected.cloudflare || !input.connected.traffic) return null;
+  if (input.crawlDays < MIN_CRAWL_DAYS) return null;
   if (page.notMeantToRank || page.aiCrawls < MIN_AI_CRAWLS) return null;
   if (page.aiVisits90 > 0) return null;
+  const days = input.crawlDays;
   return {
     key: `ai_unvisited:${page.path}`,
     kind: "ai_unvisited",
     path: page.path,
     title: `AI bots read ${page.path}, nobody came from AI`,
-    body: `${list(page.aiBots)} read it ${page.aiCrawls} times in 28 days, but no visit in 90 days came from an AI assistant. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
+    body: `${list(page.aiBots)} read it ${page.aiCrawls} times in ${days} days, but no visit in 90 days came from an AI assistant. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
     severity: "info",
     value: Math.min(60, 15 + page.aiCrawls),
     effort: 2,
     evidence: {
       sources: [SOURCE.cloudflare, SOURCE.traffic],
       facts: [
-        { label: "AI crawler requests, 28 days", value: page.aiCrawls },
+        { label: `AI crawler requests, ${days} days`, value: page.aiCrawls },
         { label: "Visits from AI assistants, 90 days", value: 0 },
       ],
     },

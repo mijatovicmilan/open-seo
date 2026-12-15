@@ -18,14 +18,14 @@ function CrawlersRoute() {
   return (
     <CrawlersScreen
       projectId={projectId}
-      view={{ days: search.days ?? 30, bot: search.bot ?? null }}
+      view={{ days: search.days ?? 28, bot: search.bot ?? null }}
       onView={(next) =>
         void navigate({
           search: (prev) => {
             const days = next.days ?? prev.days;
             const bot = "bot" in next ? next.bot : prev.bot;
             return {
-              ...(days && days !== 30 ? { days } : {}),
+              ...(days && days !== 28 ? { days } : {}),
               ...(bot ? { bot } : {}),
             };
           },

@@ -12,6 +12,9 @@ export const OTHER_OPERATOR_ID = "other";
 /** Undeclared bots that look like AI (an AI category or hint) but that no
  *  list ties to an operator. */
 export const PROBABLY_AI_OPERATOR = "probably_ai";
+/** Uptime monitors (Better Stack, Sentry's uptime checks): they hit the
+ *  same few paths all day, so page-level crawler numbers leave them out. */
+export const MONITORING_OPERATOR = "monitoring";
 const GENERIC_BOT = /bot\b|bot\/|crawl|spider|slurp|fetcher|scraper|headless/i;
 
 export type UserAgentMatch = {

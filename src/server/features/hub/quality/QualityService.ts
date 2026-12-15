@@ -1,10 +1,12 @@
 import type { CruxMetric } from "@/types/schemas/hub-quality";
 import { utcDaysBefore } from "../hubDb";
+import { APP_ANNOTATION_SOURCE } from "./annotationScope";
 import { QualityRepository } from "./QualityRepository";
 
 // Seenly growth hub, area F (Quality): what the Quality screen shows. The
 // origin's Core Web Vitals history, the latest numbers per page, Sentry
-// issues of the last 30 days and every source's annotations.
+// issues of the last 30 days and every source's annotations, each with its
+// scope: the site, or the mobile app (its Sentry projects).
 
 const ISSUE_DAYS = 30;
 const ISSUE_LIMIT = 200;
@@ -30,6 +32,7 @@ async function getOverview(projectId: string) {
       projectId,
       utcDaysBefore(now, ANNOTATION_DAYS),
       ANNOTATION_LIMIT,
+      "all",
     ),
   ]);
 
@@ -62,7 +65,11 @@ async function getOverview(projectId: string) {
       })),
     pages: [...pages.values()],
     issues: issues.map(({ projectId: _project, ...issue }) => issue),
-    annotations: annotations.map(({ projectId: _project, ...note }) => note),
+    annotations: annotations.map(({ projectId: _project, ...note }) =>
+      note.source === APP_ANNOTATION_SOURCE
+        ? { ...note, source: "sentry", scope: "app" as const }
+        : { ...note, scope: "web" as const },
+    ),
   };
 }
 

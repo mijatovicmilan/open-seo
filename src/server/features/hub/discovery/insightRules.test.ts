@@ -55,6 +55,7 @@ function input(
     pages,
     searchClicks: new Map(),
     searchThrough: THROUGH,
+    crawlDays: 28,
     annotations: [],
     ...overrides,
   };
@@ -121,6 +122,13 @@ describe("insight rules", () => {
       expect(runInsightRules(input([miss]))).toEqual([]);
     },
   );
+
+  it("judges AI reads only over the days with crawler data", () => {
+    const read = page({ aiCrawls: 12, aiBots: ["GPTBot"] });
+    expect(runInsightRules(input([read], { crawlDays: 3 }))).toEqual([]);
+    const [found] = runInsightRules(input([read], { crawlDays: 8 }));
+    expect(found?.body).toContain("12 times in 8 days");
+  });
 
   it("says nothing about a source that is not connected", () => {
     const found = runInsightRules(

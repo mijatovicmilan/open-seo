@@ -130,7 +130,13 @@ export function CwvPanel({
       [...new Set(rows.map((row) => row.periodEnd))],
       (key) => key,
     );
-    const notes = notesByPoint(keys, data.annotations, 7);
+    // The site's marks only: an app release says nothing about the site.
+    const notes = notesByPoint(
+      keys,
+      data.annotations,
+      7,
+      (note) => note.scope === "web",
+    );
     return keys.map((key) => ({
       key,
       label: `28 days to ${shortDay(key)}`,

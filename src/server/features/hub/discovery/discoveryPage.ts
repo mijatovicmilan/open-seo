@@ -1,6 +1,7 @@
 import { reverse, sort } from "remeda";
 import { normalizeHost } from "@/shared/hubPath";
 import { pageSection } from "@/shared/pageSection";
+import { MONITORING_OPERATOR } from "@/shared/trafficSources";
 import { crawlerKind } from "../crawlers/CrawlersService";
 import { utcDay } from "../hubDb";
 import { googleState } from "../index/pageStatus";
@@ -173,6 +174,7 @@ export async function loadPage(input: {
         project.id,
         addDays(end, -CHANGE_LOOKBACK_DAYS),
         ANNOTATION_LIMIT,
+        "web",
       ),
       DiscoveryRepository.searchDays(project.id, start, end),
     ]);
@@ -185,7 +187,7 @@ export async function loadPage(input: {
 
   for (const row of crawls) {
     const day = dayOf(row.date);
-    if (!day) continue;
+    if (!day || row.operator === MONITORING_OPERATOR) continue;
     const kind = crawlerKind(row.role, row.operator);
     if (AI_KINDS.has(kind)) day.crawl.ai += row.requests;
     else if (kind === "search_engine") day.crawl.search += row.requests;

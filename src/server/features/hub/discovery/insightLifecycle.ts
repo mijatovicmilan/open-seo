@@ -47,13 +47,18 @@ export function planInsights(
 ): InsightPlan {
   const byKey = new Map(stored.map((row) => [row.key, row]));
   const weekAgo = new Date(now.getTime() - 7 * DAY_MS).toISOString();
+  const firing = new Set(candidates.map((candidate) => candidate.key));
   // Whatever the owner did with them: clearing the inbox does not refill it.
-  let shown = stored.filter((row) => row.firstSeenAt >= weekAgo).length;
+  // One that went away by itself before anyone acted on it gives its slot back.
+  const withdrewUntouched = (row: StoredInsight) =>
+    (row.clearedAt !== null || !firing.has(row.key)) &&
+    (row.status === "new" || row.status === "seen");
+  let shown = stored.filter(
+    (row) => row.firstSeenAt >= weekAgo && !withdrewUntouched(row),
+  ).length;
   const plan: InsightPlan = { insert: [], update: [], clear: [], held: 0 };
-  const firing = new Set<string>();
 
   for (const candidate of sort([...candidates], (a, b) => rank(b) - rank(a))) {
-    firing.add(candidate.key);
     const row = byKey.get(candidate.key);
     if (row && (!row.clearedAt || row.status === "dismissed")) {
       plan.update.push({ id: row.id, candidate, reopen: false });

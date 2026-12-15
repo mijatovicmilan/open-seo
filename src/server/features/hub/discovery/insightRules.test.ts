@@ -298,6 +298,19 @@ describe("insight lifecycle", () => {
     expect(plan.insert[0]?.key).toBe(`k${WEEKLY_CAP + 2}`);
   });
 
+  it("gives back the slots of insights that went away before anyone acted", () => {
+    const untouched = Array.from({ length: WEEKLY_CAP }, (_, i) =>
+      stored({
+        id: `old-${i}`,
+        key: `old${i}`,
+        firstSeenAt: "2026-12-14T00:00:00Z",
+      }),
+    );
+    const plan = planInsights([candidate("site")], untouched, NOW);
+    expect(plan.insert.map((item) => item.key)).toEqual(["site"]);
+    expect(plan.held).toBe(0);
+  });
+
   it.each([
     [stored({ status: "new", firstSeenAt: "2026-11-20T00:00:00Z" }), "expired"],
     [stored({ status: "new", firstSeenAt: "2026-12-10T00:00:00Z" }), "new"],

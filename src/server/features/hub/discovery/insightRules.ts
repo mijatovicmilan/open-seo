@@ -8,6 +8,7 @@ import type {
   GoogleState,
   NotMeantToRank,
 } from "../index/pageStatus";
+import { AI_READ_MIN_CRAWLS } from "@/types/schemas/hub-discovery";
 import { addDays } from "../hubDb";
 import { rank } from "./insightLifecycle";
 import type { DaySeries } from "./changeRead";
@@ -116,7 +117,6 @@ export type RuleInput = {
 
 // AI bots that read a page every few days, not one weekly sitemap sweep,
 // judged over at least a week of crawler data.
-const MIN_AI_CRAWLS = 10;
 const MIN_CRAWL_DAYS = 7;
 const MIN_BOT_ERRORS = 3;
 const MIN_ERROR_SHARE = 0.1;
@@ -168,7 +168,7 @@ function aiUnvisited(input: RuleInput): InsightCandidate | null {
     input.pages.filter(
       (page) =>
         !page.notMeantToRank &&
-        page.aiCrawls >= MIN_AI_CRAWLS &&
+        page.aiCrawls >= AI_READ_MIN_CRAWLS &&
         page.aiVisits90 === 0,
     ),
     (a, b) => b.aiCrawls - a.aiCrawls || a.path.localeCompare(b.path),
@@ -186,7 +186,7 @@ function aiUnvisited(input: RuleInput): InsightCandidate | null {
     kind: "ai_unvisited",
     path: null,
     title: `AI bots read ${read.length === 1 ? "1 page" : `${read.length} pages`}, but no one came from AI`,
-    body: `${bots.length > 0 ? list(bots) : "AI bots"} read ${read.length === 1 ? "it" : "each"} at least ${MIN_AI_CRAWLS} times in ${days} days, but no visit in 90 days came from an AI assistant. Most read: ${inline.join(", ")}${more > 0 ? ` and ${more} more` : ""}. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
+    body: `${bots.length > 0 ? list(bots) : "AI bots"} read ${read.length === 1 ? "it" : "each"} at least ${AI_READ_MIN_CRAWLS} times in ${days} days, but no visit in 90 days came from an AI assistant. Most read: ${inline.join(", ")}${more > 0 ? ` and ${more} more` : ""}. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
     severity: "info",
     value: Math.min(60, 15 + top.aiCrawls),
     effort: 2,

@@ -31,6 +31,10 @@ export const DISCOVERY_FILTER_LABELS: Record<DiscoveryFilter, string> = {
 };
 
 /** The fields a filter reads, so the screen and the MCP tool agree. */
+/** AI-bot reads that count as "read by AI bots": every few days, not one
+ *  weekly sitemap sweep. The filter and the inbox insight share it. */
+export const AI_READ_MIN_CRAWLS = 10;
+
 type FilterablePage = {
   google: string;
   notMeantToRank: string | null;
@@ -48,7 +52,11 @@ export function matchesFilter(
     case "all":
       return true;
     case "ai_no_visits":
-      return page.crawl.ai > 0 && page.visits.ai === 0;
+      return (
+        page.crawl.ai >= AI_READ_MIN_CRAWLS &&
+        page.visits.ai === 0 &&
+        page.notMeantToRank === null
+      );
     case "visited_not_indexed":
       return (
         page.visits.total > 0 &&

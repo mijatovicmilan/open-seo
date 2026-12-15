@@ -52,7 +52,7 @@ export const appStoreConnector = defineConnector<Config>({
   credential: {
     provider: "app_store_connect",
     label: "App Store Connect API key",
-    help: "Users and Access → Integrations → App Store Connect API: a key with the Admin or Sales and Reports role.",
+    help: "Users and Access → Integrations → App Store Connect API: a team key with the Sales and Reports role. Apple needs an Admin key once to start the reports; after that this key reads them.",
     fields: [
       { name: "keyId", label: "Key ID", env: "APP_STORE_CONNECT_KEY_ID" },
       {

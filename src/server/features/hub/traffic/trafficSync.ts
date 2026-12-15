@@ -23,7 +23,7 @@ import { addDays, zonedDay } from "./zonedDays";
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the
 // posthog_traffic connector's run. Reads the project's PostHog analytics
 // source over HogQL (never writes to PostHog): sessions per landing page
-// and channel, the first cta_clicked per click_id and the first
+// and channel, the first site event per click_id (the click) and the first
 // account_created per click_id. The first run reads 90 days; later runs
 // re-read the last 3 days (sessions that span midnight, late events) and
 // whatever a pause left out.
@@ -57,7 +57,6 @@ const clickRow = z.tuple([
   z.string(),
   z.string(),
   z.string(),
-  num,
 ]);
 const signupRow = z.tuple([z.string(), z.string(), z.string()]);
 
@@ -144,10 +143,10 @@ function toClick(
   };
 }
 
-function toSignup([clickId, person, createdAt]: z.infer<
+function toSignup([clickId, subject, createdAt]: z.infer<
   typeof signupRow
 >): SignupRow | null {
-  const id = clickId || (person ? `${NO_CLICK_PREFIX}${person}` : "");
+  const id = clickId || (subject ? `${NO_CLICK_PREFIX}${subject}` : "");
   return id
     ? { clickId: id, createdAt: new Date(createdAt).toISOString() }
     : null;
@@ -172,7 +171,6 @@ export async function syncPosthogTraffic(
   let sessions = 0;
   let rowsWritten = 0;
   let clicks = 0;
-  let clicksWithoutId = 0;
   let signups = 0;
   let newest: string | null = null;
   for (const window of windows(start, today)) {
@@ -226,21 +224,14 @@ export async function syncPosthogTraffic(
     }
     rowsWritten += traffic.length + ctaClicks.length + accounts.length;
     clicks += ctaClicks.length;
-    clicksWithoutId += clickRows
-      .filter(([clickId]) => !clickId)
-      .reduce((total, row) => total + row[9], 0);
     signups += accounts.length;
   }
   await ctx.saveState({ through: today });
 
   const days = (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1;
-  const parts = [
-    `${sessions} sessions over ${days} days`,
-    `${clicks} CTA clicks`,
-    `${signups} signups`,
-  ];
-  if (clicksWithoutId > 0) {
-    parts.push(`${clicksWithoutId} cta_clicked events carry no click_id`);
-  }
-  return { rowsWritten, dataThrough: newest, message: parts.join(", ") };
+  return {
+    rowsWritten,
+    dataThrough: newest,
+    message: `${sessions} sessions over ${days} days, ${clicks} clicks, ${signups} signups`,
+  };
 }

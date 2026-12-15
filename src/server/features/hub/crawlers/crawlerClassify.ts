@@ -1,6 +1,7 @@
 import {
   classifyUserAgent,
   OTHER_OPERATOR_ID,
+  PROBABLY_AI_OPERATOR,
   type BotRole,
 } from "@/shared/trafficSources";
 import { HTTP_STATUS_CLASSES } from "@/shared/hubEnums";
@@ -12,10 +13,6 @@ import { HTTP_STATUS_CLASSES } from "@/shared/hubEnums";
 // agent carries an AI hint): those keep their own name under the
 // "probably_ai" operator, so the screen can show them apart and flagged.
 // Browsers are not crawlers and are dropped.
-
-/** Operator id for undeclared bots that look like AI. Not a registry
- *  operator: nothing confirms who runs them. */
-export const PROBABLY_AI_OPERATOR = "probably_ai";
 
 export type HttpStatusClass = (typeof HTTP_STATUS_CLASSES)[number];
 
@@ -34,7 +31,7 @@ const AI_CATEGORY = /\bAI\b/;
 const AI_HINT =
   /\.ai\b|\bai[-_ ]?(?:bot|agent|crawler|search|assistant|fetch)|(?:bot|agent|crawler)[-_ ]?ai\b|gpt|\bllm|openai|anthropic|claude|gemini|copilot|perplexity|deepseek|mistral|qwen/i;
 
-// The bot's own token: "compatible; KeenableBot/1.0", a token ending in
+// The bot's own token: "compatible; FooBot/1.0", a token ending in
 // bot/crawler/spider/agent, or the leading product of a non-browser UA.
 const COMPATIBLE_TOKEN = /compatible;\s*([A-Za-z][\w.-]{1,40})/i;
 const BOT_TOKEN =
@@ -68,7 +65,7 @@ export function classifyCrawler(
     };
   }
   // Anything Cloudflare verified counts, whatever its UA says, and so does a
-  // UA with a bot's "+https://…" info link ("HatchFeed/1.0 (+https://…)").
+  // UA with a bot's "+https://…" info link ("FooFeed/1.0 (+https://…)").
   if (!match && !verified && !BOT_INFO_LINK.test(userAgent)) return null;
   if (AI_CATEGORY.test(verifiedBotCategory) || AI_HINT.test(userAgent)) {
     return {

@@ -210,6 +210,7 @@ CREATE TABLE "hub_revenue_daily" (
 	"revenue" integer NOT NULL,
 	"refunds" integer NOT NULL,
 	"refund_count" integer NOT NULL,
+	"active_subscriptions" integer,
 	CONSTRAINT "hub_revenue_daily_project_id_provider_date_currency_pk" PRIMARY KEY("project_id","provider","date","currency")
 );
 --> statement-breakpoint

@@ -2,7 +2,8 @@ import { sort } from "remeda";
 import { UNKNOWN_CHANNEL } from "@/types/schemas/hub-traffic";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): which
-// click a signup is credited to. The site sends cta_clicked {click_id} and
+// click a signup is credited to. The standard is the click_id property, not
+// an event name: the first site event carrying a click_id is the click, and
 // the app sends account_created {click_id}; a signup belongs to the click
 // of its click_id when that click came at most 7 days before it. Its
 // channel is the entry channel of the session the click was in; its page
@@ -15,8 +16,10 @@ const SIGNUP_WINDOW_MS = 7 * DAY_MS;
 // click is the same visit.
 const CLOCK_SKEW_MS = 5 * 60_000;
 
-/** Stored click_id of an account that carried none (one per PostHog
- *  person), so it still counts, as Unknown. */
+/** Stored click_id of an account that carried none, followed by its
+ *  pseudonymous analytics subject id (one row per subject), so it still
+ *  counts, as Unknown. hub_signups is keyed by click_id; a clean key for
+ *  these would need its own column. */
 export const NO_CLICK_PREFIX = "no-click:";
 
 export type JoinedSignup = {

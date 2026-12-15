@@ -41,8 +41,8 @@ const errorBody = z.object({
   errors: z.array(z.object({ detail: z.string().optional() })).optional(),
 });
 
-/** `forbidden` replaces the 403 message where the usual role advice does
- *  not fit. Apple's own detail is added to it. */
+/** `forbidden` replaces the 403 message (Apple's detail left out) where the
+ *  usual role advice does not fit. */
 async function failure(
   response: Response,
   what: string,
@@ -56,9 +56,8 @@ async function failure(
     );
   }
   if (response.status === 403) {
-    const advice =
-      forbidden ??
-      `App Store Connect does not let this key ${what}. Give the key the Admin or Sales and Reports role.`;
+    if (forbidden) throw new HubSetupError(forbidden);
+    const advice = `App Store Connect does not let this key ${what}. Give the key the Admin or Sales and Reports role.`;
     throw new HubSetupError(detail ? `${advice} (Apple: ${detail})` : advice);
   }
   if (response.status === 404) {
@@ -147,7 +146,7 @@ export async function createOngoingRequest(token: string, appId: string) {
     await failure(
       response,
       "request analytics reports",
-      "App Store Connect refused to start this app's daily analytics reports with this key. Starting them is a one-time step that needs a team key with the Admin role; reading them later does not.",
+      "Apple needs an Admin key once to start the reports; after that this key reads them.",
     );
   }
   return z.object({ data: requestItem }).parse(await response.json()).data.id;

@@ -44,9 +44,10 @@ export const hubTrafficDaily = sqliteTable(
   ],
 );
 
-// The site's cta_clicked events ({click_id, placement}), the first one per
-// click_id. path is the page clicked on (last-page credit); landing_path is
-// the session's first page (first-page credit).
+// The site's clicks: the first site event per click_id that carries one
+// (cta_clicked, website_web_app_clicked, ...), with its placement. path is
+// the page clicked on (last-page credit); landing_path is the session's
+// first page (first-page credit).
 export const hubCtaClicks = sqliteTable(
   "hub_cta_clicks",
   {

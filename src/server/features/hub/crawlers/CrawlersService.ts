@@ -1,11 +1,15 @@
 import { sort } from "remeda";
-import { operatorLabel, type BotRole } from "@/shared/trafficSources";
+import {
+  operatorLabel,
+  PROBABLY_AI_OPERATOR,
+  type BotRole,
+} from "@/shared/trafficSources";
 import {
   type CrawlerKind,
   type CrawlerRange,
 } from "@/types/schemas/hub-crawlers";
 import { utcDay, utcDaysBefore } from "../hubDb";
-import { PROBABLY_AI_OPERATOR, type HttpStatusClass } from "./crawlerClassify";
+import { type HttpStatusClass } from "./crawlerClassify";
 import { CrawlersRepository } from "./CrawlersRepository";
 
 // Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): what the
@@ -33,12 +37,6 @@ function emptyKinds(): Record<CrawlerKind, number> {
 function kindOf(role: BotRole, operator: string): CrawlerKind {
   if (role !== "undeclared") return role;
   return operator === PROBABLY_AI_OPERATOR ? "probably_ai" : "other";
-}
-
-function labelOf(operator: string): string {
-  return operator === PROBABLY_AI_OPERATOR
-    ? "Unknown operator"
-    : operatorLabel(operator);
 }
 
 function rangeOf(days: CrawlerRange, now: Date) {
@@ -75,7 +73,7 @@ async function getOverview(
     const bot = bots.get(row.bot) ?? {
       bot: row.bot,
       operator: row.operator,
-      operatorLabel: labelOf(row.operator),
+      operatorLabel: operatorLabel(row.operator),
       kind: kindOf(row.role, row.operator),
       requests: 0,
       verified: 0,

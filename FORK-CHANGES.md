@@ -152,7 +152,54 @@ upstream's version and re-apply the marked lines (each carries a
   Quality), each screen showing its Connect state until a source is
   connected. The app is shown as Seenly (text wordmark, page titles).
   `HUB_DRY_OUTBOUND=1` makes IndexNow (and later Bing) submissions log
-  instead of send.
+  instead of send. The sources:
+  - **Crawlers** (Cloudflare): finds the zone by the project's domain (or a
+    configured Zone ID), reads the zone's real `httpRequestsAdaptiveGroups`
+    limits, and each hour re-reads the last three UTC days and backfills
+    older days the plan keeps (8 days and 40 queries per run at most,
+    hour by hour when a day overflows a page; a rate-limit stop keeps what
+    was read). Requests to the site's host (apex and www) classify through
+    the registry; unknown bots that look like AI keep their own name under
+    the `probably_ai` operator, everything else unknown is "Other bot",
+    browsers are dropped. The screen shows totals, AI and search share,
+    errors, status classes, requests per day by kind, bots by operator and
+    role, and paths per bot.
+  - **Index**: `gsc_ai` copies Search Console's generativeAi scope (web,
+    webMultimodal, discover) daily, site totals for 16 months and per-page
+    rows; `url_inspection` queues every live site page, 20 inspections an
+    hour, at most 1,000 in a rolling day, rechecks after 14/7/30 days,
+    "Check again" puts a page first; `bing_index` reads GetUrlInfo per page
+    (added to the Bing client) and derives indexed / crawled, no proof /
+    unknown with Bing's page impressions; `bing_ai` takes Bing AI
+    Performance CSV uploads (pages, queries, time series), the first
+    upload switches it on.
+  - **Traffic** (`posthog_traffic`, on by default once PostHog is the
+    analytics source): HogQL hourly, sessions per landing page, channel and
+    source (AI assistants from the registry's referrers and `utm_source`),
+    the first site event per `click_id` (any event name; the property is
+    the standard) and the first `account_created` per `click_id`. First
+    run backfills 90 days, later runs re-read 3. Signups by entry channel
+    or by first or last page, with the Unknown share and why.
+  - **Stores**: App Store Connect Analytics Reports (ES256 key, one ongoing
+    report request per app, which Apple lets only an Admin key create once;
+    detailed Discovery and Engagement plus App Downloads, re-read over 14
+    days) and Google Play's store performance export by traffic source from
+    the reports bucket (service account, UTF-16 CSV, newest two months)
+    into `hub_store_daily`; campaigns are matched to the site page whose
+    slug they carry.
+  - **Revenue**: Paddle (read only, sandbox or live by key prefix) and
+    RevenueCat (API v2 daily charts, untested without a key) write through
+    one shared sync (400-day first read, then the last 7 days): new trials,
+    new subscriptions, trial conversions, revenue and refunds per currency,
+    and paid subscriptions active at each day's end. Stripe is one more
+    reader.
+  - **Quality**: CrUX History for the origin (all devices, phones,
+    desktops) and its top pages daily (a 404 is "no field data yet"),
+    rating changes become `cwv_change` annotations; Sentry hourly for the
+    projects listed in its settings, issues of the last 14 days with first
+    release and on-site page, and new issues, regressions, releases and
+    error spikes as annotations. The screen shows Core Web Vitals, the
+    Sentry issues and a timeline of every annotation.
 
 Our own files:
 
@@ -190,8 +237,10 @@ Our own files:
   `hub-discovery` `.schema.ts` (+ `src/db/pg/` mirrors),
   `src/shared/hubConnectors.ts`, `src/shared/hubEnums.ts`,
   `src/shared/hubPath.ts`, `src/shared/trafficSources.ts`,
+  `src/shared/trafficOperators.ts`,
   `src/server/features/hub/`, `src/server/lib/dryOutbound.ts`,
-  `src/serverFunctions/hub.ts`, `src/types/schemas/hub.ts`,
+  `src/serverFunctions/hub.ts` and `hub-*.ts`, `src/types/schemas/hub.ts`
+  and `hub-*.ts`,
   `src/client/features/hub/`, `src/client/styles/optic/hub.css`,
   `src/routes/_app/p/$projectId/discovery.tsx`, `crawlers.tsx`,
   `indexing.tsx`, `traffic.tsx`, `stores.tsx`, `revenue.tsx`, `quality.tsx`
@@ -270,7 +319,7 @@ Our own files:
 | `src/routes/_app/p/$projectId/settings/integrations.tsx` (growth hub)                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `SourcesSection` before the embed settings                                                                                                                                                                                                                                                                                                                                                           | Hub connectors                                                                                                                                       |
 | `src/client/components/Wordmark.tsx`, `src/client/lib/pageHead.ts`, `src/routes/__root.tsx`, `src/client/styles/app.css`                                                                                                                                                                                                                                                                                                                                                                                                    | `Wordmark` renders a "Seenly" text wordmark (`optic/hub.css`); page titles end in "Seenly"                                                                                                                                                                                                                                                                                                           | The app is shown as Seenly (display only)                                                                                                            |
 | `src/server/features/indexnow/services/IndexNowService.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `postToEngine` logs instead of sending when `HUB_DRY_OUTBOUND=1`                                                                                                                                                                                                                                                                                                                                     | No search engine is notified from a development copy                                                                                                 |
-| `.env.example`, `.gitignore` (growth hub)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `HUB_DRY_OUTBOUND` and the hub's `.env` key names; `.secrets/` ignored                                                                                                                                                                                                                                                                                                                               | Dev safety; local key files stay out of git                                                                                                          |
+| `.env.example`, `.gitignore` (growth hub)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `HUB_DRY_OUTBOUND` and the hub's `.env` key names; `.secrets` ignored                                                                                                                                                                                                                                                                                                                                | Dev safety; local key files stay out of git                                                                                                          |
 | `package.json`, `.gitignore`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `docker:up` script (`scripts/docker-up.mjs`); `.backups/` ignored                                                                                                                                                                                                                                                                                                                                    | One command starts or updates the local Docker app with a backup first                                                                               |
 
 ## Hidden upstream features

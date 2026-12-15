@@ -16,6 +16,18 @@ describe("classifyCrawler", () => {
     });
   });
 
+  it("names registry agents before guessing AI from the user agent", () => {
+    expect(
+      classifyCrawler(
+        "HatchFeed/1.0 (+https://agent.meta.ai; link preview)",
+        "",
+      ),
+    ).toMatchObject({ bot: "HatchFeed", operator: "meta", role: "user_fetch" });
+    expect(
+      classifyCrawler("SentryUptimeBot/1.0 (+http://docs.sentry.io/)", ""),
+    ).toMatchObject({ operator: "monitoring", role: "undeclared" });
+  });
+
   it("drops browsers unless Cloudflare verified them as a bot", () => {
     const chrome =
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
@@ -31,25 +43,22 @@ describe("classifyCrawler", () => {
     // Cloudflare's AI category, with no AI hint in the user agent.
     expect(
       classifyCrawler(
-        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ShapBot/0.1.0",
+        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; NewBot/0.1.0",
         "AI Search",
       ),
     ).toEqual({
-      bot: "ShapBot",
+      bot: "NewBot",
       operator: "probably_ai",
       role: "undeclared",
       verified: true,
     });
     // An .ai domain in an unverified bot's user agent.
     expect(
-      classifyCrawler(
-        "HatchFeed/1.0 (+https://agent.meta.ai; link preview)",
-        "",
-      ),
-    ).toMatchObject({ bot: "HatchFeed", operator: "probably_ai" });
+      classifyCrawler("NewFeed/1.0 (+https://agent.example.ai; preview)", ""),
+    ).toMatchObject({ bot: "NewFeed", operator: "probably_ai" });
     // An unknown bot with no AI sign stays "Other bot".
     expect(
-      classifyCrawler("SentryUptimeBot/1.0 (+http://docs.sentry.io/)", ""),
+      classifyCrawler("PlainCheck/1.0 (+https://example.com/bot)", ""),
     ).toMatchObject({ bot: "Other bot", operator: "other" });
   });
 });

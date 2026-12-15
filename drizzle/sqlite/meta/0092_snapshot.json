@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0c7ceb96-bdde-4c9b-8028-54720eb8cfb9",
+  "id": "c85ce1ae-26af-4696-88e6-317970a4bcb1",
   "prevId": "b3ddf196-347f-4012-88d8-e524815988c4",
   "tables": {
     "account_deletion_requests": {
@@ -10461,6 +10461,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "active_subscriptions": {
+          "name": "active_subscriptions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         }
       },

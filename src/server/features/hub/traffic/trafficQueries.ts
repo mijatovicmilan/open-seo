@@ -52,9 +52,11 @@ const CLICK_ID = "ifNull(toString(properties.click_id), '')";
 const first = (expr: string) =>
   `argMin(ifNull(toString(${expr}), ''), timestamp)`;
 
-/** The first cta_clicked per click_id in the range, with the page it was
- *  on and its session's landing page and entry channel. Clicks without a
- *  click_id come back as one row with an empty click_id and their count. */
+/** The click per click_id in the range: the first site event that carries
+ *  a click_id property, whatever its name (cta_clicked on one site,
+ *  website_web_app_clicked on another), with the page it was on and its
+ *  session's landing page and entry channel. account_created carries the
+ *  same click_id but is the signup, not the click. */
 export const CLICKS_QUERY = `SELECT
   ${CLICK_ID} AS click_id,
   min(timestamp) AS clicked_at,
@@ -64,23 +66,24 @@ export const CLICKS_QUERY = `SELECT
   ${first("session.$entry_pathname")} AS landing,
   ${first("session.$channel_type")} AS channel,
   ${first("session.$entry_referring_domain")} AS referring_domain,
-  ${first("session.$entry_utm_source")} AS utm_source,
-  count() AS clicks
+  ${first("session.$entry_utm_source")} AS utm_source
 FROM events
 WHERE ${EVENT_WINDOW}
-  AND event = 'cta_clicked'
+  AND event != 'account_created'
+  AND ${CLICK_ID} != ''
 GROUP BY click_id
 LIMIT ${HOGQL_ROW_CAP}`;
 
-/** The first account_created per click_id in the range. Accounts without a
- *  click_id are grouped per PostHog person instead (distinct_id), so each
+/** The first account_created per click_id in the range. Its distinct_id is
+ *  the project's pseudonymous analytics subject id, never a user id:
+ *  accounts without a click_id are grouped per subject instead, so each
  *  still counts once. */
 export const SIGNUPS_QUERY = `SELECT
   ${CLICK_ID} AS click_id,
-  if(${CLICK_ID} = '', distinct_id, '') AS person,
+  if(${CLICK_ID} = '', distinct_id, '') AS subject,
   min(timestamp) AS created_at
 FROM events
 WHERE ${EVENT_WINDOW}
   AND event = 'account_created'
-GROUP BY click_id, person
+GROUP BY click_id, subject
 LIMIT ${HOGQL_ROW_CAP}`;

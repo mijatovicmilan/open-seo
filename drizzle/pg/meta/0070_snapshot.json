@@ -1,5 +1,5 @@
 {
-  "id": "05431332-0860-4652-87a1-1b92ef1e9156",
+  "id": "793feaff-c16f-4845-a8a7-3e523cb4670f",
   "prevId": "d6875fcf-4bb6-42d2-9823-8ee50eee4f9a",
   "version": "7",
   "dialect": "postgresql",
@@ -11187,6 +11187,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "active_subscriptions": {
+          "name": "active_subscriptions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

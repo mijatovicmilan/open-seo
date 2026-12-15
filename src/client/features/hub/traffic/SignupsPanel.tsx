@@ -64,7 +64,7 @@ function columns(view: View, total: number): GridColumn<Row>[] {
       header: "CTA clicks",
       width: "104px",
       align: "end",
-      help: "cta_clicked events with a click_id in this range, first per click_id.",
+      help: "Site events with a click_id in this range, first per click_id.",
       cell: (row) => fmtInt(row.clicks),
     },
     {
@@ -148,9 +148,9 @@ export function SignupsPanel({
           title="No CTA clicks or signups in this range"
           divider
         >
-          Signups are credited through a click_id: the site sends cta_clicked
-          with click_id and placement, and the app sends account_created with
-          the same click_id.
+          Signups are credited through a click_id: any site event that carries a
+          click_id property (with its placement) is the click, and the app sends
+          account_created with the same click_id.
         </SectionMessage>
       ) : (
         <>

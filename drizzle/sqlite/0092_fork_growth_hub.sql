@@ -238,6 +238,7 @@ CREATE TABLE `hub_revenue_daily` (
 	`revenue` integer NOT NULL,
 	`refunds` integer NOT NULL,
 	`refund_count` integer NOT NULL,
+	`active_subscriptions` integer,
 	PRIMARY KEY(`project_id`, `provider`, `date`, `currency`),
 	FOREIGN KEY (`project_id`) REFERENCES `projects`(`id`) ON UPDATE no action ON DELETE cascade
 );

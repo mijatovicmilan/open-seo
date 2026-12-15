@@ -7,6 +7,7 @@ import {
   filterValuesFromSearch,
   filterValuesToSearch,
 } from "@/client/lib/filterSearchParams";
+import { useMoney } from "@/client/lib/useMoney";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { removeTrackingKeywords } from "@/serverFunctions/rank-tracking";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
@@ -76,6 +77,7 @@ export function useKeywordView({
     onSearchChange({ sort: field, order: dir === "desc" ? "desc" : undefined });
   };
 
+  const money = useMoney();
   // Fork addition (FORK-CHANGES.md): every tracked keyword's Search Console
   // position, so the GSC column sorts across pages.
   const gscPositions = useKeywordGscPositions(
@@ -85,12 +87,12 @@ export function useKeywordView({
   const filtered = useMemo(
     () =>
       sortRows(
-        applyFilters(allRows, filters),
+        applyFilters(allRows, filters, money),
         sortField,
         sortDir,
         gscPositions,
       ),
-    [allRows, filters, sortField, sortDir, gscPositions],
+    [allRows, filters, money, sortField, sortDir, gscPositions],
   );
 
   // A page belongs to one sort and one set of filters; under another, the

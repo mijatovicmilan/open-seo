@@ -112,7 +112,7 @@ async function fetchDailyTotals(
     byDay.set(day, {
       clicks: row.clicks,
       impressions: row.impressions,
-      position: row.position,
+      position: row.position ?? 0,
     });
   }
   // Fork addition (FORK-CHANGES.md): the newest day Google calls final. With
@@ -162,7 +162,7 @@ async function fetchDay(projectId: string, day: string) {
       page,
       clicks: row.clicks,
       impressions: row.impressions,
-      position: row.position,
+      position: row.position ?? 0,
     });
   }
   const queryPages: QueryPageDayRow[] = [];
@@ -175,7 +175,7 @@ async function fetchDay(projectId: string, day: string) {
       page,
       clicks: row.clicks,
       impressions: row.impressions,
-      position: row.position,
+      position: row.position ?? 0,
     });
   }
   return { pages, queryPages };
@@ -205,7 +205,7 @@ async function fetchSegments(projectId: string, day: string) {
       device: device.toLowerCase(),
       clicks: row.clicks,
       impressions: row.impressions,
-      position: row.position,
+      position: row.position ?? 0,
     });
   }
   const querySegments: QueryPageSegmentDayRow[] = [];
@@ -219,7 +219,7 @@ async function fetchSegments(projectId: string, day: string) {
       device: device.toLowerCase(),
       clicks: row.clicks,
       impressions: row.impressions,
-      position: row.position,
+      position: row.position ?? 0,
     });
   }
   return { segments, querySegments };

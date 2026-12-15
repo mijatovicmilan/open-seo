@@ -1,10 +1,103 @@
-import { UsersThreeIcon } from "@phosphor-icons/react";
-import { Panel, SectionMessage } from "@/client/components/optic";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowClockwiseIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { Btn, Panel, SectionMessage } from "@/client/components/optic";
+import type { TrafficRange } from "@/types/schemas/hub-traffic";
+import { refreshHubConnector } from "@/serverFunctions/hub";
 import { HubScreen } from "../HubScreen";
+import { hubSourcesQueryKey, type HubSource } from "../hubQueries";
+import { PagesPanel } from "../traffic/PagesPanel";
+import { SignupsPanel } from "../traffic/SignupsPanel";
+import { TrafficOverviewPanel } from "../traffic/TrafficOverviewPanel";
+import { trafficOverviewOptions } from "../traffic/trafficQueries";
 
-// Seenly growth hub: the Traffic screen. OWNED BY AREA C: build the screen's
-// content inside HubScreen's children; the frame already shows the Connect
-// state until a traffic connector is connected.
+// Seenly growth hub: the Traffic screen. Who comes, from which channel (AI
+// assistants included) and to which page, and the signups their CTA clicks
+// lead to. HubScreen shows the Connect state until PostHog traffic is
+// connected; until its first sync has run, this shows that instead of
+// empty tables.
+
+function FirstSync({
+  projectId,
+  source,
+}: {
+  projectId: string;
+  source: HubSource;
+}) {
+  const queryClient = useQueryClient();
+  const sync = useMutation({
+    mutationFn: () =>
+      refreshHubConnector({ data: { projectId, connector: source.id } }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: hubSourcesQueryKey(projectId),
+        }),
+        queryClient.invalidateQueries({ queryKey: ["hubTraffic", projectId] }),
+      ]),
+  });
+  const failed =
+    (sync.data && !sync.data.ok ? sync.data.message : null) ??
+    (source.lastRun?.status === "error" ? source.lastRun.message : null);
+  return (
+    <Panel>
+      <SectionMessage
+        size="page"
+        icon={UsersThreeIcon}
+        tone={failed ? "bad" : "neutral"}
+        title={failed ? "The first sync failed" : "Not synced yet"}
+        actions={
+          <Btn
+            variant="primary"
+            pending={sync.isPending}
+            icon={<ArrowClockwiseIcon aria-hidden />}
+            onClick={() => sync.mutate()}
+          >
+            {failed ? "Try again" : "Sync now"}
+          </Btn>
+        }
+      >
+        {failed ??
+          "The first sync reads the last 90 days of visits, CTA clicks and signups from PostHog. It runs within the hour, or now."}
+      </SectionMessage>
+    </Panel>
+  );
+}
+
+function TrafficContent({
+  projectId,
+  source,
+}: {
+  projectId: string;
+  source: HubSource;
+}) {
+  const [days, setDays] = useState<TrafficRange>(28);
+  const query = useQuery(trafficOverviewOptions(projectId, days));
+  const overview = query.data;
+  const loading = !overview && !query.isError;
+
+  if (!source.lastSuccessAt) {
+    return <FirstSync projectId={projectId} source={source} />;
+  }
+  return (
+    <>
+      <TrafficOverviewPanel
+        overview={overview}
+        days={days}
+        onDays={setDays}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        retrying={query.isFetching}
+      />
+      {query.isError && !overview ? null : (
+        <>
+          <PagesPanel overview={overview} loading={loading} />
+          <SignupsPanel overview={overview} loading={loading} />
+        </>
+      )}
+    </>
+  );
+}
 
 export function TrafficScreen({ projectId }: { projectId: string }) {
   return (
@@ -15,13 +108,14 @@ export function TrafficScreen({ projectId }: { projectId: string }) {
       description="Visits per page and channel, AI assistants included, and the signups they lead to."
       icon={UsersThreeIcon}
     >
-      {() => (
-        <Panel>
-          <SectionMessage icon={UsersThreeIcon} title="Data is syncing">
-            This screen is being built.
-          </SectionMessage>
-        </Panel>
-      )}
+      {(connected) => {
+        const source = connected.find(
+          (entry) => entry.id === "posthog_traffic",
+        );
+        return source ? (
+          <TrafficContent projectId={projectId} source={source} />
+        ) : null;
+      }}
     </HubScreen>
   );
 }

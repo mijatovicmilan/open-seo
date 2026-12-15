@@ -1,0 +1,223 @@
+import { and, count, eq, gte, lt, lte, sql, sum } from "drizzle-orm";
+import { db } from "@/db";
+import { runBatch } from "@/db/runBatch";
+import { hubCtaClicks, hubSignups, hubTrafficDaily } from "@/db/schema";
+import { chunkForInsert } from "../hubDb";
+import type { TrafficDailyRow } from "./trafficRows";
+
+// Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): visits per
+// page and channel, CTA clicks and signups. Scoped by project_id; callers
+// authorize it.
+
+export type CtaClickRow = {
+  clickId: string;
+  clickedAt: string;
+  path: string;
+  landingPath: string | null;
+  placement: string | null;
+  channel: string | null;
+  source: string | null;
+};
+
+export type SignupRow = { clickId: string; createdAt: string };
+
+/** Replaces the days `start`..`end` with `rows`, in one batch. */
+async function replaceTraffic(
+  projectId: string,
+  start: string,
+  end: string,
+  rows: TrafficDailyRow[],
+): Promise<void> {
+  await runBatch((tx) => [
+    tx
+      .delete(hubTrafficDaily)
+      .where(
+        and(
+          eq(hubTrafficDaily.projectId, projectId),
+          gte(hubTrafficDaily.date, start),
+          lte(hubTrafficDaily.date, end),
+        ),
+      ),
+    ...chunkForInsert(rows, 7).map((chunk) =>
+      tx
+        .insert(hubTrafficDaily)
+        .values(chunk.map((row) => ({ projectId, ...row }))),
+    ),
+  ]);
+}
+
+/** Keeps the earliest click per click_id: a later read of the same id
+ *  only replaces it with an earlier one. */
+async function upsertClicks(
+  projectId: string,
+  rows: CtaClickRow[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  await runBatch((tx) =>
+    chunkForInsert(rows, 8).map((chunk) =>
+      tx
+        .insert(hubCtaClicks)
+        .values(chunk.map((row) => ({ projectId, ...row })))
+        .onConflictDoUpdate({
+          target: [hubCtaClicks.projectId, hubCtaClicks.clickId],
+          set: {
+            clickedAt: sql`excluded.clicked_at`,
+            path: sql`excluded.path`,
+            landingPath: sql`excluded.landing_path`,
+            placement: sql`excluded.placement`,
+            channel: sql`excluded.channel`,
+            source: sql`excluded.source`,
+          },
+          setWhere: sql`excluded.clicked_at < hub_cta_clicks.clicked_at`,
+        }),
+    ),
+  );
+}
+
+/** Keeps the first account per click_id, as upsertClicks does. */
+async function upsertSignups(
+  projectId: string,
+  rows: SignupRow[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  await runBatch((tx) =>
+    chunkForInsert(rows, 3).map((chunk) =>
+      tx
+        .insert(hubSignups)
+        .values(chunk.map((row) => ({ projectId, ...row })))
+        .onConflictDoUpdate({
+          target: [hubSignups.projectId, hubSignups.clickId],
+          set: { createdAt: sql`excluded.created_at` },
+          setWhere: sql`excluded.created_at < hub_signups.created_at`,
+        }),
+    ),
+  );
+}
+
+const inDays = (projectId: string, start: string, end: string) =>
+  and(
+    eq(hubTrafficDaily.projectId, projectId),
+    gte(hubTrafficDaily.date, start),
+    lte(hubTrafficDaily.date, end),
+  );
+
+/** Sessions per day and channel. */
+async function dailyByChannel(projectId: string, start: string, end: string) {
+  const rows = await db
+    .select({
+      date: hubTrafficDaily.date,
+      channel: hubTrafficDaily.channel,
+      sessions: sum(hubTrafficDaily.sessions),
+    })
+    .from(hubTrafficDaily)
+    .where(inDays(projectId, start, end))
+    .groupBy(hubTrafficDaily.date, hubTrafficDaily.channel);
+  return rows.map((row) => ({
+    date: row.date,
+    channel: row.channel,
+    sessions: Number(row.sessions ?? 0),
+  }));
+}
+
+/** Sessions per landing page and channel. */
+async function pagesByChannel(projectId: string, start: string, end: string) {
+  const rows = await db
+    .select({
+      path: hubTrafficDaily.path,
+      channel: hubTrafficDaily.channel,
+      sessions: sum(hubTrafficDaily.sessions),
+    })
+    .from(hubTrafficDaily)
+    .where(inDays(projectId, start, end))
+    .groupBy(hubTrafficDaily.path, hubTrafficDaily.channel);
+  return rows.map((row) => ({
+    path: row.path,
+    channel: row.channel,
+    sessions: Number(row.sessions ?? 0),
+  }));
+}
+
+/** Sessions per source within one channel (which AI assistants). */
+async function sourcesInChannel(
+  projectId: string,
+  channel: string,
+  start: string,
+  end: string,
+) {
+  const rows = await db
+    .select({
+      source: hubTrafficDaily.source,
+      sessions: sum(hubTrafficDaily.sessions),
+    })
+    .from(hubTrafficDaily)
+    .where(
+      and(inDays(projectId, start, end), eq(hubTrafficDaily.channel, channel)),
+    )
+    .groupBy(hubTrafficDaily.source);
+  return rows.map((row) => ({
+    source: row.source,
+    sessions: Number(row.sessions ?? 0),
+  }));
+}
+
+/** CTA clicks from `from` (inclusive) to `to` (exclusive), counted per
+ *  page clicked on, landing page and entry channel. */
+async function clickCounts(projectId: string, from: string, to: string) {
+  const rows = await db
+    .select({
+      path: hubCtaClicks.path,
+      landingPath: hubCtaClicks.landingPath,
+      channel: hubCtaClicks.channel,
+      clicks: count(),
+    })
+    .from(hubCtaClicks)
+    .where(
+      and(
+        eq(hubCtaClicks.projectId, projectId),
+        gte(hubCtaClicks.clickedAt, from),
+        lt(hubCtaClicks.clickedAt, to),
+      ),
+    )
+    .groupBy(hubCtaClicks.path, hubCtaClicks.landingPath, hubCtaClicks.channel);
+  return rows.map((row) => ({ ...row, clicks: Number(row.clicks) }));
+}
+
+/** Signups from `from` (inclusive) to `to` (exclusive), each with the click
+ *  of the same click_id when one was seen. */
+async function signupsWithClicks(projectId: string, from: string, to: string) {
+  return db
+    .select({
+      clickId: hubSignups.clickId,
+      createdAt: hubSignups.createdAt,
+      clickedAt: hubCtaClicks.clickedAt,
+      path: hubCtaClicks.path,
+      landingPath: hubCtaClicks.landingPath,
+      channel: hubCtaClicks.channel,
+    })
+    .from(hubSignups)
+    .leftJoin(
+      hubCtaClicks,
+      and(
+        eq(hubCtaClicks.projectId, hubSignups.projectId),
+        eq(hubCtaClicks.clickId, hubSignups.clickId),
+      ),
+    )
+    .where(
+      and(
+        eq(hubSignups.projectId, projectId),
+        gte(hubSignups.createdAt, from),
+        lt(hubSignups.createdAt, to),
+      ),
+    );
+}
+
+export const TrafficRepository = {
+  replaceTraffic,
+  upsertClicks,
+  upsertSignups,
+  dailyByChannel,
+  pagesByChannel,
+  sourcesInChannel,
+  clickCounts,
+  signupsWithClicks,
+} as const;

@@ -84,11 +84,6 @@ describe("insight rules", () => {
 
   it.each([
     [
-      "ai_unvisited",
-      page({ aiCrawls: 12, aiBots: ["GPTBot"] }),
-      page({ aiCrawls: 12, aiVisits90: 1 }),
-    ],
-    [
       "not_indexed",
       page(notIndexed),
       page({ ...notIndexed, inSitemap: false }),
@@ -123,11 +118,35 @@ describe("insight rules", () => {
     },
   );
 
+  it("gathers pages AI bots read but AI never sent visits to into one site-wide insight", () => {
+    const found = runInsightRules(
+      input([
+        page({ path: "/a", aiCrawls: 12, aiBots: ["GPTBot"] }),
+        page({ path: "/b", aiCrawls: 40, aiBots: ["GPTBot", "ClaudeBot"] }),
+        page({ path: "/visited", aiCrawls: 50, aiVisits90: 1 }),
+        page({ path: "/few", aiCrawls: 9 }),
+      ]),
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      key: "ai_unvisited",
+      path: null,
+      title: "AI bots read 2 pages, but no one came from AI",
+      evidence: {
+        pages: [
+          { path: "/b", value: 40 },
+          { path: "/a", value: 12 },
+        ],
+      },
+    });
+    expect(found[0]?.body).toContain("Most read: /b (40), /a (12).");
+  });
+
   it("judges AI reads only over the days with crawler data", () => {
     const read = page({ aiCrawls: 12, aiBots: ["GPTBot"] });
     expect(runInsightRules(input([read], { crawlDays: 3 }))).toEqual([]);
     const [found] = runInsightRules(input([read], { crawlDays: 8 }));
-    expect(found?.body).toContain("12 times in 8 days");
+    expect(found?.body).toContain("at least 10 times in 8 days");
   });
 
   it("says nothing about a source that is not connected", () => {

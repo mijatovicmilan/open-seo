@@ -23,6 +23,7 @@ const evidenceSchema = z.object({
   facts: z.array(
     z.object({ label: z.string(), value: z.union([z.string(), z.number()]) }),
   ),
+  pages: z.array(z.object({ path: z.string(), value: z.number() })).optional(),
 });
 
 function parseEvidence(text: string | null): InsightEvidence {

@@ -1,9 +1,21 @@
-import { CheckIcon, ClockIcon, XIcon } from "@phosphor-icons/react";
+import {
+  CaretRightIcon,
+  CheckIcon,
+  ClockIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { Btn, cssVars } from "@/client/components/optic";
+import type { DiscoveryFilter } from "@/types/schemas/hub-discovery";
 import { SEVERITY_COLOR, type InboxItem } from "./discoveryQueries";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): one
-// inbox insight, and the inbox's loading shape.
+// inbox insight, and the inbox's loading shape. A site-wide insight lists
+// its pages on request and opens the Discovery filter that holds them.
+
+/** The page filter that lists a site-wide insight's pages. */
+const KIND_FILTER: Partial<Record<InboxItem["kind"], DiscoveryFilter>> = {
+  ai_unvisited: "ai_no_visits",
+};
 
 export type Action = "done" | "dismiss" | "snooze" | "reopen";
 
@@ -30,12 +42,16 @@ export function Insight({
   busy,
   onAct,
   onOpenPage,
+  onShowFilter,
 }: {
   item: InboxItem;
   busy: boolean;
   onAct: (action: Action) => void;
   onOpenPage: (path: string) => void;
+  onShowFilter: (filter: DiscoveryFilter) => void;
 }) {
+  const filter = KIND_FILTER[item.kind];
+  const pages = item.evidence.pages ?? [];
   const open = item.state === "new" || item.state === "seen";
   const reopenable =
     item.state === "done" ||
@@ -80,10 +96,39 @@ export function Insight({
           {item.evidence.facts.length > 0 ? " — " : ""}
           From {item.evidence.sources.join(" and ")}
         </p>
+        {pages.length > 0 ? (
+          <details className="group mt-1 text-xs leading-4 text-(--o-ink-3)">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+              <CaretRightIcon
+                aria-hidden
+                className="transition-transform group-open:rotate-90"
+              />
+              {pages.length === 1 ? "The page" : `The ${pages.length} pages`}
+            </summary>
+            <ul className="m-0 mt-1 list-none p-0">
+              {pages.map((page) => (
+                <li key={page.path} className="flex gap-2 py-0.5">
+                  <button
+                    type="button"
+                    className="min-w-0 truncate text-left text-(--o-ink-2) hover:underline"
+                    onClick={() => onOpenPage(page.path)}
+                  >
+                    {page.path}
+                  </button>
+                  <span className="o-tnum">{page.value}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         <div className="mt-2 flex flex-wrap gap-1.5">
           {item.path ? (
             <Btn size="sm" onClick={() => onOpenPage(item.path ?? "/")}>
               Open page
+            </Btn>
+          ) : filter ? (
+            <Btn size="sm" onClick={() => onShowFilter(filter)}>
+              Show in Discovery
             </Btn>
           ) : null}
           {open ? (

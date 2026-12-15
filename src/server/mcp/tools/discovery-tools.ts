@@ -76,7 +76,7 @@ export const pageDiscoveryTool = {
   config: {
     title: "Page discovery",
     description:
-      "The Seenly growth hub's per-page view: who comes to each page, from where and why. view=pages joins, per page, Google's index verdict (URL Inspection), Bing's state, crawler requests by role with 4xx/5xx, Search Console clicks and impressions, Google AI search impressions, visits by channel (AI assistants, Google, Bing, direct, other), CTA clicks and signups (first- and last-page credit) and store views; filter narrows it (e.g. ai_no_visits, visited_not_indexed). view=page gives one page's day-by-day timeline with index changes and annotations (releases, error spikes, Core Web Vitals changes) and a change read for an annotated day against same-type pages, with its confidence. view=inbox lists open insights ranked by value per effort, each with its evidence and sources. Every answer has a freshness block (the stalest source) and links into the app. Reads stored data only; no credits.",
+      "The Seenly growth hub's per-page view: who comes to each page, from where and why. view=pages joins, per page, Google's index verdict (URL Inspection), Bing's state, crawler requests by role with 4xx/5xx, Search Console clicks and impressions, Google AI search impressions, visits by channel (AI assistants, Google, Bing, direct, other), CTA clicks and signups (first- and last-page credit) and store views; filter narrows it (e.g. ai_no_visits, visited_not_indexed). view=page gives one page's day-by-day timeline with index changes and annotations (releases, error spikes, Core Web Vitals changes) and a change read for an annotated day against same-type pages, with its confidence. view=inbox lists open insights ranked by value per effort, each with its evidence and sources; a site-wide one (AI bots read pages no AI assistant sends visits to) lists its pages in evidence.pages. Every answer has a freshness block (the stalest source) and links into the app. Reads stored data only; no credits.",
     inputSchema,
     outputSchema: z.looseObject({
       view: z.string(),
@@ -110,7 +110,13 @@ export const pageDiscoveryTool = {
         effort: insight.effort,
         evidence: insight.evidence,
         firstSeenAt: insight.firstSeenAt,
-        url: insight.path ? link({ page: insight.path }) : link({}),
+        // A site-wide insight's pages are in its evidence and this filter.
+        url: insight.path
+          ? link({ page: insight.path })
+          : link({
+              filter:
+                insight.kind === "ai_unvisited" ? "ai_no_visits" : undefined,
+            }),
       }));
       return mcpResponse({
         text: `${open.length} open insights (${inbox.snoozed.length} snoozed, ${inbox.closed.length} closed in 30 days). Rules last ran ${inbox.lastRunAt ?? "never"}.\n${formatMcpTable(

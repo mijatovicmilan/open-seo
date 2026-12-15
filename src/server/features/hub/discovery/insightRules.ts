@@ -44,12 +44,15 @@ export const SOURCE = {
 export type InsightEvidence = {
   sources: string[];
   facts: { label: string; value: string | number }[];
+  /** A site-wide insight's pages with their count, highest first. */
+  pages?: { path: string; value: number }[];
 };
 
 export type InsightCandidate = {
   key: string;
   kind: InsightKind;
-  path: string;
+  /** Null for a site-wide insight (its pages are in the evidence). */
+  path: string | null;
   title: string;
   body: string;
   severity: InsightSeverity;
@@ -114,6 +117,10 @@ export type RuleInput = {
 // judged over at least a week of crawler data.
 const MIN_AI_CRAWLS = 10;
 const MIN_CRAWL_DAYS = 7;
+// The site-wide AI insight names its busiest pages inline and keeps this
+// many in its evidence; Discovery's filter lists the rest.
+const AI_PAGES_INLINE = 3;
+const AI_PAGES_LISTED = 100;
 const MIN_BOT_ERRORS = 3;
 const MIN_ERROR_SHARE = 0.1;
 // A drop is two 14-day windows; it must hold on the last two days and
@@ -155,30 +162,63 @@ function dropAt(series: DaySeries | undefined, end: string) {
   return dropped ? { current, previous } : null;
 }
 
-function aiUnvisited(
-  page: RulePage,
-  input: RuleInput,
-): InsightCandidate | null {
+/** AI bots read pages that no AI assistant sends visits to: one site-wide
+ *  insight (its key never changes, so the owner's choice survives the page
+ *  list changing), with the pages in its evidence. */
+function aiUnvisited(input: RuleInput): InsightCandidate | null {
   if (!input.connected.cloudflare || !input.connected.traffic) return null;
   if (input.crawlDays < MIN_CRAWL_DAYS) return null;
-  if (page.notMeantToRank || page.aiCrawls < MIN_AI_CRAWLS) return null;
-  if (page.aiVisits90 > 0) return null;
+  const read = sort(
+    input.pages.filter(
+      (page) =>
+        !page.notMeantToRank &&
+        page.aiCrawls >= MIN_AI_CRAWLS &&
+        page.aiVisits90 === 0,
+    ),
+    (a, b) => b.aiCrawls - a.aiCrawls || a.path.localeCompare(b.path),
+  );
+  const top = read[0];
+  if (!top) return null;
   const days = input.crawlDays;
+  const count = read.length === 1 ? "1 page" : `${read.length} pages`;
+  const botReads = new Map<string, number>();
+  for (const page of read) {
+    for (const bot of page.aiBots) {
+      botReads.set(bot, (botReads.get(bot) ?? 0) + 1);
+    }
+  }
+  const bots = sort(
+    [...botReads],
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )
+    .slice(0, 3)
+    .map(([bot]) => bot);
+  const inline = read
+    .slice(0, AI_PAGES_INLINE)
+    .map((page) => `${page.path} (${page.aiCrawls})`);
+  const more = read.length - inline.length;
   return {
-    key: `ai_unvisited:${page.path}`,
+    key: "ai_unvisited",
     kind: "ai_unvisited",
-    path: page.path,
-    title: `AI bots read ${page.path}, nobody came from AI`,
-    body: `${list(page.aiBots)} read it ${page.aiCrawls} times in ${days} days, but no visit in 90 days came from an AI assistant. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
+    path: null,
+    title: `AI bots read ${count}, but no one came from AI`,
+    body: `${bots.length > 0 ? list(bots) : "AI bots"} read ${read.length === 1 ? "it" : "each"} at least ${MIN_AI_CRAWLS} times in ${days} days, but no visit in 90 days came from an AI assistant. Most read: ${inline.join(", ")}${more > 0 ? ` and ${more} more` : ""}. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
     severity: "info",
-    value: Math.min(60, 15 + page.aiCrawls),
+    value: Math.min(60, 15 + top.aiCrawls),
     effort: 2,
     evidence: {
       sources: [SOURCE.cloudflare, SOURCE.traffic],
       facts: [
-        { label: `AI crawler requests, ${days} days`, value: page.aiCrawls },
+        { label: "Pages", value: read.length },
+        {
+          label: `AI crawler requests to them, ${days} days`,
+          value: read.reduce((sum, page) => sum + page.aiCrawls, 0),
+        },
         { label: "Visits from AI assistants, 90 days", value: 0 },
       ],
+      pages: read
+        .slice(0, AI_PAGES_LISTED)
+        .map((page) => ({ path: page.path, value: page.aiCrawls })),
     },
   };
 }
@@ -422,7 +462,6 @@ function unseen(page: RulePage, input: RuleInput): InsightCandidate | null {
 }
 
 const RULES = [
-  aiUnvisited,
   bingNotGoogle,
   notIndexed,
   botErrors,
@@ -431,14 +470,16 @@ const RULES = [
   unseen,
 ];
 
-/** Every rule over every page, best value per effort first. */
+/** Every rule over every page, and the site-wide ones, best value per
+ *  effort first. */
 export function runInsightRules(input: RuleInput): InsightCandidate[] {
   const site = siteOf(input.pages);
-  const found = input.pages.flatMap((page) =>
-    RULES.map((rule) => rule(page, input, site)).filter(
-      (candidate): candidate is InsightCandidate => candidate !== null,
+  const found = [
+    aiUnvisited(input),
+    ...input.pages.flatMap((page) =>
+      RULES.map((rule) => rule(page, input, site)),
     ),
-  );
+  ].filter((candidate): candidate is InsightCandidate => candidate !== null);
   return sort(found, (a, b) => rank(b) - rank(a) || a.key.localeCompare(b.key));
 }
 

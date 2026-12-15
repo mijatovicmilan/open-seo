@@ -221,7 +221,9 @@ upstream's version and re-apply the marked lines (each carries a
     change read for an annotated day: 14 and 28 days before and after
     against same-section pages, with a placebo test and a confidence. The
     `insights` connector (core, daily) runs seven rules into
-    `hub_insights` by stable key (value, effort, dismiss reason added),
+    `hub_insights` by stable key (value, effort, dismiss reason added;
+    AI bots reading pages no AI assistant sends visits to is one site-wide
+    insight listing the pages, not one per page),
     at most 15 new a rolling week, a drop held two days, every causal claim naming two
     sources; the inbox marks new ones seen, and they can be done, snoozed
     a week, dismissed with a reason or reopened. MCP tool `page_discovery`

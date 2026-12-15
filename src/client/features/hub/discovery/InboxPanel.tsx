@@ -18,6 +18,7 @@ import {
   actOnDiscoveryInsight,
   markDiscoveryInsightsSeen,
 } from "@/serverFunctions/hub-discovery";
+import type { DiscoveryFilter } from "@/types/schemas/hub-discovery";
 import { hubSourcesQueryKey } from "../hubQueries";
 import { discoveryInboxOptions, type InboxItem } from "./discoveryQueries";
 import { FIRST, GhostList, Insight, type Action } from "./Insight";
@@ -33,9 +34,11 @@ type Tab = "open" | "snoozed" | "closed";
 export function InboxPanel({
   projectId,
   onOpenPage,
+  onShowFilter,
 }: {
   projectId: string;
   onOpenPage: (path: string) => void;
+  onShowFilter: (filter: DiscoveryFilter) => void;
 }) {
   const queryClient = useQueryClient();
   const query = useQuery(discoveryInboxOptions(projectId));
@@ -180,6 +183,7 @@ export function InboxPanel({
               item={item}
               busy={act.isPending && act.variables?.id === item.id}
               onOpenPage={onOpenPage}
+              onShowFilter={onShowFilter}
               onAct={(action) => {
                 if (action === "dismiss") setDismissing(item);
                 else act.mutate({ id: item.id, action });

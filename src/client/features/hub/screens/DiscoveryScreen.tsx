@@ -42,6 +42,7 @@ function DiscoveryContent({
       <InboxPanel
         projectId={projectId}
         onOpenPage={(path) => onView({ page: path, change: null })}
+        onShowFilter={(filter) => onView({ filter, page: null, change: null })}
       />
       {inboxSettled ? (
         <PagesPanel

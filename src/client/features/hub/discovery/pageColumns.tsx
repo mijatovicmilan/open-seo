@@ -14,16 +14,12 @@ const nil = <span className="o-nil">–</span>;
 export type Sources = DiscoveryPagesData["sources"];
 
 /** The first day with crawler data, when it is inside the range: a range
- *  longer than the Cloudflare history counts only the days it has. Read
- *  optionally, for responses that do not carry it. */
+ *  longer than the Cloudflare history counts only the days it has. */
 export function crawlersSince(
   data: DiscoveryPagesData | undefined,
 ): string | null {
-  if (!data || !("crawlersDataFrom" in data)) return null;
-  const from: unknown = data.crawlersDataFrom;
-  return typeof from === "string" && from > data.range.crawls.start
-    ? from
-    : null;
+  const from = data?.crawlersDataFrom;
+  return from && data && from > data.range.crawls.start ? from : null;
 }
 
 export function columnsFor(

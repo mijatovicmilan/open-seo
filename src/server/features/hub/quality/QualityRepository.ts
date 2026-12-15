@@ -154,6 +154,38 @@ async function listSentryIssues(
     .limit(limit);
 }
 
+/** Issues first seen from `previousStart` (a YYYY-MM-DD day) on, per
+ *  scope: those first seen from `currentStart` on, and those before it. */
+async function countNewIssues(
+  projectId: string,
+  previousStart: string,
+  currentStart: string,
+) {
+  const t = hubSentryIssues;
+  const rows = await db
+    .select({
+      scope: t.scope,
+      current: sql`sum(case when ${t.firstSeen} >= ${currentStart} then 1 else 0 end)`,
+      previous: sql`sum(case when ${t.firstSeen} < ${currentStart} then 1 else 0 end)`,
+    })
+    .from(t)
+    .where(
+      and(
+        eq(t.projectId, projectId),
+        gte(t.firstSeen, previousStart),
+        // An issue first seen in the range was last seen in it too: lets
+        // the query use the last-seen index.
+        gte(t.lastSeen, previousStart),
+      ),
+    )
+    .groupBy(t.scope);
+  return rows.map((row) => ({
+    scope: row.scope,
+    current: Number(row.current ?? 0),
+    previous: Number(row.previous ?? 0),
+  }));
+}
+
 type Executor = Parameters<Parameters<typeof runBatch>[0]>[0];
 
 function insertAnnotations(tx: Executor, rows: readonly AnnotationInput[]) {
@@ -267,6 +299,7 @@ export const QualityRepository = {
   upsertSentryIssues,
   pruneSentryIssues,
   listSentryIssues,
+  countNewIssues,
   upsertAnnotations,
   replaceAnnotations,
   deleteAnnotations,

@@ -7,6 +7,12 @@ import type { CRUX_METRICS } from "@/shared/hubEnums";
 
 export const hubQualitySchema = z.object({ projectId: z.string().min(1) });
 
+/** New Sentry issues over 7, 28 or 90 days against the span before. */
+export const newErrorsSchema = z.object({
+  projectId: z.string().min(1),
+  days: z.union([z.literal(7), z.literal(28), z.literal(90)]),
+});
+
 export type CruxMetric = (typeof CRUX_METRICS)[number];
 export type CwvRating = "good" | "ni" | "poor";
 

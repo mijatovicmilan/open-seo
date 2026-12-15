@@ -48,6 +48,10 @@ export const FLOW_CHANNEL_LABELS: Record<FlowChannel, string> = {
 export const FLOW_GROUPS = ["ai", "google", "bing", "direct", "other"] as const;
 export type FlowGroup = (typeof FLOW_GROUPS)[number];
 
+/** The clicked step's unit while PostHog key events stand in for clicks
+ *  (no event has carried click_id yet). */
+export const KEY_EVENTS_UNIT = "key events (fallback)";
+
 export const flowSchema = z.object({
   projectId: z.string().min(1),
   days: z.union([z.literal(7), z.literal(28), z.literal(90)]),

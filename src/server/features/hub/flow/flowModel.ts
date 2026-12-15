@@ -65,6 +65,7 @@ export type FlowPeriod = {
     googleImpressions: number;
     googleClicks: number;
     bingImpressions: number;
+    bingClicks: number;
     aiImpressions: number;
   };
   visits: ChannelCounts;

@@ -18,3 +18,407 @@
   flex-wrap: wrap;
   row-gap: 8px;
 }
+
+/* ═══════════════ Dashboard overview (growth hub, fork feature) ═══════════════
+   The headline numbers, the flow strip, where visitors come from and the
+   data health checklist at the top of the dashboard. Each panel body is a
+   size container, so its grid follows the panel's width, not the window's.
+   Every cell keeps fixed line heights, so ghosts, numbers and empty
+   reasons take the same space. */
+.o-area-dashboard .o-hub-cq {
+  container: hub-panel / inline-size;
+}
+
+/* Headline numbers: four to a row, two on phones; hairlines between. */
+.o-area-dashboard .o-hub-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-kpi {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px var(--o-pad) 16px;
+  box-shadow:
+    inset 0 -1px 0 var(--o-line),
+    inset -1px 0 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-kpi:nth-child(4n) {
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-kpi:nth-last-child(-n + 4) {
+  box-shadow: inset -1px 0 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-kpi:nth-child(4n):nth-last-child(-n + 4) {
+  box-shadow: none;
+}
+.o-area-dashboard .o-hub-kpi dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.o-area-dashboard .o-hub-kpi dd {
+  min-width: 0;
+}
+.o-area-dashboard .o-hub-kpi-v {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 32px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.o-area-dashboard .o-hub-kpi-v .o-v {
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-dashboard .o-hub-kpi-v .o-v.o-nil {
+  color: var(--o-ink-3);
+}
+.o-area-dashboard .o-hub-line {
+  display: block;
+  height: 16px;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-dashboard .o-hub-line.o-hub-src {
+  color: var(--o-ink-3);
+}
+.o-area-dashboard .o-hub-line.o-hub-gap {
+  margin-top: 8px;
+}
+.o-area-dashboard .o-hub-line a {
+  color: var(--o-accent-text);
+}
+.o-area-dashboard .o-hub-line a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-area-dashboard .o-hub-ghost-line {
+  display: flex;
+  align-items: center;
+}
+.o-area-dashboard .o-hub-foot {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 10px var(--o-pad);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-wrap: pretty;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* The flow: eight steps in a row, four or two as the panel narrows. */
+.o-area-dashboard .o-hub-flow {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-step {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 12px 16px;
+  box-shadow: inset -1px 0 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-step:first-child {
+  padding-left: var(--o-pad);
+}
+.o-area-dashboard .o-hub-step:last-child {
+  padding-right: var(--o-pad);
+  box-shadow: none;
+}
+.o-area-dashboard .o-hub-step-label {
+  height: 16px;
+  overflow: hidden;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.o-area-dashboard .o-hub-step-v {
+  display: flex;
+  align-items: baseline;
+  column-gap: 6px;
+  height: 28px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.o-area-dashboard .o-hub-step-v .o-v {
+  font-size: var(--o-t-lg);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-dashboard .o-hub-step-v .o-v.o-nil {
+  color: var(--o-ink-3);
+}
+.o-area-dashboard .o-hub-step-next {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  margin-top: 8px;
+  color: var(--o-ink);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.o-area-dashboard .o-hub-step-next svg {
+  width: 12px;
+  height: 12px;
+  color: var(--o-ink-3);
+}
+.o-area-dashboard .o-hub-step-next .o-hub-of {
+  overflow: hidden;
+  color: var(--o-ink-3);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where visitors come from: channels beside the daily chart, pages under. */
+.o-area-dashboard .o-hub-visits {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 24px;
+}
+.o-area-dashboard .o-hub-channels > li,
+.o-area-dashboard .o-hub-channels-head {
+  grid-template-columns: minmax(0, 1fr) 56px 40px 72px;
+}
+.o-area-dashboard .o-hub-pages > li,
+.o-area-dashboard .o-hub-pages-head {
+  grid-template-columns: minmax(0, 1fr) 64px 56px 56px;
+}
+.o-area-dashboard .o-hub-channel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.o-area-dashboard .o-hub-channel > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-dashboard .o-hub-channel.o-hub-ai {
+  font-weight: 600;
+}
+.o-area-dashboard .o-hub-sub {
+  margin: 20px 0 0;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+  line-height: 20px;
+}
+.o-area-dashboard .o-hub-path {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--o-ink);
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-dashboard a.o-hub-path:hover {
+  color: var(--o-accent-text);
+}
+
+/* Data health: the checklist, then every source two to a row. */
+.o-area-dashboard .o-hub-todo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-area-dashboard .o-hub-todo > li {
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr) auto;
+  column-gap: var(--o-lead-gap);
+  align-items: start;
+  padding: 12px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-todo-ic {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  color: var(--o-ink-3);
+}
+.o-area-dashboard .o-hub-todo-ic svg {
+  width: 16px;
+  height: 16px;
+}
+.o-area-dashboard .o-hub-todo-ic[data-kind="todo"] {
+  color: var(--o-warn);
+}
+.o-area-dashboard .o-hub-todo h3 {
+  margin: 0;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-area-dashboard .o-hub-todo p {
+  margin: 2px 0 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-wrap: pretty;
+}
+.o-area-dashboard .o-hub-todo .o-btn {
+  margin: -4px -6px -4px 0;
+}
+.o-area-dashboard .o-hub-sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  margin: 0;
+  padding: 0 var(--o-pad) var(--o-pad);
+  list-style: none;
+}
+.o-area-dashboard .o-hub-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 0;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-source-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-area-dashboard .o-hub-source-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-area-dashboard .o-hub-source .o-hub-line {
+  grid-column: 1;
+  margin-top: 0;
+}
+.o-area-dashboard .o-hub-source > .o-btn {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  margin-right: -6px;
+}
+
+@container hub-panel (max-width: 900px) {
+  .o-area-dashboard .o-hub-flow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .o-area-dashboard .o-hub-step,
+  .o-area-dashboard .o-hub-step:first-child,
+  .o-area-dashboard .o-hub-step:last-child {
+    padding: 14px var(--o-pad) 16px;
+    box-shadow:
+      inset 0 -1px 0 var(--o-line),
+      inset -1px 0 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-step:nth-child(4n) {
+    box-shadow: inset 0 -1px 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-step:nth-last-child(-n + 4) {
+    box-shadow: inset -1px 0 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-step:last-child {
+    box-shadow: none;
+  }
+  .o-area-dashboard .o-hub-visits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container hub-panel (max-width: 720px) {
+  .o-area-dashboard .o-hub-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .o-area-dashboard .o-hub-kpi,
+  .o-area-dashboard .o-hub-kpi:nth-child(4n),
+  .o-area-dashboard .o-hub-kpi:nth-last-child(-n + 4),
+  .o-area-dashboard .o-hub-kpi:nth-child(4n):nth-last-child(-n + 4) {
+    box-shadow:
+      inset 0 -1px 0 var(--o-line),
+      inset -1px 0 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-kpi:nth-child(2n) {
+    box-shadow: inset 0 -1px 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-kpi:nth-last-child(-n + 2) {
+    box-shadow: inset -1px 0 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-kpi:nth-child(2n):nth-last-child(-n + 2) {
+    box-shadow: none;
+  }
+  .o-area-dashboard .o-hub-sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container hub-panel (max-width: 480px) {
+  .o-area-dashboard .o-hub-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .o-area-dashboard .o-hub-step,
+  .o-area-dashboard .o-hub-step:nth-child(4n),
+  .o-area-dashboard .o-hub-step:nth-last-child(-n + 4) {
+    box-shadow:
+      inset 0 -1px 0 var(--o-line),
+      inset -1px 0 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-step:nth-child(2n) {
+    box-shadow: inset 0 -1px 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-step:nth-last-child(2) {
+    box-shadow: inset -1px 0 0 var(--o-line);
+  }
+  .o-area-dashboard .o-hub-step:last-child {
+    box-shadow: none;
+  }
+  .o-area-dashboard .o-hub-pages > li,
+  .o-area-dashboard .o-hub-pages-head {
+    grid-template-columns: minmax(0, 1fr) 56px 48px;
+  }
+  .o-area-dashboard .o-hub-pages .o-hub-ai-col,
+  .o-area-dashboard .o-hub-pages-head .o-hub-ai-col {
+    display: none;
+  }
+  .o-area-dashboard .o-hub-todo > li {
+    grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  }
+  .o-area-dashboard .o-hub-todo .o-btn {
+    grid-column: 2;
+    justify-self: start;
+    margin: 8px 0 0 -10px;
+  }
+}

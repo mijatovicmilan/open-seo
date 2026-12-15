@@ -40,6 +40,7 @@ function period(over: Partial<FlowPeriod> = {}): FlowPeriod {
       googleImpressions: 0,
       googleClicks: 0,
       bingImpressions: 0,
+      bingClicks: 0,
       aiImpressions: 0,
     },
     visits: emptyChannels(),
@@ -103,6 +104,7 @@ describe("flow steps", () => {
           googleImpressions: 900,
           googleClicks: 30,
           bingImpressions: 100,
+          bingClicks: 0,
           aiImpressions: 0,
         },
         visits: channels({

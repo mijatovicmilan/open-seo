@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import {
   Btn,
   fmtInt,
-  GlassDialog,
   Panel,
   PanelHead,
   SectionMessage,
@@ -21,6 +20,7 @@ import {
 import type { DiscoveryFilter } from "@/types/schemas/hub-discovery";
 import { hubSourcesQueryKey } from "../hubQueries";
 import { discoveryInboxOptions, type InboxItem } from "./discoveryQueries";
+import { DismissDialog } from "./DismissDialog";
 import { FIRST, GhostList, Insight, type Action } from "./Insight";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
@@ -45,7 +45,6 @@ export function InboxPanel({
   const [tab, setTab] = useState<Tab>("open");
   const [all, setAll] = useState(false);
   const [dismissing, setDismissing] = useState<InboxItem | null>(null);
-  const [reason, setReason] = useState("");
   const marked = useRef(new Set<string>());
   const inboxKey = discoveryInboxOptions(projectId).queryKey;
 
@@ -55,7 +54,6 @@ export function InboxPanel({
     onSuccess: (result) => {
       if (!result.ok) toast.error(result.message);
       setDismissing(null);
-      setReason("");
       return queryClient.invalidateQueries({ queryKey: inboxKey });
     },
   });
@@ -204,47 +202,16 @@ export function InboxPanel({
           </Btn>
         </footer>
       ) : null}
-      <GlassDialog
-        open={dismissing !== null}
-        title="Dismiss this insight"
-        description={dismissing?.title}
+      <DismissDialog
+        key={dismissing?.id ?? "none"}
+        item={dismissing}
         busy={act.isPending}
         onClose={() => setDismissing(null)}
-        actions={
-          <>
-            <Btn variant="quiet" onClick={() => setDismissing(null)}>
-              Cancel
-            </Btn>
-            <Btn
-              variant="primary"
-              pending={act.isPending}
-              onClick={() =>
-                dismissing &&
-                act.mutate({
-                  id: dismissing.id,
-                  action: "dismiss",
-                  reason,
-                })
-              }
-            >
-              Dismiss
-            </Btn>
-          </>
+        onDismiss={(reason) =>
+          dismissing &&
+          act.mutate({ id: dismissing.id, action: "dismiss", reason })
         }
-      >
-        <label className="block">
-          <span className="text-xs text-(--o-ink-2)">
-            Why (optional, kept with it)
-          </span>
-          <textarea
-            className="o-input mt-1.5 min-h-20 w-full"
-            maxLength={300}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="The page is meant to stay out of search"
-          />
-        </label>
-      </GlassDialog>
+      />
     </Panel>
   );
 }

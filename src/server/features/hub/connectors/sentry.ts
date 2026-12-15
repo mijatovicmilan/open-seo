@@ -41,9 +41,9 @@ import { defineConnector, HubSetupError } from "../types";
 // and change read never see a backend release or an app crash. Releases
 // of development builds ("app.example.dev@1.2") are left out.
 
-const WINDOW_DAYS = 14;
+export const WINDOW_DAYS = 14;
 const RELEASE_DAYS = 30;
-const KEEP_ISSUES_DAYS = 90;
+export const KEEP_ISSUES_DAYS = 90;
 // Issues read in full (first release, regressions, URL) per run; the rest
 // wait for the next hour.
 const DETAILS_PER_RUN = 15;

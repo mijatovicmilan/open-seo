@@ -171,6 +171,12 @@ function shown(input: FlowInput): FlowStep {
         input,
       ),
       metric(
+        "bing_clicks",
+        "Bing clicks",
+        (p) => (bing ? null : p.search.bingClicks),
+        input,
+      ),
+      metric(
         "ai_impressions",
         "Google AI search impressions",
         (p) => (ai ? null : p.search.aiImpressions),

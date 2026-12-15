@@ -54,6 +54,10 @@ const rangeSchema = z.union([z.literal(7), z.literal(28), z.literal(90)]);
 export const FLOW_VIEW_CHANNELS = ["all", ...FLOW_GROUPS] as const;
 export type FlowViewChannel = (typeof FLOW_VIEW_CHANNELS)[number];
 
+/** The clicked step's unit while PostHog key events stand in for clicks
+ *  (no event has carried click_id yet). */
+export const KEY_EVENTS_UNIT = "key events (fallback)";
+
 export const flowSchema = z.object({
   projectId: z.string().min(1),
   days: rangeSchema,

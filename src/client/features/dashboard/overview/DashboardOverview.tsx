@@ -10,10 +10,13 @@ import { NeedsAttention } from "@/client/features/dashboard/overview/NeedsAttent
 import { OutreachAnalytics } from "@/client/features/outreach/OutreachAnalytics";
 import type { DashboardAuditSummary } from "@/server/features/dashboard/services/DashboardService";
 import { getSearchInsights } from "@/serverFunctions/gscHistory";
+import { HubOverview } from "@/client/features/hub/overview/HubOverview";
 
-// Fork feature (FORK-CHANGES.md): the dashboard's Overview tab. Search
-// numbers and chart first, then trends, what needs attention, links and site
-// health. Everything is read from stored data.
+// Fork feature (FORK-CHANGES.md): the dashboard's Overview tab. Seenly's
+// overview first (headline numbers, the flow, where visitors come from,
+// the inbox, data health), then search numbers and chart, trends, what
+// needs attention, links and site health. Everything is read from stored
+// data.
 
 export function DashboardOverview({
   projectId,
@@ -40,6 +43,7 @@ export function DashboardOverview({
   const rank = useDashboardRank(projectId);
   return (
     <div className="flex flex-col gap-(--o-gap)">
+      <HubOverview projectId={projectId} />
       <DashboardSearch
         projectId={projectId}
         status={insightsQuery.data?.status}

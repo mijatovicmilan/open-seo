@@ -364,6 +364,13 @@ export async function loadPeriod(
             path,
             site,
           ),
+          bingClicks: pageSum(
+            bingPages,
+            (r) => r.term,
+            (r) => r.clicks,
+            path,
+            site,
+          ),
           aiImpressions: sum(
             aiPages.filter((r) => r.path === path).map((r) => r.impressions),
           ),
@@ -373,6 +380,9 @@ export async function loadPeriod(
           googleClicks: sum(googleDays.map((r) => r.clicks)),
           bingImpressions: sum(
             series.bing.filter(inRange(bing)).map((r) => r.impressions),
+          ),
+          bingClicks: sum(
+            series.bing.filter(inRange(bing)).map((r) => r.clicks),
           ),
           aiImpressions: sum(
             series.ai.filter(inRange(ai)).map((r) => r.impressions),

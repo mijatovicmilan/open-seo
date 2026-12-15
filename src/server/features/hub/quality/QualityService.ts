@@ -1,6 +1,8 @@
 import type { CruxMetric } from "@/types/schemas/hub-quality";
-import { utcDaysBefore } from "../hubDb";
-import { SENTRY_SOURCE } from "./annotationScope";
+import { KEEP_ISSUES_DAYS, WINDOW_DAYS } from "../connectors/sentry";
+import { addDays, utcDay, utcDaysBefore } from "../hubDb";
+import { HubRepository } from "../repositories/HubRepository";
+import { SENTRY_SOURCE, type SentryScope } from "./annotationScope";
 import { QualityRepository } from "./QualityRepository";
 
 // Seenly growth hub, area F (Quality): what the Quality screen shows. The
@@ -86,4 +88,39 @@ async function getOverview(projectId: string) {
   };
 }
 
-export const QualityService = { getOverview } as const;
+/** Sentry issues first seen in the last `days` UTC days (today included)
+ *  and in the same span before, for the site, the API and the app. The previous
+ *  span is partial when it starts before the issues Sentry could have
+ *  given: those active in the 14 days before the connector was set up,
+ *  within the 90 days issues are kept. */
+async function getNewErrors(projectId: string, days: number, now = new Date()) {
+  const end = utcDay(now);
+  const start = addDays(end, -(days - 1));
+  const previousStart = addDays(start, -days);
+  const [rows, connectors] = await Promise.all([
+    QualityRepository.countNewIssues(projectId, previousStart, start),
+    HubRepository.listProjectConnectorRows(projectId),
+  ]);
+  const sentry = connectors.find((row) => row.connector === "sentry");
+  const kept = addDays(end, -KEEP_ISSUES_DAYS);
+  const read = sentry
+    ? addDays(sentry.createdAt.slice(0, 10), -WINDOW_DAYS)
+    : null;
+  const coveredFrom = read && read > kept ? read : kept;
+  const counts = (scope: SentryScope) => {
+    const row = rows.find((entry) => entry.scope === scope);
+    return { current: row?.current ?? 0, previous: row?.previous ?? 0 };
+  };
+  return {
+    start,
+    end,
+    web: counts("web"),
+    api: counts("api"),
+    app: counts("app"),
+    /** The first day whose new issues Sentry could have given. */
+    coveredFrom,
+    previousPartial: coveredFrom > previousStart,
+  };
+}
+
+export const QualityService = { getOverview, getNewErrors } as const;

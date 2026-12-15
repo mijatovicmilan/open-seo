@@ -1,4 +1,5 @@
 import { GscService } from "@/server/features/gsc/services/GscService";
+import { safeHttpUrl } from "@/shared/safe-url";
 import { gscSetupError } from "./gscAiSync";
 import { InspectionRepository } from "./InspectionRepository";
 import { googleState, notMeantToRank } from "./pageStatus";
@@ -97,7 +98,8 @@ export async function runInspections(projectId: string, now: Date) {
       googleCanonical: status.googleCanonical ?? null,
       userCanonical: status.userCanonical ?? null,
       richResultsVerdict: answer.result?.richResultsResult?.verdict ?? null,
-      inspectionLink: answer.result?.inspectionResultLink ?? null,
+      // Shown as a link: only an http(s) one is kept.
+      inspectionLink: safeHttpUrl(answer.result?.inspectionResultLink),
     };
     return {
       path: page.path,

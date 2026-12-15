@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowSquareOutIcon, BugIcon } from "@phosphor-icons/react";
+import { safeHttpUrl } from "@/shared/safe-url";
 import {
   DataGrid,
   fmtCompact,
@@ -277,10 +278,11 @@ export function ErrorsPanel({
             getRowId={(issue) => issue.issueId}
             actionsVisible
             actionsWidth="48px"
-            rowActions={(issue) =>
-              issue.permalink ? (
+            rowActions={(issue) => {
+              const permalink = safeHttpUrl(issue.permalink);
+              return permalink ? (
                 <a
-                  href={issue.permalink}
+                  href={permalink}
                   target="_blank"
                   rel="noreferrer"
                   className="o-btn o-btn-quiet o-sm o-icon-btn"
@@ -288,8 +290,8 @@ export function ErrorsPanel({
                 >
                   <ArrowSquareOutIcon aria-hidden />
                 </a>
-              ) : null
-            }
+              ) : null;
+            }}
           />
           <footer className="o-res-foot">
             <span className="o-tnum">

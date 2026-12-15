@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowSquareOutIcon, FlagIcon } from "@phosphor-icons/react";
+import { safeHttpUrl } from "@/shared/safe-url";
 import {
   cssVars,
   DataGrid,
@@ -119,10 +120,11 @@ export function TimelinePanel({
             getRowId={(note) => note.id}
             actionsVisible
             actionsWidth="48px"
-            rowActions={(note) =>
-              note.url ? (
+            rowActions={(note) => {
+              const url = safeHttpUrl(note.url);
+              return url ? (
                 <a
-                  href={note.url}
+                  href={url}
                   target="_blank"
                   rel="noreferrer"
                   className="o-btn o-btn-quiet o-sm o-icon-btn"
@@ -130,8 +132,8 @@ export function TimelinePanel({
                 >
                   <ArrowSquareOutIcon aria-hidden />
                 </a>
-              ) : null
-            }
+              ) : null;
+            }}
           />
           <footer className="o-res-foot">
             <span className="o-tnum">

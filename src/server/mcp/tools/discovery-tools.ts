@@ -7,6 +7,7 @@ import { projectIdSchema } from "@/server/mcp/schemas";
 import { formatMcpTable } from "@/server/mcp/table";
 import { buildDashboardUrl } from "@/server/mcp/urls";
 import { DiscoveryService } from "@/server/features/hub/discovery/DiscoveryService";
+import { FlowService } from "@/server/features/hub/flow/FlowService";
 import type { DiscoveryFreshness } from "@/server/features/hub/discovery/discoveryPages";
 import {
   DISCOVERY_FILTERS,
@@ -14,28 +15,30 @@ import {
 } from "@/types/schemas/hub-discovery";
 
 // Fork addition (FORK-CHANGES.md): the Seenly growth hub's Discovery view
-// over MCP: the joined page rows, one page's timeline and change read, and
-// the inbox. Read-only, no credits.
+// over MCP: the joined page rows, one page's timeline and change read, the
+// inbox, and the flow from being found to paying. Read-only, no credits.
 
 const inputSchema = {
   projectId: projectIdSchema,
   view: z
-    .enum(["pages", "page", "inbox"])
+    .enum(["pages", "page", "inbox", "flow"])
     .describe(
-      "pages: one row per page; page: one page's timeline and change read (needs path); inbox: the open insights.",
+      "pages: one row per page; page: one page's timeline and change read (needs path); inbox: the open insights; flow: found to paying, for the site or one page (path).",
     ),
   days: z
     .union([z.literal(7), z.literal(28), z.literal(90)])
     .optional()
     .default(28)
-    .describe("Range in days for pages and page."),
+    .describe("Range in days for pages, page and flow."),
   path: z
     .string()
     .trim()
     .min(1)
     .max(2_000)
     .optional()
-    .describe('The page\'s path, e.g. "/pricing". Required for view "page".'),
+    .describe(
+      'The page\'s path, e.g. "/pricing". Required for view "page"; for view "flow", that page\'s flow.',
+    ),
   filter: z
     .enum(DISCOVERY_FILTERS)
     .optional()
@@ -52,6 +55,8 @@ const inputSchema = {
 } as const;
 
 type Args = z.infer<z.ZodObject<typeof inputSchema>>;
+
+const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
 
 function freshnessText(freshness: DiscoveryFreshness): string {
   const { stalest, sources } = freshness;
@@ -76,7 +81,7 @@ export const pageDiscoveryTool = {
   config: {
     title: "Page discovery",
     description:
-      "The Seenly growth hub's per-page view: who comes to each page, from where and why. view=pages joins, per page, Google's index verdict (URL Inspection), Bing's state, crawler requests by role with 4xx/5xx, Search Console clicks and impressions, Google AI search impressions, visits by channel (AI assistants, Google, Bing, direct, other), CTA clicks and signups (first- and last-page credit) and store views; filter narrows it (e.g. ai_no_visits, visited_not_indexed). view=page gives one page's day-by-day timeline with index changes and annotations (releases, error spikes, Core Web Vitals changes) and a change read for an annotated day against same-type pages, with its confidence. view=inbox lists open insights ranked by value per effort, each with its evidence and sources; a site-wide one (AI bots read pages no AI assistant sends visits to) lists its pages in evidence.pages. Every answer has a freshness block (the stalest source) and links into the app. Reads stored data only; no credits.",
+      "The Seenly growth hub's per-page view: who comes to each page, from where and why. view=pages joins, per page, Google's index verdict (URL Inspection), Bing's state, crawler requests by role with 4xx/5xx, Search Console clicks and impressions, Google AI search impressions, visits by channel (AI assistants, Google, Bing, direct, other), CTA clicks and signups (first- and last-page credit) and store views; filter narrows it (e.g. ai_no_visits, visited_not_indexed). view=page gives one page's day-by-day timeline with index changes and annotations (releases, error spikes, Core Web Vitals changes) and a change read for an annotated day against same-type pages, with its confidence. view=inbox lists open insights ranked by value per effort, each with its evidence and sources; a site-wide one (AI bots read pages no AI assistant sends visits to) lists its pages in evidence.pages. view=flow gives the steps found, indexed, shown, visited, clicked, signed up, store and paying, each with its number against the range before, the share moving to the next step, a by-channel split (AI, Google, Bing, direct, other) where attributable, its sources and freshness, and when empty the reason and the fix; fallbacks and sandbox test data are labelled. Every answer has a freshness block (the stalest source) and links into the app. Reads stored data only; no credits.",
     inputSchema,
     outputSchema: z.looseObject({
       view: z.string(),
@@ -143,6 +148,43 @@ export const pageDiscoveryTool = {
           closed: inbox.closed.length,
           appUrl: link({}),
         },
+      });
+    }
+
+    if (args.view === "flow") {
+      const flow = await FlowService.getFlow({
+        projectId: args.projectId,
+        days: args.days,
+        path: args.path,
+      });
+      return mcpResponse({
+        text: `Flow for ${flow.path ?? "the site"}, last ${args.days} days against the ${args.days} before.\n${formatMcpTable(
+          flow.steps,
+          [
+            { header: "step", value: (row) => row.label },
+            { header: "value", value: (row) => row.value ?? "" },
+            { header: "previous", value: (row) => row.previous ?? "" },
+            { header: "unit", value: (row) => row.unit },
+            {
+              header: "toNext",
+              value: (row) =>
+                row.toNext && row.toNext.share !== null
+                  ? `${percent(row.toNext.share)} ${row.toNext.label}`
+                  : "",
+            },
+            {
+              header: "status",
+              value: (row) =>
+                row.empty
+                  ? `${row.empty.reason} Fix: ${row.empty.fix}`
+                  : [row.testData ? "TEST DATA" : "", ...row.notes]
+                      .filter(Boolean)
+                      .join(" "),
+            },
+          ],
+        )}`,
+        meta: { ...meta, url: link({ days: args.days }) },
+        structuredContent: { view: "flow", ...flow, appUrl: link({}) },
       });
     }
 

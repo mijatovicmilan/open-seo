@@ -227,8 +227,18 @@ upstream's version and re-apply the marked lines (each carries a
     at most 15 new a rolling week, a drop held two days, every causal claim naming two
     sources; the inbox marks new ones seen, and they can be done, snoozed
     a week, dismissed with a reason or reopened. MCP tool `page_discovery`
-    (views `pages`, `page`, `inbox`, each with freshness and app links);
-    plugin version 1.0.38.
+    (views `pages`, `page`, `inbox`, `flow`, each with freshness and app
+    links); plugin version 1.0.38.
+  - **Flow** (`src/server/features/hub/flow/`, server function `getFlow` in
+    `src/serverFunctions/hub-flow.ts`, view `flow` of `page_discovery`):
+    the eight steps from found to paying for the site or one page, 7/28/90
+    days against the span before, read through the area repositories. Each
+    step has its number, the share that moves on, a by-channel split where
+    attributable, sources with freshness, and an empty reason with its fix.
+    Clicks fall back to the PostHog key events (read live,
+    `traffic/keyEventCounts.ts`) while no event ever carried `click_id`;
+    Paddle records whether it read its sandbox in its run state, and its
+    numbers are marked as test data.
 
 Our own files:
 

@@ -51,12 +51,16 @@ export const paddleConnector = defineConnector({
     const { secret, config } = ctx;
     if (!secret) throw new HubSetupError("Paddle needs an API key.");
     const environment = paddleEnvironment(secret, config.environment);
-    return RevenueService.sync(ctx, "paddle", async (from, to) =>
-      dailyRevenueRows(
-        await readPaddleFacts(secret, environment, from),
-        from,
-        to,
-      ),
+    return RevenueService.sync(
+      ctx,
+      "paddle",
+      async (from, to) =>
+        dailyRevenueRows(
+          await readPaddleFacts(secret, environment, from),
+          from,
+          to,
+        ),
+      environment === "sandbox",
     );
   },
 });

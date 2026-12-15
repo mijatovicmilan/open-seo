@@ -74,7 +74,7 @@ function windows(start: string, end: string): Window[] {
 }
 
 /** PostHog's failures as messages the owner can act on. */
-function setupError(error: unknown): never {
+export function setupError(error: unknown): never {
   try {
     mapPosthogError(error);
   } catch (mapped) {

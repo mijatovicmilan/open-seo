@@ -60,7 +60,7 @@ export type SignupAttribution = {
 };
 
 /** The click a signup is credited to, or null. */
-function creditedClick(signup: JoinedSignup): JoinedSignup | null {
+export function creditedClick<T extends JoinedSignup>(signup: T): T | null {
   if (signup.clickedAt === null) return null;
   const gap = Date.parse(signup.createdAt) - Date.parse(signup.clickedAt);
   return gap >= -CLOCK_SKEW_MS && gap <= SIGNUP_WINDOW_MS ? signup : null;

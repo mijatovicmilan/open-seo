@@ -1,4 +1,4 @@
-import { and, count, eq, gte, lt, lte, sql, sum } from "drizzle-orm";
+import { and, count, eq, gte, lt, lte, min, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import { hubCtaClicks, hubSignups, hubTrafficDaily } from "@/db/schema";
@@ -167,13 +167,14 @@ async function sourcesInChannel(
 }
 
 /** CTA clicks from `from` (inclusive) to `to` (exclusive), counted per
- *  page clicked on, landing page and entry channel. */
+ *  page clicked on, landing page, entry channel and source. */
 async function clickCounts(projectId: string, from: string, to: string) {
   const rows = await db
     .select({
       path: hubCtaClicks.path,
       landingPath: hubCtaClicks.landingPath,
       channel: hubCtaClicks.channel,
+      source: hubCtaClicks.source,
       clicks: count(),
     })
     .from(hubCtaClicks)
@@ -184,7 +185,12 @@ async function clickCounts(projectId: string, from: string, to: string) {
         lt(hubCtaClicks.clickedAt, to),
       ),
     )
-    .groupBy(hubCtaClicks.path, hubCtaClicks.landingPath, hubCtaClicks.channel);
+    .groupBy(
+      hubCtaClicks.path,
+      hubCtaClicks.landingPath,
+      hubCtaClicks.channel,
+      hubCtaClicks.source,
+    );
   return rows.map((row) => ({ ...row, clicks: Number(row.clicks) }));
 }
 
@@ -199,6 +205,7 @@ async function signupsWithClicks(projectId: string, from: string, to: string) {
       path: hubCtaClicks.path,
       landingPath: hubCtaClicks.landingPath,
       channel: hubCtaClicks.channel,
+      source: hubCtaClicks.source,
     })
     .from(hubSignups)
     .leftJoin(
@@ -217,7 +224,37 @@ async function signupsWithClicks(projectId: string, from: string, to: string) {
     );
 }
 
+/** Clicks and signups ever stored: whether the site sends click_id and
+ *  the app account_created at all. */
+async function countsEver(projectId: string) {
+  const [clicks, signups] = await Promise.all([
+    db
+      .select({ rows: count() })
+      .from(hubCtaClicks)
+      .where(eq(hubCtaClicks.projectId, projectId)),
+    db
+      .select({ rows: count() })
+      .from(hubSignups)
+      .where(eq(hubSignups.projectId, projectId)),
+  ]);
+  return {
+    clicks: Number(clicks[0]?.rows ?? 0),
+    signups: Number(signups[0]?.rows ?? 0),
+  };
+}
+
+/** The first stored day of visits; null before the first sync. */
+async function firstDate(projectId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ first: min(hubTrafficDaily.date) })
+    .from(hubTrafficDaily)
+    .where(eq(hubTrafficDaily.projectId, projectId));
+  return row?.first ?? null;
+}
+
 export const TrafficRepository = {
+  countsEver,
+  firstDate,
   replaceTraffic,
   upsertClicks,
   upsertSignups,

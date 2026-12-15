@@ -87,3 +87,23 @@ WHERE ${EVENT_WINDOW}
   AND event = 'account_created'
 GROUP BY click_id, subject
 LIMIT ${HOGQL_ROW_CAP}`;
+
+/** The project's key events from `start` to `end` (exclusive day), split
+ *  into the range before `middle` and the one from it, per session landing
+ *  page and entry channel. The Flow's stand-in for clicks while no site
+ *  event carries click_id. */
+export const KEY_EVENTS_QUERY = `SELECT
+  if(timestamp >= toDateTime({middle}), 'current', 'previous') AS period,
+  ifNull(toString(session.$entry_hostname), '') AS host,
+  ifNull(toString(session.$entry_pathname), '') AS landing,
+  ifNull(toString(session.$channel_type), '') AS channel,
+  ifNull(toString(session.$entry_referring_domain), '') AS referring_domain,
+  ifNull(toString(session.$entry_utm_source), '') AS utm_source,
+  count() AS events
+FROM events
+WHERE {filters}
+  AND timestamp >= toDateTime({start})
+  AND timestamp < toDateTime({end})
+  AND event IN {key_events}
+GROUP BY period, host, landing, channel, referring_domain, utm_source
+LIMIT ${HOGQL_ROW_CAP}`;

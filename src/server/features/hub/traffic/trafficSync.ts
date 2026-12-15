@@ -18,7 +18,8 @@ import {
   type SignupRow,
 } from "./TrafficRepository";
 import { classifyVisit, foldTrafficRows, onProjectHost } from "./trafficRows";
-import { addDays, zonedDay } from "./zonedDays";
+import { addDays } from "../hubDb";
+import { zonedDay } from "./zonedDays";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the
 // posthog_traffic connector's run. Reads the project's PostHog analytics

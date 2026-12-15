@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { DiscoveryService } from "@/server/features/hub/discovery/DiscoveryService";
-import { HubSetupError } from "@/server/features/hub/types";
+import { asSetupResult } from "@/server/features/hub/types";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   discoveryPageSchema,
@@ -44,22 +44,16 @@ export const getDiscoveryInbox = createServerFn({ method: "POST" })
 export const actOnDiscoveryInsight = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(insightActionSchema)
-  .handler(async ({ data, context }) => {
-    try {
-      await DiscoveryService.actOnInsight({
+  .handler(({ data, context }) =>
+    asSetupResult(() =>
+      DiscoveryService.actOnInsight({
         projectId: context.projectId,
         id: data.id,
         action: data.action,
         reason: data.reason,
-      });
-      return { ok: true as const };
-    } catch (error) {
-      if (error instanceof HubSetupError) {
-        return { ok: false as const, message: error.message };
-      }
-      throw error;
-    }
-  });
+      }),
+    ),
+  );
 
 /** The owner opened the inbox: its new insights are seen. */
 export const markDiscoveryInsightsSeen = createServerFn({ method: "POST" })

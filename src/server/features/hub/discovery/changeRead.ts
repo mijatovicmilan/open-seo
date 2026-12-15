@@ -2,7 +2,7 @@ import {
   CHANGE_CONFIDENCE_LABEL,
   describeChangeRead,
 } from "@/shared/hubChangeRead";
-import { addDays } from "../traffic/zonedDays";
+import { addDays } from "../hubDb";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): did a
 // change move a page? For a change date it compares the page's daily

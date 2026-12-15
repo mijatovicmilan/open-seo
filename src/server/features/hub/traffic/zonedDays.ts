@@ -1,10 +1,6 @@
-import { utcDay } from "../hubDb";
-
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): traffic
 // days are days in the PostHog project's time zone; clicks and signups are
 // instants. These convert between the two.
-
-const DAY_MS = 86_400_000;
 
 function zoneOrUtc(timeZone: string): string {
   try {
@@ -23,11 +19,6 @@ export function zonedDay(now: Date, timeZone: string): string {
     month: "2-digit",
     day: "2-digit",
   }).format(now);
-}
-
-/** The day `days` after `day` (negative for before). */
-export function addDays(day: string, days: number): string {
-  return utcDay(new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS));
 }
 
 /** How far `timeZone` is ahead of UTC at instant `at`, in ms. */

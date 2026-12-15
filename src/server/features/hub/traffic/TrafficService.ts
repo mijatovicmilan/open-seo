@@ -4,7 +4,8 @@ import { operatorLabel } from "@/shared/trafficSources";
 import { AI_CHANNEL, type TrafficRange } from "@/types/schemas/hub-traffic";
 import { attributeSignups } from "./attribution";
 import { TrafficRepository } from "./TrafficRepository";
-import { addDays, zonedDay, zonedDayStart } from "./zonedDays";
+import { addDays } from "../hubDb";
+import { zonedDay, zonedDayStart } from "./zonedDays";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): what the
 // Traffic screen shows for a range of days ending today, in the PostHog

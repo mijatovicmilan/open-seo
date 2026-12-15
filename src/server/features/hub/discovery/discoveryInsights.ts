@@ -2,11 +2,10 @@ import { normalizeHost } from "@/shared/hubPath";
 import { MONITORING_OPERATOR } from "@/shared/trafficSources";
 import { AI_CHANNEL } from "@/types/schemas/hub-traffic";
 import { CrawlersRepository } from "../crawlers/CrawlersRepository";
-import { utcDay, utcDaysBefore } from "../hubDb";
+import { addDays, utcDay, utcDaysBefore } from "../hubDb";
 import { QualityRepository } from "../quality/QualityRepository";
 import { SitePagesRepository } from "../repositories/SitePagesRepository";
 import { TrafficRepository } from "../traffic/TrafficRepository";
-import { addDays } from "../traffic/zonedDays";
 import type { HubProject, HubRunResult } from "../types";
 import { DiscoveryRepository } from "./DiscoveryRepository";
 import {

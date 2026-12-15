@@ -3,7 +3,7 @@ import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { HubConnectorService } from "@/server/features/hub/services/HubConnectorService";
 import { HubRunner } from "@/server/features/hub/services/HubRunner";
-import { HubSetupError } from "@/server/features/hub/types";
+import { asSetupResult } from "@/server/features/hub/types";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   connectHubSchema,
@@ -16,19 +16,6 @@ import {
 // triggers project authorization in the middleware. Setup problems come
 // back as data (the app's error path strips thrown messages). Keys arrive
 // here only to be checked and stored; nothing returns or logs them.
-
-type Result<T> = { ok: true; value: T } | { ok: false; message: string };
-
-async function asResult<T>(work: () => Promise<T>): Promise<Result<T>> {
-  try {
-    return { ok: true, value: await work() };
-  } catch (error) {
-    if (error instanceof HubSetupError) {
-      return { ok: false, message: error.message };
-    }
-    throw error;
-  }
-}
 
 const MANAGE: { integration: "manage"[] } = { integration: ["manage"] };
 
@@ -49,7 +36,7 @@ export const connectHubConnector = createServerFn({ method: "POST" })
   .validator(connectHubSchema)
   .handler(async ({ data, context }) => {
     requireOrgPermission(context, MANAGE);
-    return asResult(() =>
+    return asSetupResult(() =>
       HubConnectorService.connect({
         organizationId: context.organizationId,
         projectId: context.projectId,
@@ -65,7 +52,7 @@ export const disconnectHubConnector = createServerFn({ method: "POST" })
   .validator(hubConnectorSchema)
   .handler(async ({ data, context }) => {
     requireOrgPermission(context, MANAGE);
-    return asResult(() =>
+    return asSetupResult(() =>
       HubConnectorService.disconnect(context.projectId, data.connector),
     );
   });

@@ -3,12 +3,12 @@ import { normalizeHost } from "@/shared/hubPath";
 import { pageSection } from "@/shared/pageSection";
 import { MONITORING_OPERATOR } from "@/shared/trafficSources";
 import { crawlerKind } from "../crawlers/CrawlersService";
-import { utcDay } from "../hubDb";
+import { addDays, utcDay } from "../hubDb";
 import { googleState } from "../index/pageStatus";
 import { QualityRepository } from "../quality/QualityRepository";
 import { attributeSignups } from "../traffic/attribution";
 import { TrafficRepository } from "../traffic/TrafficRepository";
-import { addDays, zonedDay, zonedDayStart } from "../traffic/zonedDays";
+import { zonedDay, zonedDayStart } from "../traffic/zonedDays";
 import type { HubProject } from "../types";
 import {
   describeChange,

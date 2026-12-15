@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireOrgPermission } from "@/server/auth/org-gate";
 import { IndexService } from "@/server/features/hub/index/IndexService";
-import { HubSetupError } from "@/server/features/hub/types";
+import { asSetupResult } from "@/server/features/hub/types";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   hubBingAiImportSchema,
@@ -14,19 +14,6 @@ import {
 // screen. `projectId` in each validator triggers project authorization in
 // the middleware. Problems the owner can fix come back as data (the app's
 // error path strips thrown messages).
-
-type Result<T> = { ok: true; value: T } | { ok: false; message: string };
-
-async function asResult<T>(work: () => Promise<T>): Promise<Result<T>> {
-  try {
-    return { ok: true, value: await work() };
-  } catch (error) {
-    if (error instanceof HubSetupError) {
-      return { ok: false, message: error.message };
-    }
-    throw error;
-  }
-}
 
 const MANAGE: { integration: "manage"[] } = { integration: ["manage"] };
 
@@ -47,7 +34,7 @@ export const recheckIndexPage = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(hubIndexRecheckSchema)
   .handler(({ data, context }) =>
-    asResult(() => IndexService.recheckPage(context.projectId, data.path)),
+    asSetupResult(() => IndexService.recheckPage(context.projectId, data.path)),
   );
 
 export const uploadBingAiExport = createServerFn({ method: "POST" })
@@ -55,7 +42,7 @@ export const uploadBingAiExport = createServerFn({ method: "POST" })
   .validator(hubBingAiUploadSchema)
   .handler(({ data, context }) => {
     requireOrgPermission(context, MANAGE);
-    return asResult(() =>
+    return asSetupResult(() =>
       IndexService.importBingAi({
         organizationId: context.organizationId,
         projectId: context.projectId,
@@ -70,7 +57,7 @@ export const deleteBingAiExport = createServerFn({ method: "POST" })
   .validator(hubBingAiImportSchema)
   .handler(({ data, context }) => {
     requireOrgPermission(context, MANAGE);
-    return asResult(() =>
+    return asSetupResult(() =>
       IndexService.deleteBingAiImport(context.projectId, data.importId),
     );
   });

@@ -8,7 +8,7 @@ import type {
   GoogleState,
   NotMeantToRank,
 } from "../index/pageStatus";
-import { addDays } from "../traffic/zonedDays";
+import { addDays } from "../hubDb";
 import type { DaySeries } from "./changeRead";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the

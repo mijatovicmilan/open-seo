@@ -22,3 +22,8 @@ export function utcDay(date: Date): string {
 export function utcDaysBefore(date: Date, days: number): string {
   return utcDay(new Date(date.getTime() - days * 86_400_000));
 }
+
+/** The day `days` after `day` (negative for before), both YYYY-MM-DD. */
+export function addDays(day: string, days: number): string {
+  return utcDay(new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000));
+}

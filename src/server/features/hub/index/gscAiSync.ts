@@ -7,7 +7,7 @@ import { GSC_API_MAX_ROW_LIMIT } from "@/server/features/gsc/searchAnalytics";
 import { GscApiError } from "@/server/lib/gscErrors";
 import { GSC_AI_SEARCH_TYPES } from "@/shared/hubEnums";
 import { normalizeHost, normalizePath } from "@/shared/hubPath";
-import { utcDay, utcDaysBefore } from "../hubDb";
+import { addDays, utcDay, utcDaysBefore } from "../hubDb";
 import { HubSetupError } from "../types";
 import {
   GscAiRepository,
@@ -57,10 +57,6 @@ export function gscSetupError(error: unknown): Error {
     );
   }
   return error instanceof Error ? error : new Error(String(error));
-}
-
-function addDays(day: string, days: number): string {
-  return utcDay(new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000));
 }
 
 async function query(

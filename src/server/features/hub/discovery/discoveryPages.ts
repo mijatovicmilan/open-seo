@@ -14,7 +14,7 @@ import { AI_CHANNEL } from "@/types/schemas/hub-traffic";
 import { hubConnector } from "../connectors";
 import { CrawlersRepository } from "../crawlers/CrawlersRepository";
 import { crawlerKind } from "../crawlers/CrawlersService";
-import { utcDay, utcDaysBefore } from "../hubDb";
+import { addDays, utcDay, utcDaysBefore } from "../hubDb";
 import { GscAiRepository } from "../index/GscAiRepository";
 import { IndexService } from "../index/IndexService";
 import {
@@ -27,7 +27,7 @@ import { HubConnectorService } from "../services/HubConnectorService";
 import { StoresService } from "../stores/StoresService";
 import { attributeSignups } from "../traffic/attribution";
 import { TrafficRepository } from "../traffic/TrafficRepository";
-import { addDays, zonedDay, zonedDayStart } from "../traffic/zonedDays";
+import { zonedDay, zonedDayStart } from "../traffic/zonedDays";
 import type { HubProject } from "../types";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): one row

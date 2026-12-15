@@ -107,6 +107,21 @@ export class HubSetupError extends Error {
   }
 }
 
+/** Runs `work`, turning a HubSetupError into data: the app's error path
+ *  strips thrown messages, and these are ones the owner can act on. */
+export async function asSetupResult<T>(
+  work: () => Promise<T>,
+): Promise<{ ok: true; value: T } | { ok: false; message: string }> {
+  try {
+    return { ok: true, value: await work() };
+  } catch (error) {
+    if (error instanceof HubSetupError) {
+      return { ok: false, message: error.message };
+    }
+    throw error;
+  }
+}
+
 export type HubConnector<Config = unknown> = {
   id: HubConnectorId;
   label: string;

@@ -49,6 +49,10 @@ export function discoveryPageOptions(
         data: { projectId, days, path, ...(change ? { change } : {}) },
       }),
     staleTime: 60_000,
+    // Picking another change keeps the drawer's read until the new one
+    // lands. The drawer remounts per page, so a new page never shows the
+    // last one's data.
+    placeholderData: keepPreviousData,
   });
 }
 

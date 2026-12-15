@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowClockwiseIcon,
-  CheckIcon,
-  ClockIcon,
-  TrayIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, CheckIcon, TrayIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   Btn,
-  cssVars,
   fmtInt,
   GlassDialog,
   Panel,
@@ -26,155 +19,17 @@ import {
   markDiscoveryInsightsSeen,
 } from "@/serverFunctions/hub-discovery";
 import { hubSourcesQueryKey } from "../hubQueries";
-import {
-  discoveryInboxOptions,
-  SEVERITY_COLOR,
-  type InboxItem,
-} from "./discoveryQueries";
+import { discoveryInboxOptions, type InboxItem } from "./discoveryQueries";
+import { FIRST, GhostList, Insight, type Action } from "./Insight";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
 // inbox. Open insights best value per effort first, each with its evidence
 // and sources; done, snoozed for a week, or dismissed with a reason. Opening
 // the inbox marks its new insights seen; one nobody sees for 14 days
-// expires.
+// expires. It shows the first few and the rest on request, so its loading
+// shape is its usual size and the pages under it stay in view.
 
 type Tab = "open" | "snoozed" | "closed";
-type Action = "done" | "dismiss" | "snooze" | "reopen";
-
-const STATE_LABEL: Record<InboxItem["state"], string> = {
-  new: "New",
-  seen: "Open",
-  snoozed: "Snoozed",
-  done: "Done",
-  dismissed: "Dismissed",
-  resolved: "Resolved",
-  withdrawn: "Cleared by itself",
-  expired: "Expired unseen",
-};
-
-function Insight({
-  item,
-  busy,
-  onAct,
-  onOpenPage,
-}: {
-  item: InboxItem;
-  busy: boolean;
-  onAct: (action: Action) => void;
-  onOpenPage: (path: string) => void;
-}) {
-  const open = item.state === "new" || item.state === "seen";
-  const reopenable =
-    item.state === "done" ||
-    item.state === "dismissed" ||
-    item.state === "snoozed" ||
-    item.state === "expired";
-  return (
-    <li className="grid grid-cols-[var(--o-lead-ic)_minmax(0,1fr)] gap-x-(--o-lead-gap) px-(--o-pad) py-3 shadow-[inset_0_1px_0_var(--o-line)]">
-      <span className="grid h-5 place-items-center">
-        <i
-          className="o-dot"
-          style={cssVars({ "--c": SEVERITY_COLOR[item.severity] ?? "" })}
-          aria-hidden
-        />
-      </span>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <h3 className="m-0 min-w-0 text-[13px] leading-5 font-medium text-(--o-ink)">
-            {item.title}
-          </h3>
-          {item.state !== "seen" ? (
-            <span className="text-xs text-(--o-ink-3)">
-              {STATE_LABEL[item.state]}
-              {item.state === "dismissed" && item.dismissReason
-                ? `: ${item.dismissReason}`
-                : ""}
-            </span>
-          ) : null}
-        </div>
-        {item.body ? (
-          <p className="mt-0.5 mb-0 text-[13px] leading-5 text-(--o-ink-2)">
-            {item.body}
-          </p>
-        ) : null}
-        <p className="mt-1 mb-0 text-xs leading-4 text-(--o-ink-3)">
-          {item.evidence.facts
-            .map((fact) => `${fact.label}: ${String(fact.value)}`)
-            .join(" · ")}
-          {item.evidence.facts.length > 0 ? " — " : ""}
-          From {item.evidence.sources.join(" and ")}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {item.path ? (
-            <Btn size="sm" onClick={() => onOpenPage(item.path ?? "/")}>
-              Open page
-            </Btn>
-          ) : null}
-          {open ? (
-            <>
-              <Btn
-                size="sm"
-                variant="quiet"
-                disabled={busy}
-                icon={<CheckIcon aria-hidden />}
-                onClick={() => onAct("done")}
-              >
-                Done
-              </Btn>
-              <Btn
-                size="sm"
-                variant="quiet"
-                disabled={busy}
-                icon={<ClockIcon aria-hidden />}
-                onClick={() => onAct("snooze")}
-              >
-                Snooze a week
-              </Btn>
-              <Btn
-                size="sm"
-                variant="quiet"
-                disabled={busy}
-                icon={<XIcon aria-hidden />}
-                onClick={() => onAct("dismiss")}
-              >
-                Dismiss
-              </Btn>
-            </>
-          ) : reopenable ? (
-            <Btn
-              size="sm"
-              variant="quiet"
-              disabled={busy}
-              onClick={() => onAct("reopen")}
-            >
-              Back to the inbox
-            </Btn>
-          ) : null}
-        </div>
-      </div>
-    </li>
-  );
-}
-
-function GhostList() {
-  return (
-    <ul className="m-0 list-none p-0" aria-busy aria-label="Loading">
-      {[0, 1, 2].map((index) => (
-        <li
-          key={index}
-          className="grid grid-cols-[var(--o-lead-ic)_minmax(0,1fr)] gap-x-(--o-lead-gap) px-(--o-pad) py-3 shadow-[inset_0_1px_0_var(--o-line)]"
-        >
-          <span />
-          <span className="flex flex-col gap-2 py-1">
-            <span className="o-ghost" style={{ width: "48%" }} />
-            <span className="o-ghost" style={{ width: "72%" }} />
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function InboxPanel({
   projectId,
   onOpenPage,
@@ -185,6 +40,7 @@ export function InboxPanel({
   const queryClient = useQueryClient();
   const query = useQuery(discoveryInboxOptions(projectId));
   const [tab, setTab] = useState<Tab>("open");
+  const [all, setAll] = useState(false);
   const [dismissing, setDismissing] = useState<InboxItem | null>(null);
   const [reason, setReason] = useState("");
   const marked = useRef(new Set<string>());
@@ -235,6 +91,7 @@ export function InboxPanel({
     closed: data?.closed ?? [],
   };
   const items = lists[tab];
+  const shown = all ? items : items.slice(0, FIRST);
   const neverRan =
     data &&
     !data.lastRunAt &&
@@ -251,7 +108,10 @@ export function InboxPanel({
             size="sm"
             label="Show"
             value={tab}
-            onChange={setTab}
+            onChange={(next) => {
+              setTab(next);
+              setAll(false);
+            }}
             options={[
               { value: "open", label: "Open" },
               {
@@ -314,7 +174,7 @@ export function InboxPanel({
         </SectionMessage>
       ) : (
         <ul className="m-0 list-none p-0">
-          {items.map((item) => (
+          {shown.map((item) => (
             <Insight
               key={item.id}
               item={item}
@@ -328,6 +188,18 @@ export function InboxPanel({
           ))}
         </ul>
       )}
+      {data && items.length > FIRST ? (
+        <footer className="o-res-foot">
+          <span className="o-tnum">
+            {all
+              ? `All ${fmtInt(items.length)}`
+              : `${FIRST} of ${fmtInt(items.length)}`}
+          </span>
+          <Btn size="sm" variant="quiet" onClick={() => setAll(!all)}>
+            {all ? "Show fewer" : `Show ${fmtInt(items.length - FIRST)} more`}
+          </Btn>
+        </footer>
+      ) : null}
       <GlassDialog
         open={dismissing !== null}
         title="Dismiss this insight"

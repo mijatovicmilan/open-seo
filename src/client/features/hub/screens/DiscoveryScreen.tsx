@@ -6,6 +6,7 @@ import { InboxPanel } from "../discovery/InboxPanel";
 import { PageDrawer } from "../discovery/PageDrawer";
 import { PagesPanel } from "../discovery/PagesPanel";
 import {
+  discoveryInboxOptions,
   discoveryPagesOptions,
   type DiscoveryView,
 } from "../discovery/discoveryQueries";
@@ -26,6 +27,10 @@ function DiscoveryContent({
 }) {
   const pages = useQuery(discoveryPagesOptions(projectId, view.days));
   const hub = useQuery(hubSourcesOptions(projectId));
+  // The inbox's height is known once it lands, so the pages panel under it
+  // waits for it (its rows load meanwhile) instead of being pushed down.
+  const inbox = useQuery(discoveryInboxOptions(projectId));
+  const inboxSettled = inbox.data !== undefined || inbox.isError;
   // Until the first rows land, draw the columns of the connected sources.
   const live = (ids: string[]) =>
     (hub.data?.sources ?? []).some(
@@ -38,24 +43,26 @@ function DiscoveryContent({
         projectId={projectId}
         onOpenPage={(path) => onView({ page: path, change: null })}
       />
-      <PagesPanel
-        data={pages.data}
-        loadingSources={{
-          sitemap: true,
-          crawlers: live(["cloudflare"]),
-          inspection: live(["url_inspection"]),
-          bing: live(["bing_index"]),
-          search: true,
-          ai: live(["gsc_ai"]),
-          traffic: live(["posthog_traffic"]),
-          stores: live(["app_store", "google_play"]),
-        }}
-        error={pages.error}
-        onRetry={() => void pages.refetch()}
-        retrying={pages.isFetching}
-        view={view}
-        onView={onView}
-      />
+      {inboxSettled ? (
+        <PagesPanel
+          data={pages.data}
+          loadingSources={{
+            sitemap: true,
+            crawlers: live(["cloudflare"]),
+            inspection: live(["url_inspection"]),
+            bing: live(["bing_index"]),
+            search: true,
+            ai: live(["gsc_ai"]),
+            traffic: live(["posthog_traffic"]),
+            stores: live(["app_store", "google_play"]),
+          }}
+          error={pages.error}
+          onRetry={() => void pages.refetch()}
+          retrying={pages.isFetching}
+          view={view}
+          onView={onView}
+        />
+      ) : null}
       <PageDrawer
         projectId={projectId}
         days={view.days}

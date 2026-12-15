@@ -1,0 +1,242 @@
+import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { runBatch } from "@/db/runBatch";
+import {
+  hubAnnotations,
+  hubCruxHistory,
+  hubSentryIssues,
+  hubTrafficDaily,
+} from "@/db/schema";
+import { chunkForInsert } from "../hubDb";
+
+// Seenly growth hub, area F (Quality): Chrome UX Report history, Sentry
+// issues and the chart annotations, keyed by project_id. Callers authorize
+// the project.
+
+export type CruxHistoryRow = typeof hubCruxHistory.$inferSelect;
+export type SentryIssueRow = typeof hubSentryIssues.$inferSelect;
+export type AnnotationRow = typeof hubAnnotations.$inferSelect;
+export type AnnotationInput = Omit<AnnotationRow, "id">;
+
+async function upsertCrux(rows: readonly CruxHistoryRow[]): Promise<void> {
+  if (rows.length === 0) return;
+  await runBatch((tx) =>
+    chunkForInsert(rows, 8).map((chunk) =>
+      tx
+        .insert(hubCruxHistory)
+        .values(chunk)
+        .onConflictDoUpdate({
+          target: [
+            hubCruxHistory.projectId,
+            hubCruxHistory.path,
+            hubCruxHistory.formFactor,
+            hubCruxHistory.periodEnd,
+            hubCruxHistory.metric,
+          ],
+          set: {
+            p75: sql`excluded.p75`,
+            good: sql`excluded.good`,
+            poor: sql`excluded.poor`,
+          },
+        }),
+    ),
+  );
+}
+
+async function listCrux(projectId: string): Promise<CruxHistoryRow[]> {
+  return db
+    .select()
+    .from(hubCruxHistory)
+    .where(eq(hubCruxHistory.projectId, projectId))
+    .orderBy(asc(hubCruxHistory.path), asc(hubCruxHistory.periodEnd));
+}
+
+/** The pages with the most sessions since `sinceDate` (area C's traffic). */
+async function topLandingPaths(
+  projectId: string,
+  sinceDate: string,
+  limit: number,
+): Promise<string[]> {
+  const sessions = sql<number>`sum(${hubTrafficDaily.sessions})`;
+  const rows = await db
+    .select({ path: hubTrafficDaily.path, sessions })
+    .from(hubTrafficDaily)
+    .where(
+      and(
+        eq(hubTrafficDaily.projectId, projectId),
+        gte(hubTrafficDaily.date, sinceDate),
+      ),
+    )
+    .groupBy(hubTrafficDaily.path)
+    .orderBy(desc(sessions))
+    .limit(limit);
+  return rows.map((row) => row.path);
+}
+
+/** Issue ids already stored, with the details only a fuller read gives. */
+async function knownSentryIssues(
+  projectId: string,
+): Promise<Map<string, { path: string | null; release: string | null }>> {
+  const rows = await db
+    .select({
+      issueId: hubSentryIssues.issueId,
+      path: hubSentryIssues.path,
+      release: hubSentryIssues.release,
+    })
+    .from(hubSentryIssues)
+    .where(eq(hubSentryIssues.projectId, projectId));
+  return new Map(
+    rows.map((row) => [row.issueId, { path: row.path, release: row.release }]),
+  );
+}
+
+async function upsertSentryIssues(
+  rows: readonly SentryIssueRow[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  await runBatch((tx) =>
+    chunkForInsert(rows, 13).map((chunk) =>
+      tx
+        .insert(hubSentryIssues)
+        .values(chunk)
+        .onConflictDoUpdate({
+          target: [hubSentryIssues.projectId, hubSentryIssues.issueId],
+          set: {
+            title: sql`excluded.title`,
+            culprit: sql`excluded.culprit`,
+            level: sql`excluded.level`,
+            status: sql`excluded.status`,
+            firstSeen: sql`excluded.first_seen`,
+            lastSeen: sql`excluded.last_seen`,
+            events: sql`excluded.events`,
+            users: sql`excluded.users`,
+            path: sql`excluded.path`,
+            release: sql`excluded.release`,
+            permalink: sql`excluded.permalink`,
+          },
+        }),
+    ),
+  );
+}
+
+/** Forgets issues not seen since `beforeIso`. */
+async function pruneSentryIssues(
+  projectId: string,
+  beforeIso: string,
+): Promise<void> {
+  await db
+    .delete(hubSentryIssues)
+    .where(
+      and(
+        eq(hubSentryIssues.projectId, projectId),
+        lt(hubSentryIssues.lastSeen, beforeIso),
+      ),
+    );
+}
+
+async function listSentryIssues(
+  projectId: string,
+  sinceIso: string,
+  limit: number,
+): Promise<SentryIssueRow[]> {
+  return db
+    .select()
+    .from(hubSentryIssues)
+    .where(
+      and(
+        eq(hubSentryIssues.projectId, projectId),
+        gte(hubSentryIssues.lastSeen, sinceIso),
+      ),
+    )
+    .orderBy(desc(hubSentryIssues.lastSeen))
+    .limit(limit);
+}
+
+type Executor = Parameters<Parameters<typeof runBatch>[0]>[0];
+
+function insertAnnotations(tx: Executor, rows: readonly AnnotationInput[]) {
+  const withIds = rows.map((row) => ({ id: crypto.randomUUID(), ...row }));
+  return chunkForInsert(withIds, 12).map((chunk) =>
+    tx
+      .insert(hubAnnotations)
+      .values(chunk)
+      .onConflictDoUpdate({
+        target: [
+          hubAnnotations.projectId,
+          hubAnnotations.source,
+          hubAnnotations.externalId,
+        ],
+        set: {
+          kind: sql`excluded.kind`,
+          date: sql`excluded.date`,
+          at: sql`excluded.at`,
+          path: sql`excluded.path`,
+          title: sql`excluded.title`,
+          detail: sql`excluded.detail`,
+          url: sql`excluded.url`,
+          severity: sql`excluded.severity`,
+        },
+      }),
+  );
+}
+
+/** Adds or updates annotations by (project, source, external id). */
+async function upsertAnnotations(
+  rows: readonly AnnotationInput[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  await runBatch((tx) => insertAnnotations(tx, rows));
+}
+
+/** Replaces one source's annotations of a kind (from `fromDate` on, or
+ *  all of them) with `rows`, for marks that are recomputed each run. */
+async function replaceAnnotations(
+  scope: { projectId: string; source: string; kind: string; fromDate?: string },
+  rows: readonly AnnotationInput[],
+): Promise<void> {
+  await runBatch((tx) => [
+    tx
+      .delete(hubAnnotations)
+      .where(
+        and(
+          eq(hubAnnotations.projectId, scope.projectId),
+          eq(hubAnnotations.source, scope.source),
+          eq(hubAnnotations.kind, scope.kind),
+          scope.fromDate ? gte(hubAnnotations.date, scope.fromDate) : undefined,
+        ),
+      ),
+    ...insertAnnotations(tx, rows),
+  ]);
+}
+
+/** Every source's annotations from `fromDate` on, newest first. */
+async function listAnnotations(
+  projectId: string,
+  fromDate: string,
+  limit: number,
+): Promise<AnnotationRow[]> {
+  return db
+    .select()
+    .from(hubAnnotations)
+    .where(
+      and(
+        eq(hubAnnotations.projectId, projectId),
+        gte(hubAnnotations.date, fromDate),
+      ),
+    )
+    .orderBy(desc(hubAnnotations.date), desc(hubAnnotations.at))
+    .limit(limit);
+}
+
+export const QualityRepository = {
+  upsertCrux,
+  listCrux,
+  topLandingPaths,
+  knownSentryIssues,
+  upsertSentryIssues,
+  pruneSentryIssues,
+  listSentryIssues,
+  upsertAnnotations,
+  replaceAnnotations,
+  listAnnotations,
+} as const;

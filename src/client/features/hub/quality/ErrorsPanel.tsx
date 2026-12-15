@@ -1,0 +1,268 @@
+import { useMemo, useState } from "react";
+import { ArrowSquareOutIcon, BugIcon } from "@phosphor-icons/react";
+import {
+  DataGrid,
+  fmtCompact,
+  fmtInt,
+  Pager,
+  Panel,
+  PanelHead,
+  SectionMessage,
+  type GridColumn,
+} from "@/client/components/optic";
+import {
+  TimeSeriesChart,
+  type ChartPoint,
+} from "@/client/features/charts/TimeSeriesChart";
+import type { HubSource } from "../hubQueries";
+import { notesByPoint } from "./annotations";
+import {
+  shortDay,
+  type QualityIssue,
+  type QualityOverview,
+} from "./qualityQueries";
+import { RunState } from "./SourceStates";
+
+// Seenly growth hub, area F (Quality): Sentry. New errors and errors that
+// came back per day over two weeks, with releases and spikes marked, then
+// the issues seen in the last 30 days.
+
+const DAYS = 14;
+const PAGE_SIZE = 10;
+
+function lastDays(count: number): string[] {
+  const today = new Date();
+  return Array.from({ length: count }, (_, index) => {
+    const day = new Date(today);
+    day.setUTCDate(day.getUTCDate() - (count - 1 - index));
+    return day.toISOString().slice(0, 10);
+  });
+}
+
+function seenAgo(iso: string): string {
+  const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return `${days} days ago`;
+}
+
+const COLUMNS: GridColumn<QualityIssue>[] = [
+  {
+    id: "title",
+    header: "Error",
+    width: "minmax(220px, 1fr)",
+    cell: (issue) => (
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate" title={issue.title}>
+          {issue.title}
+        </span>
+        {issue.culprit ? (
+          <span className="truncate text-xs text-(--o-ink-3)">
+            {issue.culprit}
+          </span>
+        ) : null}
+      </span>
+    ),
+  },
+  {
+    id: "path",
+    header: "Page",
+    width: "minmax(100px, 200px)",
+    hideBelow: 720,
+    cell: (issue) =>
+      issue.path ? (
+        <span className="truncate" title={issue.path}>
+          {issue.path}
+        </span>
+      ) : (
+        <span className="text-(--o-ink-3)">–</span>
+      ),
+  },
+  {
+    id: "events",
+    header: "Events",
+    width: "80px",
+    align: "end",
+    help: "Every event since Sentry first saw the error.",
+    cell: (issue) => fmtCompact(issue.events),
+  },
+  {
+    id: "users",
+    header: "Users",
+    width: "72px",
+    align: "end",
+    hideBelow: 560,
+    cell: (issue) => fmtCompact(issue.users),
+  },
+  {
+    id: "lastSeen",
+    header: "Last seen",
+    width: "112px",
+    align: "end",
+    cell: (issue) => (
+      <span title={issue.lastSeen}>{seenAgo(issue.lastSeen)}</span>
+    ),
+  },
+];
+
+export function ErrorsPanel({
+  projectId,
+  source,
+  data,
+}: {
+  projectId: string;
+  source: HubSource;
+  data: QualityOverview;
+}) {
+  const [page, setPage] = useState(1);
+  const sentry = useMemo(
+    () => data.annotations.filter((note) => note.source === "sentry"),
+    [data.annotations],
+  );
+
+  const keys = useMemo(() => lastDays(DAYS), []);
+  const count = (kind: string) =>
+    sentry.filter((note) => note.kind === kind && note.date >= (keys[0] ?? ""))
+      .length;
+
+  const points = useMemo((): ChartPoint[] => {
+    const marks = notesByPoint(
+      keys,
+      sentry,
+      1,
+      (note) => note.kind === "release" || note.kind === "error_spike",
+    );
+    return keys.map((key) => ({
+      key,
+      label: shortDay(key),
+      tick: shortDay(key),
+      values: {
+        fresh: sentry.filter(
+          (note) => note.kind === "error_new" && note.date === key,
+        ).length,
+        back: sentry.filter(
+          (note) => note.kind === "error_regression" && note.date === key,
+        ).length,
+      },
+      notes: marks.get(key),
+      partial: key === keys.at(-1),
+      partialNote: "today so far",
+    }));
+  }, [keys, sentry]);
+
+  const hasData = data.issues.length > 0 || sentry.length > 0;
+  const pageCount = Math.max(1, Math.ceil(data.issues.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const shown = data.issues.slice(
+    (current - 1) * PAGE_SIZE,
+    current * PAGE_SIZE,
+  );
+
+  if (!hasData && source.lastRun?.status !== "ok") {
+    return (
+      <Panel labelledBy="q-errors">
+        <PanelHead id="q-errors" title="Errors" />
+        <RunState
+          projectId={projectId}
+          source={source}
+          icon={BugIcon}
+          hasData={false}
+        />
+      </Panel>
+    );
+  }
+
+  return (
+    <Panel labelledBy="q-errors">
+      <PanelHead id="q-errors" title="Errors" />
+      <div className="o-ov-top pt-0">
+        <dl className="o-metrics mt-0">
+          {[
+            { label: "New errors", value: count("error_new") },
+            { label: "Came back", value: count("error_regression") },
+            { label: "Releases", value: count("release") },
+            { label: "Error spikes", value: count("error_spike") },
+          ].map((metric) => (
+            <div key={metric.label} className="o-metric">
+              <dt>{metric.label}</dt>
+              <dd>
+                <span className="o-v">{fmtInt(metric.value)}</span>
+                <span className="o-u">{DAYS} days</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div className="o-trend-wrap">
+        <TimeSeriesChart
+          kind="bar"
+          height={180}
+          points={points}
+          series={[
+            {
+              key: "fresh",
+              color: "var(--chart-1)",
+              metric: {
+                name: "New errors",
+                format: fmtInt,
+                integer: true,
+                minTop: 4,
+              },
+            },
+            {
+              key: "back",
+              color: "var(--chart-3)",
+              metric: {
+                name: "Came back",
+                format: fmtInt,
+                integer: true,
+                minTop: 4,
+              },
+            },
+          ]}
+        />
+      </div>
+      {data.issues.length === 0 ? (
+        <SectionMessage
+          icon={BugIcon}
+          tone="ok"
+          divider
+          title="No errors in the last 30 days"
+        >
+          Nothing from this site&apos;s Sentry projects.
+        </SectionMessage>
+      ) : (
+        <>
+          <DataGrid
+            label="Sentry issues"
+            columns={COLUMNS}
+            rows={shown}
+            getRowId={(issue) => issue.issueId}
+            actionsVisible
+            actionsWidth="48px"
+            rowActions={(issue) =>
+              issue.permalink ? (
+                <a
+                  href={issue.permalink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="o-btn o-btn-quiet o-sm o-icon-btn"
+                  aria-label={`Open ${issue.title} in Sentry`}
+                >
+                  <ArrowSquareOutIcon aria-hidden />
+                </a>
+              ) : null
+            }
+          />
+          <footer className="o-res-foot">
+            <span className="o-tnum">
+              {fmtInt(data.issues.length)}{" "}
+              {data.issues.length === 1 ? "error" : "errors"} seen in 30 days
+            </span>
+            <Pager page={current} pageCount={pageCount} onPage={setPage} />
+          </footer>
+        </>
+      )}
+    </Panel>
+  );
+}

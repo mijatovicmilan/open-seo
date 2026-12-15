@@ -34,9 +34,11 @@ import {
   getOutreachLinkTrafficTool,
   getSearchSignupsTool,
 } from "@/server/mcp/tools/posthog-join-tools";
+import { pageDiscoveryTool } from "@/server/mcp/tools/discovery-tools";
 
 // The fork's MCP tools (see FORK-CHANGES.md): Search Console history, link
-// outreach and its send schedule, and the PostHog joins. Registered after
+// outreach and its send schedule, the PostHog joins, and the growth hub's
+// Discovery view. Registered after
 // upstream's tools by registerOpenSeoTools.
 export function registerForkTools(
   register: <Input extends ToolSchema>(
@@ -70,4 +72,5 @@ export function registerForkTools(
   register(rescheduleOutreachEmailTool);
   register(setOutreachQueuedTool);
   register(pauseOutreachScheduleTool);
+  register(pageDiscoveryTool);
 }

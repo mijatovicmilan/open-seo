@@ -119,20 +119,26 @@ async function dailyByChannel(projectId: string, start: string, end: string) {
   }));
 }
 
-/** Sessions per landing page and channel. */
+/** Sessions per landing page, channel and source. */
 async function pagesByChannel(projectId: string, start: string, end: string) {
   const rows = await db
     .select({
       path: hubTrafficDaily.path,
       channel: hubTrafficDaily.channel,
+      source: hubTrafficDaily.source,
       sessions: sum(hubTrafficDaily.sessions),
     })
     .from(hubTrafficDaily)
     .where(inDays(projectId, start, end))
-    .groupBy(hubTrafficDaily.path, hubTrafficDaily.channel);
+    .groupBy(
+      hubTrafficDaily.path,
+      hubTrafficDaily.channel,
+      hubTrafficDaily.source,
+    );
   return rows.map((row) => ({
     path: row.path,
     channel: row.channel,
+    source: row.source,
     sessions: Number(row.sessions ?? 0),
   }));
 }

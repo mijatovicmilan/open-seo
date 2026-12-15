@@ -304,10 +304,13 @@ CREATE TABLE `hub_insights` (
 	`severity` text NOT NULL,
 	`status` text NOT NULL,
 	`evidence` text,
+	`value` integer DEFAULT 0 NOT NULL,
+	`effort` integer DEFAULT 2 NOT NULL,
 	`first_seen_at` text NOT NULL,
 	`last_seen_at` text NOT NULL,
 	`cleared_at` text,
 	`snoozed_until` text,
+	`dismiss_reason` text,
 	`status_changed_at` text,
 	FOREIGN KEY (`project_id`) REFERENCES `projects`(`id`) ON UPDATE no action ON DELETE cascade
 );

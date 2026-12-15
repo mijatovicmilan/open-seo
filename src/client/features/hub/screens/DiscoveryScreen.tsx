@@ -1,12 +1,83 @@
+import { useQuery } from "@tanstack/react-query";
 import { CompassIcon } from "@phosphor-icons/react";
-import { Panel, SectionMessage } from "@/client/components/optic";
 import { HubScreen } from "../HubScreen";
+import { hubSourcesOptions } from "../hubQueries";
+import { InboxPanel } from "../discovery/InboxPanel";
+import { PageDrawer } from "../discovery/PageDrawer";
+import { PagesPanel } from "../discovery/PagesPanel";
+import {
+  discoveryPagesOptions,
+  type DiscoveryView,
+} from "../discovery/discoveryQueries";
 
-// Seenly growth hub: the Discovery screen. OWNED BY DISCOVERY (after the area implementers): build the screen's
-// content inside HubScreen's children; the frame already shows the Connect
-// state until a core connector is connected.
+// Seenly growth hub: the Discovery screen, the project's Seenly home. The
+// inbox first (what needs the owner), then one row per page joined from
+// every connected source; a row opens the page's drawer, addressable by
+// the URL. HubScreen shows the Connect state until a core connector runs.
 
-export function DiscoveryScreen({ projectId }: { projectId: string }) {
+function DiscoveryContent({
+  projectId,
+  view,
+  onView,
+}: {
+  projectId: string;
+  view: DiscoveryView;
+  onView: (next: Partial<DiscoveryView>) => void;
+}) {
+  const pages = useQuery(discoveryPagesOptions(projectId, view.days));
+  const hub = useQuery(hubSourcesOptions(projectId));
+  // Until the first rows land, draw the columns of the connected sources.
+  const live = (ids: string[]) =>
+    (hub.data?.sources ?? []).some(
+      (source) => ids.includes(source.id) && source.connected,
+    );
+  const row = pages.data?.pages.find((page) => page.path === view.page);
+  return (
+    <div className="space-y-4">
+      <InboxPanel
+        projectId={projectId}
+        onOpenPage={(path) => onView({ page: path, change: null })}
+      />
+      <PagesPanel
+        data={pages.data}
+        loadingSources={{
+          sitemap: true,
+          crawlers: live(["cloudflare"]),
+          inspection: live(["url_inspection"]),
+          bing: live(["bing_index"]),
+          search: true,
+          ai: live(["gsc_ai"]),
+          traffic: live(["posthog_traffic"]),
+          stores: live(["app_store", "google_play"]),
+        }}
+        error={pages.error}
+        onRetry={() => void pages.refetch()}
+        retrying={pages.isFetching}
+        view={view}
+        onView={onView}
+      />
+      <PageDrawer
+        projectId={projectId}
+        days={view.days}
+        path={view.page}
+        change={view.change}
+        url={row?.url ?? null}
+        onChange={(change) => onView({ change })}
+        onClose={() => onView({ page: null, change: null })}
+      />
+    </div>
+  );
+}
+
+export function DiscoveryScreen({
+  projectId,
+  view,
+  onView,
+}: {
+  projectId: string;
+  view: DiscoveryView;
+  onView: (next: Partial<DiscoveryView>) => void;
+}) {
   return (
     <HubScreen
       projectId={projectId}
@@ -16,11 +87,7 @@ export function DiscoveryScreen({ projectId }: { projectId: string }) {
       icon={CompassIcon}
     >
       {() => (
-        <Panel>
-          <SectionMessage icon={CompassIcon} title="Data is syncing">
-            This screen is being built.
-          </SectionMessage>
-        </Panel>
+        <DiscoveryContent projectId={projectId} view={view} onView={onView} />
       )}
     </HubScreen>
   );

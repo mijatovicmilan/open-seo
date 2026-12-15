@@ -1,4 +1,10 @@
-import { index, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { projects } from "./app.schema";
 import {
   HUB_INSIGHT_STATUSES,
@@ -28,13 +34,19 @@ export const hubInsights = pgTable(
     body: text("body"),
     severity: text("severity", { enum: HUB_INSIGHT_SEVERITIES }).notNull(),
     status: text("status", { enum: HUB_INSIGHT_STATUSES }).notNull(),
-    // The numbers the rule saw, as JSON, only for showing them.
+    // The sources and numbers the rule saw, as JSON, only for showing them.
     evidence: text("evidence"),
+    // What acting on it is worth (0-100) and what it takes (1 quick fix,
+    // 2 some work, 3 a rewrite); the inbox ranks by value per effort.
+    value: integer("value").notNull().default(0),
+    effort: integer("effort").notNull().default(2),
     firstSeenAt: text("first_seen_at").notNull(),
     lastSeenAt: text("last_seen_at").notNull(),
     // When the rule stopped firing (the condition cleared).
     clearedAt: text("cleared_at"),
     snoozedUntil: text("snoozed_until"),
+    // Why the owner dismissed it.
+    dismissReason: text("dismiss_reason"),
     statusChangedAt: text("status_changed_at"),
   },
   (table) => [

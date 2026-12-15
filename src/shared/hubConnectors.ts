@@ -27,6 +27,7 @@ export const HUB_CONNECTOR_IDS = [
   "paddle",
   "crux",
   "sentry",
+  "insights",
 ] as const;
 export type HubConnectorId = (typeof HUB_CONNECTOR_IDS)[number];
 
@@ -44,6 +45,7 @@ export const HUB_CONNECTOR_AREA: Record<HubConnectorId, HubArea> = {
   paddle: "revenue",
   crux: "quality",
   sentry: "quality",
+  insights: "core",
 };
 
 /** Org-level stored keys, one kind per external account type. */

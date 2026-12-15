@@ -13,6 +13,7 @@ import { revenuecatConnector } from "./revenuecat";
 import { paddleConnector } from "./paddle";
 import { cruxConnector } from "./crux";
 import { sentryConnector } from "./sentry";
+import { insightsConnector } from "./insights";
 
 // Seenly growth hub (fork feature, see FORK-CHANGES.md): every connector,
 // in the order the Sources section lists them. Shared: areas fill in their
@@ -32,6 +33,7 @@ export const HUB_CONNECTORS: readonly HubConnector[] = [
   paddleConnector,
   cruxConnector,
   sentryConnector,
+  insightsConnector,
 ];
 
 export function hubConnector(id: HubConnectorId): HubConnector {

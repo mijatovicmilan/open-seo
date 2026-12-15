@@ -34,7 +34,9 @@ function emptyKinds(): Record<CrawlerKind, number> {
   };
 }
 
-function kindOf(role: BotRole, operator: string): CrawlerKind {
+/** A bot's group on the screens: its role, with undeclared bots split into
+ *  the ones that look like AI and the rest. */
+export function crawlerKind(role: BotRole, operator: string): CrawlerKind {
   if (role !== "undeclared") return role;
   return operator === PROBABLY_AI_OPERATOR ? "probably_ai" : "other";
 }
@@ -74,7 +76,7 @@ async function getOverview(
       bot: row.bot,
       operator: row.operator,
       operatorLabel: operatorLabel(row.operator),
-      kind: kindOf(row.role, row.operator),
+      kind: crawlerKind(row.role, row.operator),
       requests: 0,
       verified: 0,
       pages: pageCounts.get(row.bot) ?? 0,
@@ -93,7 +95,7 @@ async function getOverview(
   }
   for (const row of dailyRows) {
     const values = byDay.get(row.date);
-    if (values) values[kindOf(row.role, row.operator)] += row.requests;
+    if (values) values[crawlerKind(row.role, row.operator)] += row.requests;
   }
 
   const list = sort([...bots.values()], (a, b) => b.requests - a.requests);

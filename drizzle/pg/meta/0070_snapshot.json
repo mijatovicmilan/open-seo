@@ -11660,6 +11660,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "value": {
+          "name": "value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "effort": {
+          "name": "effort",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 2
+        },
         "first_seen_at": {
           "name": "first_seen_at",
           "type": "text",
@@ -11680,6 +11694,12 @@
         },
         "snoozed_until": {
           "name": "snoozed_until",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dismiss_reason": {
+          "name": "dismiss_reason",
           "type": "text",
           "primaryKey": false,
           "notNull": false

@@ -131,7 +131,7 @@ describe("insight rules", () => {
     expect(found[0]).toMatchObject({
       key: "ai_unvisited",
       path: null,
-      title: "AI bots read 2 pages, but no one came from AI",
+      title: "2 pages AI bots read got no visits from AI",
       evidence: {
         pages: [
           { path: "/b", value: 40 },

@@ -102,8 +102,8 @@ async function fallbackClicks(input: {
       kind: "none",
       empty: {
         reason: `No event carries click_id yet, and the PostHog key events could not be read: ${read.message}`,
-        fix: "Send click_id on site clicks",
-        href: "#google-analytics",
+        fix: "Set up click attribution",
+        href: "#attribution",
       },
     },
     keyEvents: null,
@@ -194,7 +194,7 @@ async function getFlow(input: {
     index: indexOf(index.pages, path, current.pagesShown),
     clicks: clicks.basis,
     signupsEver: ever.signups,
-    paddleTestData: states.paddleTestData,
+    sandboxed: states.sandboxed,
   };
   return {
     projectId: project.id,

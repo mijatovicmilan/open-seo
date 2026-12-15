@@ -24,7 +24,7 @@ import {
   shortDay,
   type DiscoveryPageData,
 } from "./discoveryQueries";
-import { BingState, GoogleState, VISIT_PARTS } from "./cells";
+import { BingState, GoogleState, NOT_MEANT, VISIT_PARTS } from "./cells";
 import { ChangeReads } from "./ChangeReads";
 import { PageFlowStrip } from "../flow/PageFlowStrip";
 
@@ -292,6 +292,32 @@ function DrawerBody({
   );
 }
 
+/** The page's flow strip, told when the page is not meant to rank so it
+ *  says so as the chips do ("Utility page"), not "Not indexed". Shares
+ *  the drawer body's query. */
+function DrawerFlow({
+  projectId,
+  days,
+  path,
+  change,
+}: {
+  projectId: string;
+  days: DiscoveryRange;
+  path: string;
+  change: string | null;
+}) {
+  const query = useQuery(discoveryPageOptions(projectId, days, path, change));
+  const notMeant = query.data?.row?.notMeantToRank;
+  return (
+    <PageFlowStrip
+      projectId={projectId}
+      days={days}
+      path={path}
+      notMeantToRank={notMeant ? NOT_MEANT[notMeant] : null}
+    />
+  );
+}
+
 export function PageDrawer({
   projectId,
   days,
@@ -358,11 +384,12 @@ export function PageDrawer({
               </SheetTitle>
             </header>
             <div className="sp-drawer-body">
-              <PageFlowStrip
+              <DrawerFlow
                 key={`flow-${shown}`}
                 projectId={projectId}
                 days={days}
                 path={shown}
+                change={change}
               />
               <DrawerBody
                 key={shown}

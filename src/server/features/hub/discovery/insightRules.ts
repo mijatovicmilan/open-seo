@@ -12,6 +12,8 @@ import { AI_READ_MIN_CRAWLS } from "@/types/schemas/hub-discovery";
 import { addDays } from "../hubDb";
 import { rank } from "./insightLifecycle";
 import type { DaySeries } from "./changeRead";
+import { formatCount } from "@/shared/format";
+import { listNames } from "@/shared/hubFormat";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
 // inbox's rules and the insights' lifecycle. The rules read one snapshot
@@ -131,11 +133,6 @@ const MIN_SIGNUPS = 2;
 const UNSEEN_AFTER_DAYS = 14;
 const DAY_MS = 86_400_000;
 
-const list = (items: readonly string[]) =>
-  items.length <= 2
-    ? items.join(" and ")
-    : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-
 const pct = (part: number, whole: number) =>
   whole > 0 ? `${Math.round((part / whole) * 100)}%` : "0%";
 
@@ -179,14 +176,16 @@ function aiUnvisited(input: RuleInput): InsightCandidate | null {
   // The busiest pages' bots first.
   const bots = unique(read.flatMap((page) => page.aiBots)).slice(0, 3);
   // Three inline, a hundred in the evidence, all in Discovery's filter.
-  const inline = read.slice(0, 3).map((p) => `${p.path} (${p.aiCrawls})`);
+  const inline = read
+    .slice(0, 3)
+    .map((p) => `${p.path} (${formatCount(p.aiCrawls)})`);
   const more = read.length - inline.length;
   return {
     key: "ai_unvisited",
     kind: "ai_unvisited",
     path: null,
-    title: `AI bots read ${read.length === 1 ? "1 page" : `${read.length} pages`}, but no one came from AI`,
-    body: `${bots.length > 0 ? list(bots) : "AI bots"} read ${read.length === 1 ? "it" : "each"} at least ${AI_READ_MIN_CRAWLS} times in ${days} days, but no visit in 90 days came from an AI assistant. Most read: ${inline.join(", ")}${more > 0 ? ` and ${more} more` : ""}. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
+    title: `${read.length === 1 ? "1 page" : `${formatCount(read.length)} pages`} AI bots read got no visits from AI`,
+    body: `${bots.length > 0 ? listNames(bots) : "AI bots"} read ${read.length === 1 ? "it" : "each"} at least ${AI_READ_MIN_CRAWLS} times in ${days} days, but no visit in 90 days came from an AI assistant. Most read: ${inline.join(", ")}${more > 0 ? ` and ${formatCount(more)} more` : ""}. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
     severity: "info",
     value: Math.min(60, 15 + top.aiCrawls),
     effort: 2,
@@ -287,7 +286,7 @@ function botErrors(page: RulePage, input: RuleInput): InsightCandidate | null {
     kind: "bot_errors",
     path: page.path,
     title: `Crawlers get ${server ? "server errors" : "errors"} on ${page.path}`,
-    body: `${errors} of ${page.crawls7} crawler requests in 7 days got ${server ? "a 5xx" : "a 4xx"} answer (${list(page.errorBots)}), on a page the sitemap lists. ${server ? "Find the failing request in the server logs and fix it." : "Make the page answer 200, or redirect it and take it out of the sitemap."}`,
+    body: `${formatCount(errors)} of ${formatCount(page.crawls7)} crawler requests in 7 days got ${server ? "a 5xx" : "a 4xx"} answer (${listNames(page.errorBots)}), on a page the sitemap lists. ${server ? "Find the failing request in the server logs and fix it." : "Make the page answer 200, or redirect it and take it out of the sitemap."}`,
     severity: server ? "bad" : "warn",
     value: 50 + Math.min(30, errors),
     effort: 1,
@@ -342,8 +341,8 @@ function clicksDrop(page: RulePage, input: RuleInput): InsightCandidate | null {
     path: page.path,
     title: `${page.path} lost ${pct(lost, previous)} of its search clicks`,
     body: cause
-      ? `Search clicks fell from ${previous} to ${current} in the 14 days to ${end}. It follows ${cause.title} on ${cause.date} (${cause.source}); open the page to read that change against comparable pages.`
-      : `Search clicks fell from ${previous} to ${current} in the 14 days to ${end}, against the 14 before. No recorded change explains it: compare its queries and positions in Search Insights.`,
+      ? `Search clicks fell from ${formatCount(previous)} to ${formatCount(current)} in the 14 days to ${end}. It follows ${cause.title} on ${cause.date} (${cause.source}); open the page to read that change against comparable pages.`
+      : `Search clicks fell from ${formatCount(previous)} to ${formatCount(current)} in the 14 days to ${end}, against the 14 before. No recorded change explains it: compare its queries and positions in Search Insights.`,
     severity: share >= 0.5 ? "bad" : "warn",
     value: Math.min(90, 20 + lost),
     effort: 2,
@@ -391,7 +390,7 @@ function convertsLowTraffic(
     kind: "converts_low_traffic",
     path: page.path,
     title: `${page.path} converts but gets little traffic`,
-    body: `${page.signups} signups from ${page.sessions} visits in 28 days (${pct(page.signups, page.sessions)}, the site converts ${pct(signups, sessions)}). Send it more visitors: link to it from your busiest pages and work on the search query it answers.`,
+    body: `${formatCount(page.signups)} signups from ${formatCount(page.sessions)} visits in 28 days (${pct(page.signups, page.sessions)}, the site converts ${pct(signups, sessions)}). Send it more visitors: link to it from your busiest pages and work on the search query it answers.`,
     severity: "good",
     value: Math.min(95, 50 + page.signups * 5),
     effort: 2,
@@ -431,7 +430,7 @@ function unseen(page: RulePage, input: RuleInput): InsightCandidate | null {
     kind: "unseen",
     path: page.path,
     title: `No source has ever seen ${page.path}`,
-    body: `The sitemap has listed it since ${since}, yet ${list(checked)} have no crawl, impression or visit for it. Check that it loads, then link to it from a page that gets traffic.`,
+    body: `The sitemap has listed it since ${since}, yet ${listNames(checked)} have no crawl, impression or visit for it. Check that it loads, then link to it from a page that gets traffic.`,
     severity: "warn",
     value: 25,
     effort: 1,

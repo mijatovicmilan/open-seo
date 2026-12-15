@@ -27,8 +27,20 @@ const CHANNEL_NAMES: Record<FlowGroup, string> = {
 };
 
 /** A step as one channel shows it. `split` is false when the step has no
- *  number per channel, so it shows every channel's. */
-export type ViewStep = FlowStep & { split: boolean };
+ *  number per channel, so it shows every channel's. `nextNote` says why
+ *  the share moving on has no number, when that is worth saying. */
+export const STEP_LABELS: Record<FlowStepId, string> = {
+  found: "Found",
+  indexed: "Indexed",
+  shown: "Shown",
+  visited: "Visited",
+  clicked: "Clicked",
+  signed_up: "Signed up",
+  store: "Store",
+  paying: "Paying",
+};
+
+export type ViewStep = FlowStep & { split: boolean; nextNote?: string };
 
 const ratio = (part: number | null, whole: number | null) =>
   part === null || whole === null || whole <= 0 ? null : part / whole;
@@ -105,12 +117,9 @@ export function viewSteps(
                   ? null
                   : ratio(count(next, "previous"), previous),
             }
-          : {
-              share: null,
-              previous: null,
-              label: "Payments are not split by channel",
-            }),
+          : { share: null, previous: null }),
       },
+      ...(next ? {} : { nextNote: "Payments are not split by channel" }),
     };
   });
 }
@@ -146,10 +155,15 @@ export type Change = {
 
 const intFormat = new Intl.NumberFormat("en-US");
 
-/** A change against the range before: a plain difference under 20 (a
- *  percentage of a tiny number misleads), a percentage above. The Flow
- *  screen, the drawer strip and the dashboard overview all read it.
- *  `partial`: the range before is only partly covered, so no tone. */
+/** How every hub screen words the rule below, in a footnote or a help. */
+export const CHANGE_RULE =
+  "the difference when the earlier number is under 20, otherwise the percentage";
+
+/** A change against the range before: the plain difference when the
+ *  earlier number is under 20 (a percentage of a tiny number misleads),
+ *  otherwise a whole-number percentage. The Flow screen, the drawer strip
+ *  and the dashboard overview all read it. `partial`: the range before is
+ *  only partly covered, so no tone. */
 export function changeOf(
   value: number | null,
   previous: number | null,
@@ -171,11 +185,13 @@ export function changeOf(
   }
   const direction = diff > 0 ? "up" : "down";
   const better = options.lowerIsBetter ? diff < 0 : diff > 0;
-  const percent = Math.abs((diff / previous) * 100);
+  const percent = Math.round(Math.abs((diff / previous) * 100));
   const text =
     previous < 20
       ? `${diff > 0 ? "+" : "−"}${intFormat.format(Math.abs(diff))}`
-      : `${percent.toFixed(percent < 10 ? 1 : 0)}%`;
+      : percent < 1
+        ? "<1%"
+        : `${intFormat.format(percent)}%`;
   return {
     direction,
     text,

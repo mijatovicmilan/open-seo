@@ -8,7 +8,8 @@ import { hubSourcesQueryKey, type HubSource } from "../hubQueries";
 import { PagesPanel } from "../traffic/PagesPanel";
 import { SignupsPanel } from "../traffic/SignupsPanel";
 import { TrafficOverviewPanel } from "../traffic/TrafficOverviewPanel";
-import { trafficOverviewOptions } from "../traffic/trafficQueries";
+import { flowOptions } from "../flow/flowQueries";
+import { flowPeople, trafficOverviewOptions } from "../traffic/trafficQueries";
 
 // Seenly growth hub: the Traffic screen. Who comes, from which channel (AI
 // assistants included) and to which page, and the signups their CTA clicks
@@ -77,6 +78,9 @@ function TrafficContent({
   const query = useQuery(trafficOverviewOptions(projectId, days));
   const overview = query.data;
   const loading = !overview && !query.isError;
+  // Clicks and signups as Flow and the dashboard count them.
+  const flow = useQuery(flowOptions(projectId, days));
+  const people = flowPeople(flow.data, flow.isError);
 
   if (!source.lastSuccessAt) {
     return <FirstSync projectId={projectId} source={source} />;
@@ -84,7 +88,9 @@ function TrafficContent({
   return (
     <>
       <TrafficOverviewPanel
+        projectId={projectId}
         overview={overview}
+        people={people}
         days={days}
         onDays={onDays}
         error={query.error}
@@ -94,7 +100,12 @@ function TrafficContent({
       {query.isError && !overview ? null : (
         <>
           <PagesPanel overview={overview} loading={loading} />
-          <SignupsPanel overview={overview} loading={loading} />
+          <SignupsPanel
+            projectId={projectId}
+            overview={overview}
+            people={people}
+            loading={loading}
+          />
         </>
       )}
     </>

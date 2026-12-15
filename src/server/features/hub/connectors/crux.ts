@@ -12,6 +12,7 @@ import {
 } from "../quality/QualityRepository";
 import { SitePagesRepository } from "../repositories/SitePagesRepository";
 import { defineConnector, HubSetupError } from "../types";
+import { formatCount } from "@/shared/format";
 
 // Seenly growth hub, area F (Quality): the Chrome UX Report History API
 // for the site's origin (all devices, phones, desktops) and its top pages
@@ -171,9 +172,10 @@ export const cruxConnector = defineConnector({
       null,
     );
     const parts = [
-      `${origin.replace("https://", "")}: ${pages.length} of ${paths.length} top pages have their own data`,
+      `${origin.replace("https://", "")}: ${formatCount(pages.length)} of ${formatCount(paths.length)} top pages have their own data`,
     ];
-    if (changes > 0) parts.push(`${changes} rating changes marked`);
+    if (changes > 0)
+      parts.push(`${formatCount(changes)} rating changes marked`);
     return {
       rowsWritten: stored.length,
       dataThrough,

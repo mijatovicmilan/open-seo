@@ -3,6 +3,7 @@ import { safeHttpUrl } from "@/shared/safe-url";
 import { gscSetupError } from "./gscAiSync";
 import { InspectionRepository } from "./InspectionRepository";
 import { googleState, notMeantToRank } from "./pageStatus";
+import { formatCount } from "@/shared/format";
 
 // Seenly growth hub, Index (fork feature, see FORK-CHANGES.md): works
 // through the URL Inspection queue 20 pages an hour, spread through the
@@ -58,8 +59,8 @@ export async function runInspections(projectId: string, now: Date) {
       status.queued === 0
         ? "No pages known yet: the sitemap connector lists them first."
         : take === 0
-          ? `Daily inspection budget used (${used}); resumes as it frees up.`
-          : `${status.queued} pages checked; none due.`;
+          ? `Daily inspection budget used (${formatCount(used)}); resumes as it frees up.`
+          : `${formatCount(status.queued)} pages checked; none due.`;
     return { rowsWritten: 0, message };
   }
 
@@ -123,8 +124,12 @@ export async function runInspections(projectId: string, now: Date) {
   const indexed = inspected.filter(
     (inspection) => googleState(inspection) === "indexed",
   ).length;
-  const parts = [`${inspected.length} inspected (${indexed} indexed)`];
-  if (errors.length > 0) parts.push(`${errors.length} failed: ${errors[0]}`);
+  const parts = [
+    `${formatCount(inspected.length)} inspected (${formatCount(indexed)} indexed)`,
+  ];
+  if (errors.length > 0) {
+    parts.push(`${formatCount(errors.length)} failed: ${errors[0]}`);
+  }
   if (inspected.length === 0) {
     // Every inspection failed: a run error, so the Sources list shows it.
     throw new Error(parts.slice(1).join("; "));

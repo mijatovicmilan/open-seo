@@ -78,6 +78,7 @@ export function HubScreen({
   description,
   icon,
   connectText,
+  freshness,
   children,
 }: {
   projectId: string;
@@ -88,6 +89,9 @@ export function HubScreen({
   /** One sentence for the Connect state that names the sources to pick
    *  from, for areas with more than one (instead of their descriptions). */
   connectText?: string;
+  /** The line under the title when the screen reads other sources than
+   *  its area's connectors (Flow reads every step's). */
+  freshness?: ReactNode;
   /** The screen's content, given only the area's connected sources. */
   children: (connected: HubSource[]) => ReactNode;
 }) {
@@ -104,11 +108,12 @@ export function HubScreen({
         <PageHead
           title={title}
           description={
-            connected.length > 0 ? (
+            freshness ??
+            (connected.length > 0 ? (
               <HubFreshness sources={connected} />
             ) : (
               description
-            )
+            ))
           }
         />
       }

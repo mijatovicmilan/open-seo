@@ -99,7 +99,7 @@ function indexed(input: FlowInput): FlowStep {
       ? {
           reason: "The sitemap lists no pages.",
           fix: "Check the sitemap the project's domain serves",
-          href: "#sources",
+          href: "#source-sitemap",
         }
       : null) ??
     sourceGap(sources.url_inspection);

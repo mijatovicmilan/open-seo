@@ -33,9 +33,9 @@ const byChannel = (
 });
 
 const NO_SIGNUPS: FlowEmpty = {
-  reason: "No account_created event yet.",
-  fix: "Send account_created with the click_id from the app",
-  href: "#google-analytics",
+  reason: "The app sends no account_created event yet.",
+  fix: "Set up signup attribution",
+  href: "#attribution",
 };
 
 const NO_STORE: FlowEmpty = {
@@ -136,7 +136,7 @@ function clicked(input: FlowInput): FlowStep {
     fallback,
     notes: fallback
       ? [
-          `Fallback: PostHog key events (${clicks.events.join(", ")}), counted per event and read live from PostHog. No event carries click_id yet: send click_id on site clicks.`,
+          `Fallback: PostHog key events (${clicks.events.join(", ")}), counted per event and read live from PostHog. No site event carries a click_id yet: see Attribution in Settings → Integrations.`,
         ]
       : ["The first site event carrying each click_id."],
   });
@@ -212,11 +212,22 @@ function store(input: FlowInput): FlowStep {
   const open = gaps.filter((gap) => gap !== null);
   // A store that needs the owner comes before one that is only waiting.
   const first = open.find((gap) => gap.href !== null) ?? open[0];
+  // Each store in a few words; the full messages are in the notes.
+  const brief = on.flatMap((state, index) => {
+    const gap = gaps[index];
+    if (!gap) return [];
+    if (state.lastRun?.status === "error" && !state.lastSuccessAt) {
+      return [`${state.label}: last run failed.`];
+    }
+    return gap.href === null && state.dataThrough === null
+      ? [`${state.label}: no reports yet.`]
+      : [gap.reason];
+  });
   const empty =
     on.length === 0
       ? NO_STORE
       : open.length === on.length && first
-        ? { ...first, reason: open.map((gap) => gap.reason).join(" ") }
+        ? { ...first, reason: brief.join(" ") }
         : null;
   const views = (p: FlowPeriod) => sum(p.stores.map((s) => s.pageViews ?? 0));
   const downloads = (p: FlowPeriod) =>
@@ -254,7 +265,7 @@ function store(input: FlowInput): FlowStep {
       ...(input.scope === "page"
         ? ["Store campaigns that name this page."]
         : []),
-      ...(empty ? [] : open.map((gap) => gap.reason)),
+      ...open.map((gap) => gap.reason),
     ],
   });
 }
@@ -271,8 +282,7 @@ function paying(input: FlowInput): FlowStep {
     ],
     (a, b) => a.localeCompare(b),
   );
-  const testData =
-    input.scope === "site" && sources.paddle.enabled && input.paddleTestData;
+  const testData = input.scope === "site" && input.sandboxed.length > 0;
   return step({
     id: "paying",
     label: "Paying",
@@ -308,7 +318,11 @@ function paying(input: FlowInput): FlowStep {
     toNext: null,
     states: [sources.paddle, sources.revenuecat],
     empty: billing(input).empty,
-    notes: testData ? ["Paddle is in sandbox: test data."] : [],
+    notes: testData
+      ? [
+          `${input.sandboxed.join(" and ")} ${input.sandboxed.length === 1 ? "reads its" : "read their"} sandbox: test data.`,
+        ]
+      : [],
     testData,
   });
 }

@@ -1,6 +1,7 @@
 import { sort } from "remeda";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import type { HubSource } from "../hubQueries";
+import { isStale, sourceAnchor } from "../hubStatus";
 import type { Flow } from "../flow/flowQueries";
 import { SOURCE_ANCHOR, stepOf } from "./overviewModel";
 
@@ -55,19 +56,18 @@ export function checklist(flow: Flow, sources: HubSource[]): ChecklistItem[] {
       title: "Send click_id on site clicks",
       detail:
         "Clicked counts the PostHog key events for now. With a click_id on the site's click events, signups are credited to the page and channel that sent them.",
-      href: "#google-analytics",
+      href: "#attribution",
       kind: "todo",
     });
   }
 
-  const paying = stepOf(flow, "paying");
-  if (paying.testData) {
+  const sandboxed = sources.find((source) => source.enabled && source.testData);
+  if (stepOf(flow, "paying").testData && sandboxed) {
     add({
       key: "test_data",
-      title: "Connect Paddle's live key",
-      detail:
-        "Paddle reads its sandbox, so subscriptions and revenue are test data.",
-      href: "#sources",
+      title: `Connect ${sandboxed.label}'s live key`,
+      detail: `${sandboxed.label} reads its sandbox, so subscriptions and revenue are test data.`,
+      href: `#${sourceAnchor(sandboxed.id)}`,
       kind: "todo",
     });
   }
@@ -85,7 +85,7 @@ export function checklist(flow: Flow, sources: HubSource[]): ChecklistItem[] {
         key: `source:${source.id}`,
         title: need.message,
         detail: `${source.label} needs it.`,
-        href: need.href ?? "#sources",
+        href: need.href ?? `#${sourceAnchor(source.id)}`,
         kind: "todo",
       });
     } else if (source.lastRun?.status === "error") {
@@ -93,7 +93,7 @@ export function checklist(flow: Flow, sources: HubSource[]): ChecklistItem[] {
         key: `source:${source.id}`,
         title: `Fix ${source.label}`,
         detail: source.lastRun.message ?? "Its last run failed.",
-        href: "#sources",
+        href: `#${sourceAnchor(source.id)}`,
         kind: "todo",
       });
     } else if (STORE_IDS.has(source.id) && !source.dataThrough) {
@@ -139,6 +139,11 @@ export type SourceHealth = {
   text: string;
   /** Where to act on it; null when there is nothing to do. */
   href: string | null;
+  /** The hub connector Refresh now runs; null for Search Console and
+   *  Bing, which sync on their own, or a source that cannot run yet. */
+  refresh: HubSource["id"] | null;
+  /** Reads a billing sandbox. */
+  testData: boolean;
 };
 
 export const HEALTH_LABEL: Record<HealthStatus, string> = {
@@ -159,15 +164,6 @@ const HEALTH_ORDER: HealthStatus[] = [
   "off",
 ];
 
-const HOUR = 3_600_000;
-/** How old the last successful run may be before a source reads stale:
- *  a few missed runs, so one slow hour is not flagged. */
-const STALE_AFTER: Record<string, number> = {
-  "Through the day": 2 * HOUR,
-  Hourly: 6 * HOUR,
-  Daily: 48 * HOUR,
-};
-
 function freshness(lastSuccessAt: string, dataThrough: string | null) {
   return `Synced ${formatRelativeTime(lastSuccessAt)}${dataThrough ? ` · data through ${dataThrough}` : ""}`;
 }
@@ -187,7 +183,7 @@ function health(input: {
   cadence: string;
   href: string;
   now: number;
-}): SourceHealth {
+}): Omit<SourceHealth, "refresh" | "testData"> {
   const { id, label, href } = input;
   if (!input.enabled) {
     return { id, label, status: "off", text: input.description, href };
@@ -219,14 +215,13 @@ function health(input: {
       href: null,
     };
   }
-  const limit = STALE_AFTER[input.cadence];
-  const age = input.now - new Date(input.lastSuccessAt).getTime();
+  const stale = isStale(input.lastSuccessAt, input.cadence, input.now);
   return {
     id,
     label,
-    status: limit !== undefined && age > limit ? "stale" : "ok",
-    text: `${freshness(input.lastSuccessAt, input.dataThrough)}${input.message ? ` · ${input.message}` : ""}`,
-    href: limit !== undefined && age > limit ? href : null,
+    status: stale ? "stale" : "ok",
+    text: `${freshness(input.lastSuccessAt, input.dataThrough)}${input.message ? ` · last run: ${input.message}` : ""}`,
+    href: stale ? href : null,
   };
 }
 
@@ -247,7 +242,7 @@ export function sourceHealth(
     .filter((source) => source.available)
     .map((source) => {
       const run = source.lastRun;
-      return health({
+      const row = health({
         id: source.id,
         label: source.label,
         description: source.description,
@@ -266,15 +261,25 @@ export function sourceHealth(
         lastSuccessAt: source.lastSuccessAt,
         dataThrough: source.dataThrough,
         cadence: source.cadence,
-        href: "#sources",
+        href: `#${sourceAnchor(source.id)}`,
         now,
       });
+      return {
+        ...row,
+        refresh:
+          source.enabled &&
+          source.needs.length === 0 &&
+          source.cadence !== "On upload"
+            ? source.id
+            : null,
+        testData: source.enabled && source.testData,
+      };
     });
   const shown = flow ? stepOf(flow, "shown") : null;
   for (const source of shown?.sources ?? []) {
     if (!(source.id in CONNECTION_DESCRIPTION)) continue;
-    rows.push(
-      health({
+    rows.push({
+      ...health({
         id: source.id,
         label: source.label,
         description: CONNECTION_DESCRIPTION[source.id] ?? "",
@@ -290,7 +295,9 @@ export function sourceHealth(
         href: SOURCE_ANCHOR[source.id] ?? "#sources",
         now,
       }),
-    );
+      refresh: null,
+      testData: false,
+    });
   }
   return sort(
     rows,

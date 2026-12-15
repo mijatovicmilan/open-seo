@@ -110,12 +110,14 @@ describe("biggestDropOff", () => {
 });
 
 describe("changeOf", () => {
-  it("is a plain difference under 20, a percentage above, and toneless on a partial range", () => {
+  it("is a plain difference under 20, a whole percentage above, and toneless on a partial range", () => {
     expect(changeOf(52, 42)).toMatchObject({
       text: "24%",
       direction: "up",
       tone: "good",
     });
+    expect(changeOf(51, 50)).toMatchObject({ text: "2%" });
+    expect(changeOf(1001, 1000)).toMatchObject({ text: "<1%" });
     expect(changeOf(5, 0)).toMatchObject({ text: "+5", tone: "good" });
     expect(changeOf(4, 8, { lowerIsBetter: true })).toMatchObject({
       text: "−4",

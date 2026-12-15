@@ -48,7 +48,7 @@
   --t: transparent;
   position: relative;
   display: grid;
-  grid-template-rows: 20px 32px 32px 16px 32px 16px;
+  grid-template-rows: 20px 32px 32px 16px 32px minmax(32px, auto);
   grid-template-areas: "head" "value" "unit" "chg" "next" "src";
   row-gap: 6px;
   min-width: 0;
@@ -220,15 +220,26 @@ button.o-flow-pick::after {
   color: var(--o-ink);
   font-weight: 600;
 }
+/* The sources wrap to a second line rather than lose a name. */
 .o-flow-src {
   grid-area: src;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   min-width: 0;
   color: var(--o-ink-2);
   font-size: var(--o-t-xs);
   line-height: 16px;
+}
+.o-flow-src > .o-dot {
+  flex: none;
+  margin-top: 5px;
+}
+.o-flow-src > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .o-flow-reason {
   grid-area: reason;
@@ -316,7 +327,7 @@ button.o-flow-pick::after {
     --l: transparent;
     --t: var(--o-line);
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 32px 32px 32px 16px;
+    grid-template-rows: 32px 32px 32px minmax(16px, auto);
     grid-template-areas: "head value" "unit chg" "next next" "src src";
     column-gap: 12px;
     padding: 14px var(--o-pad);
@@ -326,6 +337,11 @@ button.o-flow-pick::after {
   }
   .o-flow-step[data-empty] {
     grid-template-areas: "head head" "reason reason" "fix fix" "src src";
+  }
+  /* The numbers line up on the right edge, whatever the change beside. */
+  .o-flow-v {
+    justify-self: end;
+    text-align: right;
   }
   .o-flow-chg {
     align-self: start;
@@ -379,14 +395,18 @@ button.o-flow-pick::after {
   margin-top: 5px;
 }
 
-/* One page's flow at the top of the Discovery drawer. */
+/* One page's flow at the top of the Discovery drawer: three cells a row,
+   six when the drawer is wide enough for "Utility page" and the like. */
+.o-flow-strip-wrap {
+  container-type: inline-size;
+}
 .o-flow-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 16px;
   margin: 8px 0 0;
 }
-@media (min-width: 640px) {
+@container (min-width: 720px) {
   .o-flow-strip {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -516,9 +536,27 @@ button.o-flow-pick::after {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* A line that wraps rather than hide words: up to three lines, two held
+   while it loads so the panel keeps its height. */
+.o-area-dashboard .o-hub-line.o-hub-wrap-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.o-area-dashboard .o-hub-fix a {
+  font-weight: 500;
+}
 .o-area-dashboard .o-hub-ghost-line {
   display: flex;
   align-items: center;
+}
+.o-area-dashboard .o-hub-line.o-hub-wrap-line.o-hub-ghost-line {
+  align-items: flex-start;
+  padding-top: 5px;
 }
 .o-area-dashboard .o-hub-foot {
   display: flex;
@@ -533,10 +571,11 @@ button.o-flow-pick::after {
   box-shadow: inset 0 1px 0 var(--o-line);
 }
 
-/* The flow: eight steps in a row, four or two as the panel narrows. */
+/* The flow: four steps a row, two when the panel narrows, so a step's
+   unit, an empty step's reason and its fix have room to wrap. */
 .o-area-dashboard .o-hub-flow {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -546,24 +585,28 @@ button.o-flow-pick::after {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 14px 12px 16px;
+  padding: 14px var(--o-pad) 16px;
+  box-shadow:
+    inset 0 -1px 0 var(--o-line),
+    inset -1px 0 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-step:nth-child(4n) {
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-area-dashboard .o-hub-step:nth-last-child(-n + 4) {
   box-shadow: inset -1px 0 0 var(--o-line);
 }
-.o-area-dashboard .o-hub-step:first-child {
-  padding-left: var(--o-pad);
-}
 .o-area-dashboard .o-hub-step:last-child {
-  padding-right: var(--o-pad);
   box-shadow: none;
 }
-/* The label and the Flow screen's tags (test data, fallback, drop-off);
-   tags that do not fit are cut, the row keeps its height. */
+/* The label and the Flow screen's tags (sandbox, fallback, drop-off);
+   a tag that does not fit goes to a second line. */
 .o-area-dashboard .o-hub-step-label {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  height: 16px;
-  overflow: hidden;
+  gap: 4px 6px;
+  min-height: 16px;
   color: var(--o-ink-2);
   font-size: var(--o-t-xs);
   line-height: 16px;
@@ -592,27 +635,40 @@ button.o-flow-pick::after {
 }
 .o-area-dashboard .o-hub-step-next {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
-  height: 16px;
-  margin-top: 8px;
-  color: var(--o-ink);
+  min-height: 32px;
+  margin-top: 4px;
   font-size: var(--o-t-xs);
-  font-weight: 500;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 .o-area-dashboard .o-hub-step-next svg {
+  flex: none;
   width: 12px;
   height: 12px;
+  margin-top: 2px;
   color: var(--o-ink-3);
 }
 .o-area-dashboard .o-hub-step-next .o-hub-of {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  min-width: 0;
   overflow: hidden;
-  color: var(--o-ink-3);
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--o-ink-2);
+  text-wrap: pretty;
+}
+.o-area-dashboard .o-hub-step-next b {
+  color: var(--o-ink);
+  font-weight: 600;
+}
+.o-area-dashboard .o-hub-step-next .o-hub-fix a {
+  color: var(--o-accent-text);
+}
+.o-area-dashboard .o-hub-step-next .o-hub-fix a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Where visitors come from: channels beside the daily chart, pages under. */
@@ -742,6 +798,14 @@ button.o-flow-pick::after {
   grid-column: 1;
   margin-top: 0;
 }
+.o-area-dashboard .o-hub-source .o-hub-line.o-hub-wrap-line {
+  min-height: 0;
+  -webkit-line-clamp: 4;
+  overflow-wrap: anywhere;
+}
+.o-area-dashboard .o-hub-source-name {
+  flex-wrap: wrap;
+}
 .o-area-dashboard .o-hub-source > .o-btn {
   grid-row: 1 / span 2;
   grid-column: 2;
@@ -749,26 +813,6 @@ button.o-flow-pick::after {
 }
 
 @container hub-panel (max-width: 900px) {
-  .o-area-dashboard .o-hub-flow {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .o-area-dashboard .o-hub-step,
-  .o-area-dashboard .o-hub-step:first-child,
-  .o-area-dashboard .o-hub-step:last-child {
-    padding: 14px var(--o-pad) 16px;
-    box-shadow:
-      inset 0 -1px 0 var(--o-line),
-      inset -1px 0 0 var(--o-line);
-  }
-  .o-area-dashboard .o-hub-step:nth-child(4n) {
-    box-shadow: inset 0 -1px 0 var(--o-line);
-  }
-  .o-area-dashboard .o-hub-step:nth-last-child(-n + 4) {
-    box-shadow: inset -1px 0 0 var(--o-line);
-  }
-  .o-area-dashboard .o-hub-step:last-child {
-    box-shadow: none;
-  }
   .o-area-dashboard .o-hub-visits {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -834,4 +878,25 @@ button.o-flow-pick::after {
     justify-self: start;
     margin: 8px 0 0 -10px;
   }
+}
+
+/* ═══════════════ Settings → Integrations (growth hub, fork feature) ═══════════════
+   Each source row has an anchor the dashboard links to; the row a link
+   lands on is marked for a moment. */
+.o-area-workspace .o-hub-src-row {
+  scroll-margin-top: 24px;
+  border-radius: var(--o-r-sm);
+  transition:
+    background-color 0.6s ease,
+    box-shadow 0.6s ease;
+}
+.o-area-workspace .o-hub-src-row + .o-hub-src-row {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-area-workspace .o-hub-src-row[data-target] {
+  background: var(--o-sel);
+  box-shadow: 0 0 0 10px var(--o-sel);
+}
+.o-area-workspace #attribution {
+  scroll-margin-top: 24px;
 }

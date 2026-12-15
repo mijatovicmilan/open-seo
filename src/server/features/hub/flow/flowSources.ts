@@ -1,10 +1,7 @@
-import { z } from "zod";
 import { BingRepository } from "@/server/features/bing/repositories/BingRepository";
 import { GscHistoryRepository } from "@/server/features/gsc-history/repositories/GscHistoryRepository";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import type { HubConnectorId } from "@/shared/hubConnectors";
-import { HubRepository } from "../repositories/HubRepository";
-import { revenueTestData } from "../revenue/RevenueService";
 import { HubConnectorService } from "../services/HubConnectorService";
 import type { HubProject } from "../types";
 import type { FlowSourceKey, FlowSourceState } from "./flowModel";
@@ -15,34 +12,12 @@ import type { FlowSourceKey, FlowSourceState } from "./flowModel";
 
 type Newest = { google: string | null; bing: string | null };
 
-const configSchema = z.object({ environment: z.string().optional() });
-
-function parseJson(text: string | null): unknown {
-  try {
-    return text ? JSON.parse(text) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Paddle's rows are test data when its last run read the sandbox; before
- *  a run recorded that, when its settings do not say live (the connector's
- *  default for keys that do not name their environment). */
-function paddleTestData(row: { state: string | null; config: string | null }) {
-  const recorded = revenueTestData(parseJson(row.state));
-  if (recorded !== null) return recorded;
-  return (
-    configSchema.safeParse(parseJson(row.config)).data?.environment !== "live"
-  );
-}
-
 const failed = (error: string | null | undefined) =>
   error ? { status: "error", message: error } : null;
 
 export async function loadSourceStates(project: HubProject, newest: Newest) {
-  const [all, rows, gsc, gscState, bing] = await Promise.all([
+  const [all, gsc, gscState, bing] = await Promise.all([
     HubConnectorService.getSources(project.id, project.organizationId),
-    HubRepository.listProjectConnectorRows(project.id),
     GscService.getConnection(project.id),
     GscHistoryRepository.getSyncState(project.id),
     BingRepository.getConnection(project.id),
@@ -53,7 +28,7 @@ export async function loadSourceStates(project: HubProject, newest: Newest) {
       id,
       label: source?.label ?? id,
       enabled: source?.enabled ?? false,
-      href: "#sources",
+      href: `#source-${id}`,
       needs: (source?.needs ?? []).map((need) => ({
         message: need.message,
         href: need.href ?? null,
@@ -98,9 +73,10 @@ export async function loadSourceStates(project: HubProject, newest: Newest) {
       lastRun: failed(bing?.syncError),
     },
   };
-  const paddle = rows.find((row) => row.connector === "paddle");
-  return {
-    sources,
-    paddleTestData: paddle ? paddleTestData(paddle) : false,
-  };
+  // The Sources list's own flag (the key and settings a billing source
+  // runs with point at its sandbox), so every screen says the same.
+  const sandboxed = all
+    .filter((source) => source.enabled && source.testData)
+    .map((source) => source.label);
+  return { sources, sandboxed };
 }

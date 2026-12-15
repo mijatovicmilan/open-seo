@@ -3,10 +3,10 @@ import {
   ArrowDownIcon,
   ArrowRightIcon,
   ArrowUpIcon,
-  TrendDownIcon,
 } from "@phosphor-icons/react";
 import { cssVars, fmtInt, Seg } from "@/client/components/optic";
 import { formatRelativeTime } from "@/client/lib/relative-time";
+import { listNames } from "@/shared/hubFormat";
 import {
   FLOW_RANGES,
   FLOW_STEPS,
@@ -16,8 +16,16 @@ import {
 } from "@/types/schemas/hub-flow";
 import { shortDay } from "../discovery/discoveryQueries";
 import { needHref } from "../hubQueries";
+import { SANDBOX_LABEL, SANDBOX_TITLE } from "../hubStatus";
 import type { Flow, FlowStep } from "./flowQueries";
-import { changeOf, CHANNEL_OPTIONS, pct, type ViewStep } from "./flowView";
+import { DropOff } from "./DropOff";
+import {
+  changeOf,
+  CHANNEL_OPTIONS,
+  pct,
+  STEP_LABELS,
+  type ViewStep,
+} from "./flowView";
 
 // Seenly growth hub, Flow (fork feature, see FORK-CHANGES.md): the eight
 // steps from being found to paying as one funnel: per step its number,
@@ -27,19 +35,21 @@ import { changeOf, CHANNEL_OPTIONS, pct, type ViewStep } from "./flowView";
 // under another on phones (`.o-flow` in optic/hub.css). Clicking a step
 // opens its details below.
 
-const LABELS: Record<FlowStepId, string> = {
-  found: "Found",
-  indexed: "Indexed",
-  shown: "Shown",
-  visited: "Visited",
-  clicked: "Clicked",
-  signed_up: "Signed up",
-  store: "Store",
-  paying: "Paying",
+/** The sources behind the number a channel shows: Shown counts Google's
+ *  and Bing's impressions, one engine's for its channel. */
+const SHOWN_SOURCES: Partial<Record<FlowViewChannel, string[]>> = {
+  google: ["search_console"],
+  bing: ["bing"],
 };
 
-/** The stalest connected source, or why none gives numbers (the open
- *  step's details list every source). */
+function lineSources(step: ViewStep, channel: FlowViewChannel) {
+  if (step.id !== "shown" || !step.split) return step.sources;
+  const ids = SHOWN_SOURCES[channel] ?? ["search_console", "bing"];
+  return step.sources.filter((source) => ids.includes(source.id));
+}
+
+/** The connected sources and the stalest one's age, or why none gives
+ *  numbers (the open step's details list every source). */
 function sourcesLine(sources: FlowStep["sources"]): {
   tone: "good" | "warn" | "bad" | "none";
   text: string;
@@ -59,7 +69,7 @@ function sourcesLine(sources: FlowStep["sources"]): {
   );
   return {
     tone: "good",
-    text: `${stalest.label} · ${formatRelativeTime(stalest.lastSuccessAt ?? "")}`,
+    text: `${listNames(connected.map((source) => source.label))} · ${formatRelativeTime(stalest.lastSuccessAt ?? "")}`,
   };
 }
 
@@ -75,7 +85,7 @@ function SourcesLine({ sources }: { sources: FlowStep["sources"] }) {
   return (
     <span className="o-flow-src">
       <i className="o-dot" style={cssVars({ "--c": TONE_COLOR[line.tone] })} />
-      <span className="truncate">{line.text}</span>
+      <span>{line.text}</span>
     </span>
   );
 }
@@ -128,19 +138,23 @@ function ChangeLine({ step }: { step: ViewStep }) {
   );
 }
 
-/** "36.5% of sitemap pages are indexed by Google (57.5% before)". */
+/** "36.5% of sitemap pages are indexed by Google (57.5% before)"; empty
+ *  when the share has no number. */
 function nextText(step: ViewStep): string {
   const next = step.toNext;
-  if (!next) return "";
-  if (next.share === null) return next.label;
+  if (!next || next.share === null) return step.nextNote ?? "";
   const before =
     next.previous !== null ? ` (${pct(next.previous)} before)` : "";
   return `${pct(next.share)} ${next.label}${before}`;
 }
 
+/** The share that moves on. Without a number there is no line, unless
+ *  the step says why (payments are not split by channel). */
 function NextLine({ step }: { step: ViewStep }) {
   const next = step.toNext;
-  if (!next) return <span className="o-flow-next" />;
+  if (!next || (next.share === null && !step.nextNote)) {
+    return <span className="o-flow-next" />;
+  }
   const before =
     next.previous !== null ? ` (${pct(next.previous)} before)` : "";
   return (
@@ -148,7 +162,7 @@ function NextLine({ step }: { step: ViewStep }) {
       <ArrowRightIcon aria-hidden />
       <span className="o-flow-clamp">
         {next.share === null ? (
-          <span className="text-(--o-ink-3)">{next.label}</span>
+          <span className="text-(--o-ink-3)">{step.nextNote}</span>
         ) : (
           <>
             <b>{pct(next.share)}</b> {next.label}
@@ -164,8 +178,12 @@ export function StepTags({ step, drop }: { step: ViewStep; drop: boolean }) {
   return (
     <>
       {step.testData ? (
-        <span className="o-badge o-flow-badge" data-tone="warn">
-          Test data
+        <span
+          className="o-badge o-flow-badge"
+          data-tone="warn"
+          title={SANDBOX_TITLE}
+        >
+          {SANDBOX_LABEL}
         </span>
       ) : null}
       {step.fallback ? (
@@ -188,6 +206,7 @@ function StepCard({
   index,
   selected,
   drop,
+  channel,
   onSelect,
 }: {
   projectId: string;
@@ -195,6 +214,7 @@ function StepCard({
   index: number;
   selected: boolean;
   drop: boolean;
+  channel: FlowViewChannel;
   onSelect: () => void;
 }) {
   const { empty } = step;
@@ -251,7 +271,7 @@ function StepCard({
           <NextLine step={step} />
         </>
       )}
-      <SourcesLine sources={step.sources} />
+      <SourcesLine sources={lineSources(step, channel)} />
     </li>
   );
 }
@@ -263,7 +283,7 @@ function GhostCard({ id, index }: { id: FlowStepId; index: number }) {
       <span className="o-flow-head">
         <span className="o-flow-pick">
           <span className="o-flow-n">{index + 1}</span>
-          {LABELS[id]}
+          {STEP_LABELS[id]}
         </span>
       </span>
       <span className="o-flow-v">
@@ -291,50 +311,6 @@ function rangeText(flow: Flow): string {
   const before = previous.visits ?? previous.crawls;
   if (!now || !before) return "";
   return `${shortDay(now.start)} – ${shortDay(now.end)} against ${shortDay(before.start)} – ${shortDay(before.end)}. Each source counts its own days.`;
-}
-
-export function DropOff({
-  steps,
-  drop,
-  days,
-}: {
-  steps: ViewStep[] | undefined;
-  drop: ViewStep | null;
-  days: FlowRange;
-}) {
-  if (!steps) {
-    return (
-      <p className="o-flow-drop">
-        <span className="o-ghost" style={{ width: "min(480px, 80%)" }} />
-      </p>
-    );
-  }
-  if (!drop?.toNext || drop.toNext.share === null) {
-    const stuck = steps.find((step) => step.empty);
-    return (
-      <p className="o-flow-drop">
-        <TrendDownIcon aria-hidden />
-        <span>
-          No step has a share to compare yet
-          {stuck ? `: ${LABELS[stuck.id]} is empty first.` : "."}
-        </span>
-      </p>
-    );
-  }
-  const before =
-    drop.toNext.previous !== null
-      ? `, against ${pct(drop.toNext.previous)} the ${days} days before`
-      : "";
-  return (
-    <p className="o-flow-drop">
-      <TrendDownIcon aria-hidden />
-      <span>
-        The biggest drop-off is after <b>{LABELS[drop.id]}</b>: only{" "}
-        {pct(drop.toNext.share)} {drop.toNext.label}
-        {before}.
-      </span>
-    </p>
-  );
 }
 
 export function FlowFunnel({
@@ -407,6 +383,7 @@ export function FlowFunnel({
                 index={index}
                 selected={step.id === selected}
                 drop={step.id === drop?.id}
+                channel={channel}
                 onSelect={() => onView({ step: step.id })}
               />
             ))

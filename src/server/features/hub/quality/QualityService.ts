@@ -1,4 +1,4 @@
-import type { CruxMetric } from "@/types/schemas/hub-quality";
+import { QUALITY_DAYS, type CruxMetric } from "@/types/schemas/hub-quality";
 import { KEEP_ISSUES_DAYS, WINDOW_DAYS } from "../connectors/sentry";
 import { addDays, utcDay, utcDaysBefore } from "../hubDb";
 import { HubRepository } from "../repositories/HubRepository";
@@ -7,11 +7,11 @@ import { QualityRepository } from "./QualityRepository";
 
 // Seenly growth hub, area F (Quality): what the Quality screen shows. The
 // origin's Core Web Vitals history, the latest numbers per page, Sentry
-// issues of the last 30 days and every source's annotations, each with its
+// issues seen in the screen's span and every source's annotations, each with its
 // scope: the site, the backend API or the mobile app (their Sentry
 // projects).
 
-const ISSUE_DAYS = 30;
+const ISSUE_DAYS = QUALITY_DAYS;
 const ISSUE_LIMIT = 200;
 const ANNOTATION_DAYS = 180;
 const ANNOTATION_LIMIT = 500;

@@ -25,14 +25,15 @@ import {
   type QualityOverview,
   type QualityScope,
 } from "./qualityQueries";
+import { QUALITY_DAYS } from "@/types/schemas/hub-quality";
 import { RunState } from "./SourceStates";
 
 // Seenly growth hub, area F (Quality): Sentry. New errors and errors that
 // came back per day over two weeks, with releases and spikes marked, for
 // the site or, when its Sentry projects include one, for the backend API or
-// the mobile app; then the issues seen in the last 30 days.
+// the mobile app; then the issues seen in the same two weeks.
 
-const DAYS = 14;
+const DAYS = QUALITY_DAYS;
 const PAGE_SIZE = 10;
 
 function lastDays(count: number): string[] {
@@ -266,7 +267,7 @@ export function ErrorsPanel({
           icon={BugIcon}
           tone="ok"
           divider
-          title="No errors in the last 30 days"
+          title={`No errors in the last ${DAYS} days`}
         >
           {scope === "app"
             ? "Nothing from the mobile app's Sentry projects."
@@ -301,7 +302,7 @@ export function ErrorsPanel({
           <footer className="o-res-foot">
             <span className="o-tnum">
               {fmtInt(issues.length)} {issues.length === 1 ? "error" : "errors"}{" "}
-              seen in 30 days
+              seen in {DAYS} days
             </span>
             <Pager page={current} pageCount={pageCount} onPage={setPage} />
           </footer>

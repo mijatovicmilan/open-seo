@@ -14,6 +14,7 @@ import {
 } from "./cloudflareApi";
 import { classifyCrawler, statusClass } from "./crawlerClassify";
 import { CrawlersRepository, type CrawlerDailyRow } from "./CrawlersRepository";
+import { formatCount } from "@/shared/format";
 
 // Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): one
 // Cloudflare sync. Each run re-reads the last three UTC days (today is still
@@ -249,7 +250,7 @@ async function sync(
   const parts = [
     `${requests.toLocaleString("en-US")} crawler requests over ${read.length} ${read.length === 1 ? "day" : "days"}`,
   ];
-  if (left > 0) parts.push(`${left} older days to read next`);
+  if (left > 0) parts.push(`${formatCount(left)} older days to read next`);
   if (trimmed) parts.push("the busiest hours' rarest requests left out");
   if (stopped === "rate") parts.push("paused at Cloudflare's query limit");
   return {

@@ -4,6 +4,7 @@ import type { FlowStepId } from "@/types/schemas/hub-flow";
 import type { Flow, FlowStep } from "../flow/flowQueries";
 import { changeOf, type Change } from "../flow/flowView";
 import type { HubSource } from "../hubQueries";
+import { sourceAnchor } from "../hubStatus";
 import { formatMoney } from "../revenue/revenueSummary";
 
 // Seenly growth hub, dashboard overview (fork feature, see
@@ -73,7 +74,7 @@ export const SOURCE_ANCHOR: Record<string, string> = {
 
 /** Why one source gives nothing yet. */
 function sourceGap(source: FlowStep["sources"][number]): Gap | null {
-  const href = SOURCE_ANCHOR[source.id] ?? "#sources";
+  const href = SOURCE_ANCHOR[source.id] ?? `#${sourceAnchor(source.id)}`;
   if (!source.connected) {
     return {
       reason: `${source.label} is not connected.`,
@@ -204,7 +205,7 @@ export function flowKpis(flow: Flow): Kpi[] {
           ? {
               reason: "Google AI search figures are not read yet.",
               fix: "Connect Google AI search",
-              href: "#sources",
+              href: `#${sourceAnchor("gsc_ai")}`,
             }
           : null),
     }),
@@ -234,6 +235,8 @@ export function flowKpis(flow: Flow): Kpi[] {
   ];
 }
 
+const SENTRY_ROW = `#${sourceAnchor("sentry")}`;
+
 /** Sentry's new issues, or why there are none to show. `failed`: the
  *  numbers or the sources could not be loaded. */
 export function errorsKpi(
@@ -257,20 +260,20 @@ export function errorsKpi(
       ? {
           reason: "Sentry is not connected.",
           fix: "Connect Sentry",
-          href: "#sources",
+          href: SENTRY_ROW,
         }
       : sentry.needs[0]
         ? {
             reason: sentry.needs[0].message,
             fix: sentry.needs[0].message,
-            href: sentry.needs[0].href ?? "#sources",
+            href: sentry.needs[0].href ?? SENTRY_ROW,
           }
         : !sentry.lastSuccessAt
           ? sentry.lastRun?.status === "error"
             ? {
                 reason: `Sentry's last run failed: ${sentry.lastRun.message ?? "unknown error"}`,
                 fix: "Fix Sentry",
-                href: "#sources",
+                href: SENTRY_ROW,
               }
             : {
                 reason: "Sentry has not synced yet.",

@@ -20,7 +20,8 @@ export type FlowSourceState = {
   label: string;
   /** Switched on, or the connection exists. */
   enabled: boolean;
-  /** Where to connect it: an Integrations anchor. */
+  /** Where to connect or fix it: its Integrations anchor (a hub
+   *  connector's row is "#source-<id>"). */
   href: string;
   needs: { message: string; href: string | null }[];
   lastSuccessAt: string | null;
@@ -108,8 +109,8 @@ export type FlowInput = {
   clicks: ClickBasis;
   /** account_created rows ever stored. */
   signupsEver: number;
-  /** Paddle reads its sandbox. */
-  paddleTestData: boolean;
+  /** Billing sources that read their sandbox, by name. */
+  sandboxed: string[];
 };
 
 export type FlowMetric = {
@@ -234,19 +235,19 @@ export function sourceGap(source: FlowSourceState): FlowEmpty | null {
     ? {
         reason: `${source.label}: ${failed}`,
         fix: `Fix it, then press Refresh now on ${source.label}`,
-        href: "#sources",
+        href: source.href,
       }
     : {
         reason: `${source.label} has not synced yet.`,
         fix: `Wait for its first run, or press Refresh now on ${source.label}`,
-        href: "#sources",
+        href: source.href,
       };
 }
 
 const NO_CLICK_ID: FlowEmpty = {
-  reason: "No event carries click_id yet.",
-  fix: "Send click_id on site clicks (or pick key events in the PostHog integration)",
-  href: "#google-analytics",
+  reason: "No site event carries a click_id yet, and no key events are picked.",
+  fix: "Set up click attribution",
+  href: "#attribution",
 };
 
 /** Clicks are site events carrying click_id; with none ever stored, the

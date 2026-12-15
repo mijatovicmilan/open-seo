@@ -1,19 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import {
+  ArrowClockwiseIcon,
   CheckCircleIcon,
   CircleDashedIcon,
   ClockIcon,
   HeartbeatIcon,
   PlusCircleIcon,
 } from "@phosphor-icons/react";
-import { fmtInt, SectionMessage } from "@/client/components/optic";
+import { Btn, fmtInt, SectionMessage } from "@/client/components/optic";
 import {
   DashPanel,
   Ghost,
   PanelError,
   PanelLink,
 } from "@/client/features/dashboard/parts";
-import { needHref } from "../hubQueries";
+import { needHref, useRefreshSource, type HubSource } from "../hubQueries";
+import { SANDBOX_LABEL, SANDBOX_TITLE } from "../hubStatus";
 import {
   HEALTH_LABEL,
   type ChecklistItem,
@@ -53,7 +55,7 @@ const TONE: Record<HealthStatus, "ok" | "warn" | "bad" | undefined> = {
 const ACTION: Record<HealthStatus, string> = {
   failing: "Fix",
   setup: "Set up",
-  stale: "Refresh",
+  stale: "",
   waiting: "",
   ok: "",
   off: "Connect",
@@ -110,6 +112,54 @@ function Checklist({
   );
 }
 
+/** Refresh now, as in the Sources list: runs the connector at once. */
+function RefreshButton({
+  projectId,
+  id,
+  row,
+}: {
+  projectId: string;
+  id: HubSource["id"];
+  row: SourceHealth;
+}) {
+  const refresh = useRefreshSource(projectId, { id, label: row.label });
+  return (
+    <Btn
+      size="sm"
+      variant="quiet"
+      pending={refresh.isPending}
+      icon={<ArrowClockwiseIcon aria-hidden />}
+      aria-label={`Refresh ${row.label} now`}
+      onClick={() => refresh.mutate()}
+    >
+      Refresh
+    </Btn>
+  );
+}
+
+function SourceAction({
+  projectId,
+  row,
+}: {
+  projectId: string;
+  row: SourceHealth;
+}) {
+  if (row.status === "stale" && row.refresh) {
+    return <RefreshButton projectId={projectId} id={row.refresh} row={row} />;
+  }
+  const action = row.status === "stale" ? "Open" : ACTION[row.status];
+  if (!row.href || !action) return null;
+  return (
+    <Link
+      to={needHref(projectId, row.href)}
+      className="o-btn o-btn-quiet o-sm"
+      aria-label={`${action} ${row.label}`}
+    >
+      {action}
+    </Link>
+  );
+}
+
 function Sources({
   projectId,
   rows,
@@ -126,19 +176,18 @@ function Sources({
             <span className="o-ws-status" data-tone={TONE[row.status]}>
               {HEALTH_LABEL[row.status]}
             </span>
+            {row.testData ? (
+              <span
+                className="o-ws-status"
+                data-tone="warn"
+                title={SANDBOX_TITLE}
+              >
+                {SANDBOX_LABEL}
+              </span>
+            ) : null}
           </span>
-          <span className="o-hub-line" title={row.text}>
-            {row.text}
-          </span>
-          {row.href && ACTION[row.status] ? (
-            <Link
-              to={needHref(projectId, row.href)}
-              className="o-btn o-btn-quiet o-sm"
-              aria-label={`${ACTION[row.status]} ${row.label}`}
-            >
-              {ACTION[row.status]}
-            </Link>
-          ) : null}
+          <span className="o-hub-line o-hub-wrap-line">{row.text}</span>
+          <SourceAction projectId={projectId} row={row} />
         </li>
       ))}
     </ul>

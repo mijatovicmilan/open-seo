@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { getTrafficOverview } from "@/serverFunctions/hub-traffic";
 import { AI_CHANNEL, type TrafficRange } from "@/types/schemas/hub-traffic";
+import type { FlowResult, FlowStep } from "../flow/flowQueries";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the
 // Traffic screen's one query, and the channel colours its parts share.
@@ -15,6 +16,25 @@ export function trafficOverviewOptions(projectId: string, days: TrafficRange) {
     // The range switch keeps the last numbers on screen until the new ones land.
     placeholderData: keepPreviousData,
   });
+}
+
+/** The flow's clicked and signed-up steps for the same range, so the
+ *  Traffic screen counts clicks and signups as Flow and the dashboard do
+ *  (with the key-event fallback until click_id arrives). Undefined while
+ *  it loads, null when it could not be read. */
+export type FlowPeople = { clicked: FlowStep; signedUp: FlowStep };
+
+export function flowPeople(
+  result: FlowResult | undefined,
+  failed: boolean,
+): FlowPeople | null | undefined {
+  if (!result) return failed ? null : undefined;
+  if (!result.ok) return null;
+  const step = (id: FlowStep["id"]) =>
+    result.value.steps.find((entry) => entry.id === id);
+  const clicked = step("clicked");
+  const signedUp = step("signed_up");
+  return clicked && signedUp ? { clicked, signedUp } : null;
 }
 
 /** Channels with their own colour, in the order they stack; everything

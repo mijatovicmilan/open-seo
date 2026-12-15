@@ -11,6 +11,9 @@ import { zonedDay, zonedDayStart } from "./zonedDays";
 // Traffic screen shows for a range of days ending today, in the PostHog
 // project's time zone.
 
+/** The Attribution card's range, the dashboard's. */
+const ATTRIBUTION_DAYS = 28;
+
 /** Pages listed on the screen, busiest first. */
 const PAGE_LIMIT = 500;
 
@@ -89,4 +92,25 @@ async function getOverview(projectId: string, days: TrafficRange) {
   };
 }
 
-export const TrafficService = { getOverview } as const;
+/** The Attribution card's live status over the last 28 days, in the
+ *  PostHog project's time zone: whether site clicks carry a click_id,
+ *  whether the app sends account_created with one, and the key events
+ *  that stand in for clicks until then. */
+async function getAttribution(projectId: string) {
+  const analytics = await AnalyticsSourceRepository.get(projectId);
+  const timeZone = analytics?.posthogTimeZone ?? "UTC";
+  const end = zonedDay(new Date(), timeZone);
+  const start = addDays(end, -(ATTRIBUTION_DAYS - 1));
+  const counts = await TrafficRepository.attributionCounts(
+    projectId,
+    zonedDayStart(start, timeZone),
+    zonedDayStart(addDays(end, 1), timeZone),
+  );
+  return {
+    days: ATTRIBUTION_DAYS,
+    ...counts,
+    keyEvents: analytics?.keyEvents ?? [],
+  };
+}
+
+export const TrafficService = { getOverview, getAttribution } as const;

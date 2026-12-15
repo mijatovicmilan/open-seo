@@ -45,7 +45,7 @@ upstream's version and re-apply the marked lines (each carries a
   `src/client/features/dashboard/overview/`): Seenly's overview first
   (`src/client/features/hub/overview/`, see the growth hub below), then
   Search Insights' metric cards
-  and chart for the last 28 days (with PostHog visits and signups), small
+  and chart for the last 28 days (with PostHog visits and key events), small
   trend cards for rank tracking (tracked keywords in the top 10, moves in 7
   days) and AI visibility (share of answers that name the site), a "Needs
   attention" list (queries near page one, low CTR, falling pages, rank drops,
@@ -112,8 +112,9 @@ upstream's version and re-apply the marked lines (each carries a
   the GA4 MCP tools answer from PostHog over HogQL in the GA4 shape (no
   ecommerce or new-vs-returning; users and sessions marked as estimates on
   cookieless sites). Our joins: Search Insights gets Google visits and
-  signups, counted on Pacific-time days like Search Console's (cards, chart lines with the same notes, a sortable "From search to
-  signups" table); Outreach gets visits and signups per earned link (Links
+  key events, counted on Pacific-time days like Search Console's (cards, chart lines with the same notes, a sortable "From search to
+  key events" table; labelled key events, not signups, since the hub's
+  signups are `account_created` by click id); Outreach gets visits and signups per earned link (Links
   tab and prospect panel). MCP tools: `get_search_signups`,
   `get_outreach_link_traffic` (`src/server/mcp/tools/posthog-join-tools.ts`).
 - **Bing Webmaster Tools** (Settings → Integrations): per project, one of
@@ -148,8 +149,12 @@ upstream's version and re-apply the marked lines (each carries a
   run. Page-level data is keyed by (project, day, path) with paths from
   `src/shared/hubPath.ts`; crawlers, referrers and UTM sources classify
   through `src/shared/trafficSources.ts`. The sitemap connector keeps
-  `hub_site_pages` daily. Settings → Integrations has a Sources section
-  (status, freshness, needs, Connect, Disconnect, Refresh now); the menu has
+  `hub_site_pages` daily. Settings → Integrations has an Attribution card
+  (`AttributionSection.tsx`, `#attribution`: the `click_id` standard in
+  plain words with the project's live counts from `getAttributionStatus`,
+  28 days) and a Sources section (status, freshness, needs, Connect,
+  Disconnect, Refresh now), each row at `#source-<id>`, scrolled to and
+  highlighted when a fix link lands on it; the menu has
   a Seenly group (Discovery, Flow, Traffic, Crawlers, Index, Stores,
   Revenue, Quality), each screen showing its Connect state until a source is
   connected. The app is shown as Seenly (text wordmark, page titles).
@@ -194,17 +199,19 @@ upstream's version and re-apply the marked lines (each carries a
     into `hub_store_daily`; campaigns are matched to the site page whose
     slug they carry.
   - **Revenue**: Paddle (read only, sandbox or live by key prefix; a
-    sandbox key's numbers are tagged "Sandbox · test data" on the Revenue
-    screen, its Sources row and the MCP flow) and
+    sandbox key's numbers are tagged "Sandbox · test data", read from the
+    connector's `testData`, on the Revenue screen, its Sources row, Data
+    health, the dashboard, Flow's Paying step and the MCP flow) and
     RevenueCat (API v2 daily charts, untested without a key) write through
     one shared sync (400-day first read, then the last 7 days): new trials,
     new subscriptions, trial conversions, revenue and refunds per currency,
     and paid subscriptions active at each day's end. Stripe is one more
-    reader.
+    reader. The Revenue range is in the URL (`?days=`).
   - **Quality**: CrUX History for the origin (all devices, phones,
     desktops) and its top pages daily (a 404 is "no field data yet"),
     rating changes become `cwv_change` annotations; Sentry hourly for the
-    projects listed in its settings, issues of the last 14 days with first
+    projects listed in its settings, issues of the last 14 days
+    (`QUALITY_DAYS`, the same span on the screen) with first
     release and on-site page, and new issues, regressions, releases and
     error spikes as annotations (development builds' releases, `.dev@`,
     left out). A project is the site's frontend, the backend API's or the
@@ -243,8 +250,9 @@ upstream's version and re-apply the marked lines (each carries a
     attributable, sources with freshness, and an empty reason with its fix.
     Clicks fall back to the PostHog key events (read live,
     `traffic/keyEventCounts.ts`) while no event ever carried `click_id`;
-    Paddle records whether it read its sandbox in its run state, and its
-    numbers are marked as test data. The site's flow also lists its top 10
+    a billing connector whose `testData` is set marks Paying as test data.
+    Empty click and signup steps link to the Attribution card; other fixes
+    link to their source's row. The site's flow also lists its top 10
     pages by visits with their own numbers (landing-page credit,
     `flowPages.ts`). Screen `p/$projectId/flow` (`FlowScreen.tsx` with
     `src/client/features/hub/flow/`, menu entry after Discovery): the
@@ -254,8 +262,13 @@ upstream's version and re-apply the marked lines (each carries a
     (`flowView.ts`), the biggest drop-off (the smallest share moving on) in
     one sentence, the top pages opening their Discovery drawer, and the open
     step's numbers, days counted, sources and notes; `?days=`, `?channel=`
-    and `?step=` in the URL. The Discovery drawer opens with the page's flow
-    as a strip (`PageFlowStrip.tsx`).
+    and `?step=` in the URL. The header names every source the flow reads
+    and the stalest one. The Discovery drawer opens with the page's flow
+    as a strip (`PageFlowStrip.tsx`; a page not meant to rank shows why,
+    such as "Utility page", and a partly covered range says "partial").
+    The Traffic screen reads the same flow (`flowOptions`) for its clicks
+    and signups, so the key-event fallback and an empty signups step read
+    the same there.
   - **Dashboard overview** (`src/client/features/hub/overview/`, at the
     top of the dashboard's Overview tab, last 28 days against the 28
     before like its Search panel): eight headline numbers (sessions with
@@ -269,15 +282,17 @@ upstream's version and re-apply the marked lines (each carries a
     eight steps with the Flow screen's tags and its biggest-drop-off
     sentence, linking to `/p/$projectId/flow`. The overview reads the Flow
     screen's own query (`flowOptions`, 28 days, so one cache) and its change
-    rule (`flowView.changeOf`: a difference under 20, a percentage above;
-    grey on a partly covered range). Then where visitors come from (channels with their
+    rule (`flowView.changeOf`: the difference when the earlier number is
+    under 20, otherwise a whole-number percentage; grey on a partly covered
+    range). Reasons and fix links wrap instead of hiding in tooltips. Then where visitors come from (channels with their
     change, AI assistants first and by name, the daily mix, top landing
     pages), the inbox's three best open insights with their actions
     (shown is seen, as in Discovery), and data health: what is missing to
     see the whole flow, each with where to fix it, then every source as
     failing, needs setup, stale (no successful run for 2 hours, 6 hours or
-    2 days by cadence), waiting, connected, or not connected with what it
-    would add.
+    2 days by cadence; Refresh now right there), waiting, connected, or not
+    connected with what it would add. The Sources list uses the same
+    words (`hubStatus.ts`).
 
 Our own files:
 

@@ -70,11 +70,14 @@ function SyncProblem({
 function RevenueContent({
   projectId,
   connected,
+  days,
+  setDays,
 }: {
   projectId: string;
   connected: HubSource[];
+  days: HubRevenueRange;
+  setDays: (days: HubRevenueRange) => void;
 }) {
-  const [days, setDays] = useState<HubRevenueRange>(28);
   const [picked, setPicked] = useState<string | null>(null);
   const query = useQuery(hubRevenueOptions(projectId, days));
   const data = query.data;
@@ -162,7 +165,15 @@ function RevenueContent({
   );
 }
 
-export function RevenueScreen({ projectId }: { projectId: string }) {
+export function RevenueScreen({
+  projectId,
+  days,
+  onDays,
+}: {
+  projectId: string;
+  days: HubRevenueRange;
+  onDays: (days: HubRevenueRange) => void;
+}) {
   return (
     <HubScreen
       projectId={projectId}
@@ -173,7 +184,12 @@ export function RevenueScreen({ projectId }: { projectId: string }) {
       connectText="Connect Paddle for website subscriptions or RevenueCat for app subscriptions."
     >
       {(connected) => (
-        <RevenueContent projectId={projectId} connected={connected} />
+        <RevenueContent
+          projectId={projectId}
+          connected={connected}
+          days={days}
+          setDays={onDays}
+        />
       )}
     </HubScreen>
   );

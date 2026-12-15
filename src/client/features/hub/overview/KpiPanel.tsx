@@ -4,6 +4,8 @@ import {
   Ghost,
   PanelError,
 } from "@/client/features/dashboard/parts";
+import { CHANGE_RULE } from "../flow/flowView";
+import { SANDBOX_LABEL, SANDBOX_TITLE } from "../hubStatus";
 import type { Kpi } from "./overviewModel";
 import { Delta, GapFix } from "./overviewParts";
 
@@ -22,15 +24,6 @@ function Tile({ projectId, kpi }: { projectId: string; kpi: Kpi }) {
     <div className="o-hub-kpi">
       <dt>
         <span className="truncate">{kpi.label}</span>
-        {kpi.testData ? (
-          <span
-            className="o-ws-status"
-            data-tone="warn"
-            title="The billing source reads its sandbox: these are test numbers."
-          >
-            Test data
-          </span>
-        ) : null}
       </dt>
       <dd className="o-hub-kpi-v">
         {kpi.value === null ? (
@@ -44,20 +37,25 @@ function Tile({ projectId, kpi }: { projectId: string; kpi: Kpi }) {
       </dd>
       {kpi.empty ? (
         <>
-          <dd className="o-hub-line" title={kpi.empty.reason}>
-            {kpi.empty.reason}
-          </dd>
-          <dd className="o-hub-line o-hub-src">
+          <dd className="o-hub-line o-hub-wrap-line">{kpi.empty.reason}</dd>
+          <dd className="o-hub-line o-hub-wrap-line o-hub-fix">
             <GapFix projectId={projectId} gap={kpi.empty} />
           </dd>
         </>
       ) : (
         <>
-          <dd className="o-hub-line" title={kpi.detail ?? undefined}>
-            {kpi.detail ?? " "}
-          </dd>
-          <dd className="o-hub-line o-hub-src">
+          <dd className="o-hub-line o-hub-wrap-line">{kpi.detail ?? " "}</dd>
+          <dd className="o-hub-line o-hub-wrap-line o-hub-src">
             {kpi.source ? `From ${kpi.source}` : " "}
+            {kpi.testData ? (
+              <span
+                className="o-ws-status ml-2 align-middle"
+                data-tone="warn"
+                title={SANDBOX_TITLE}
+              >
+                {SANDBOX_LABEL}
+              </span>
+            ) : null}
           </dd>
         </>
       )}
@@ -74,10 +72,10 @@ function GhostTile() {
       <dd className="o-hub-kpi-v o-hub-ghost-line">
         <Ghost width={64} height={16} />
       </dd>
-      <dd className="o-hub-line o-hub-ghost-line">
+      <dd className="o-hub-line o-hub-wrap-line o-hub-ghost-line">
         <Ghost width={120} height={6} />
       </dd>
-      <dd className="o-hub-line o-hub-ghost-line">
+      <dd className="o-hub-line o-hub-wrap-line o-hub-ghost-line">
         <Ghost width={72} height={6} />
       </dd>
     </div>
@@ -133,7 +131,7 @@ export function KpiPanel({
             {partial === null ? (
               <Ghost width={280} height={6} />
             ) : (
-              `Changes compare with the 28 days before: a difference under 20, a percentage above.${
+              `Changes compare with the 28 days before: ${CHANGE_RULE}.${
                 partial.length > 0
                   ? ` Grey ones compare with a range that is only partly covered. ${partial.join(" · ")}.`
                   : ""

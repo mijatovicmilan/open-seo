@@ -1,8 +1,9 @@
-import { and, count, eq, gte, lt, lte, min, sql, sum } from "drizzle-orm";
+import { and, count, eq, gte, lt, lte, max, min, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import { hubCtaClicks, hubSignups, hubTrafficDaily } from "@/db/schema";
 import { chunkForInsert } from "../hubDb";
+import { NO_CLICK_PREFIX } from "./attribution";
 import type { TrafficDailyRow } from "./trafficRows";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): visits per
@@ -243,6 +244,51 @@ async function countsEver(projectId: string) {
   };
 }
 
+/** What the Attribution card shows: clicks and signups with a click_id
+ *  from `from` (inclusive) to `to` (exclusive), signups without one, and
+ *  when each was last seen at all. */
+async function attributionCounts(projectId: string, from: string, to: string) {
+  const withClickId = sql`${hubSignups.clickId} NOT LIKE ${`${NO_CLICK_PREFIX}%`}`;
+  const inRange = (column: typeof hubSignups.createdAt) =>
+    sql`CASE WHEN ${column} >= ${from} AND ${column} < ${to} THEN 1 ELSE 0 END`;
+  const [clicks, signups] = await Promise.all([
+    db
+      .select({
+        count: sum(
+          sql`CASE WHEN ${hubCtaClicks.clickedAt} >= ${from} AND ${hubCtaClicks.clickedAt} < ${to} THEN 1 ELSE 0 END`,
+        ),
+        lastAt: max(hubCtaClicks.clickedAt),
+      })
+      .from(hubCtaClicks)
+      .where(eq(hubCtaClicks.projectId, projectId)),
+    db
+      .select({
+        withClickId: sum(
+          sql`CASE WHEN ${withClickId} THEN ${inRange(hubSignups.createdAt)} ELSE 0 END`,
+        ),
+        withoutClickId: sum(
+          sql`CASE WHEN ${withClickId} THEN 0 ELSE ${inRange(hubSignups.createdAt)} END`,
+        ),
+        lastAt: max(
+          sql<string>`CASE WHEN ${withClickId} THEN ${hubSignups.createdAt} END`,
+        ),
+      })
+      .from(hubSignups)
+      .where(eq(hubSignups.projectId, projectId)),
+  ]);
+  return {
+    clicks: {
+      count: Number(clicks[0]?.count ?? 0),
+      lastAt: clicks[0]?.lastAt ?? null,
+    },
+    signups: {
+      withClickId: Number(signups[0]?.withClickId ?? 0),
+      withoutClickId: Number(signups[0]?.withoutClickId ?? 0),
+      lastAt: signups[0]?.lastAt ?? null,
+    },
+  };
+}
+
 /** The first stored day of visits; null before the first sync. */
 async function firstDate(projectId: string): Promise<string | null> {
   const [row] = await db
@@ -253,6 +299,7 @@ async function firstDate(projectId: string): Promise<string | null> {
 }
 
 export const TrafficRepository = {
+  attributionCounts,
   countsEver,
   firstDate,
   replaceTraffic,

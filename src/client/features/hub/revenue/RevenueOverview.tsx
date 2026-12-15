@@ -17,6 +17,7 @@ import {
   type RevenueDayTotals,
   type RevenueTotals,
 } from "./revenueSummary";
+import { SANDBOX_LABEL, SANDBOX_TITLE } from "../hubStatus";
 
 // Seenly growth hub, area E (fork feature, see FORK-CHANGES.md): the
 // Revenue screen's summary: the period's numbers, then revenue, new
@@ -101,7 +102,8 @@ function Metric({
   return (
     <div className="o-metric" title={help}>
       <dt>{label}</dt>
-      <dd>
+      {/* As tall as a number, so the ghost holds its place. */}
+      <dd className="min-h-8">
         {value === undefined ? (
           <span className="o-ghost" style={{ width: 72, height: 24 }} />
         ) : (
@@ -163,10 +165,16 @@ export function RevenueOverview({
         <div className="o-ov-head o-hub-wrap">
           <h2 id="hub-rev-period">Last {rangeLabel(days)}</h2>
           {testData ? (
-            <span className="o-ws-status" data-tone="warn">
-              {testData.only
-                ? "Sandbox · test data"
-                : `${testData.labels.join(" and ")} sandbox · test data`}
+            <span
+              className="o-ws-status"
+              data-tone="warn"
+              title={
+                testData.only
+                  ? SANDBOX_TITLE
+                  : `${testData.labels.join(" and ")} ${testData.labels.length === 1 ? "reads its" : "read their"} sandbox: those numbers are test data.`
+              }
+            >
+              {SANDBOX_LABEL}
             </span>
           ) : null}
           <span className="o-grow" />

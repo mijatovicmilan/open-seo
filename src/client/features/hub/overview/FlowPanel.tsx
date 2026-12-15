@@ -7,7 +7,8 @@ import {
   PanelError,
 } from "@/client/features/dashboard/parts";
 import { FLOW_STEPS } from "@/types/schemas/hub-flow";
-import { DropOff, StepTags } from "../flow/FlowFunnel";
+import { DropOff } from "../flow/DropOff";
+import { StepTags } from "../flow/FlowFunnel";
 import type { Flow } from "../flow/flowQueries";
 import {
   biggestDropOff,
@@ -16,7 +17,7 @@ import {
   viewSteps,
   type ViewStep,
 } from "../flow/flowView";
-import { Delta } from "./overviewParts";
+import { Delta, GapFix } from "./overviewParts";
 import { OVERVIEW_DAYS } from "./overviewQueries";
 
 // Seenly growth hub, dashboard overview (fork feature, see
@@ -29,10 +30,12 @@ import { OVERVIEW_DAYS } from "./overviewQueries";
 const icon = <FunnelSimpleIcon className="o-dash-src-ic" aria-hidden />;
 
 function StepCell({
+  projectId,
   step,
   last,
   drop,
 }: {
+  projectId: string;
   step: ViewStep;
   last: boolean;
   drop: boolean;
@@ -41,9 +44,7 @@ function StepCell({
   return (
     <li className="o-hub-step">
       <span className="o-hub-step-label">
-        <span className="truncate" title={step.label}>
-          {step.label}
-        </span>
+        <span className="truncate">{step.label}</span>
         <StepTags step={step} drop={drop} />
       </span>
       <span className="o-hub-step-v">
@@ -62,26 +63,22 @@ function StepCell({
           </>
         )}
       </span>
-      <span
-        className="o-hub-line"
-        title={step.empty ? step.empty.reason : step.unit}
-      >
+      <span className="o-hub-line o-hub-wrap-line">
         {step.empty ? step.empty.reason : step.unit}
       </span>
-      {/* The last step has no next one; its row still holds the height. */}
-      <span
-        className="o-hub-step-next"
-        title={
-          next?.share != null
-            ? `${pct(next.share)} ${next.label}${next.previous !== null ? ` (${pct(next.previous)} before)` : ""}`
-            : undefined
-        }
-      >
-        {!last && next?.share != null ? (
+      {/* An empty step's fix, or the share that moves on; the last step
+          has no next one, its row still holds the height. */}
+      <span className="o-hub-step-next">
+        {step.empty ? (
+          <span className="o-hub-of o-hub-fix">
+            <GapFix projectId={projectId} gap={step.empty} />
+          </span>
+        ) : !last && next?.share != null ? (
           <>
             <CaretRightIcon aria-hidden />
-            {pct(next.share)}
-            <span className="o-hub-of">{next.label}</span>
+            <span className="o-hub-of">
+              <b>{pct(next.share)}</b> {next.label}
+            </span>
           </>
         ) : null}
       </span>
@@ -98,11 +95,11 @@ function GhostCell() {
       <span className="o-hub-step-v o-hub-ghost-line">
         <Ghost width={44} height={14} />
       </span>
-      <span className="o-hub-line o-hub-ghost-line">
+      <span className="o-hub-line o-hub-wrap-line o-hub-ghost-line">
         <Ghost width="80%" height={6} />
       </span>
       <span className="o-hub-step-next o-hub-ghost-line">
-        <Ghost width={36} height={6} />
+        <Ghost width={96} height={6} />
       </span>
     </li>
   );
@@ -159,6 +156,7 @@ export function FlowPanel({
               ? steps.map((step, index) => (
                   <StepCell
                     key={step.id}
+                    projectId={projectId}
                     step={step}
                     last={index === steps.length - 1}
                     drop={step.id === drop?.id}

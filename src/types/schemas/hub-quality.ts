@@ -7,6 +7,9 @@ import type { CRUX_METRICS } from "@/shared/hubEnums";
 
 export const hubQualitySchema = z.object({ projectId: z.string().min(1) });
 
+/** The Quality screen's span for errors: its tiles, chart and issue list. */
+export const QUALITY_DAYS = 14;
+
 /** New Sentry issues over 7, 28 or 90 days against the span before. */
 export const newErrorsSchema = z.object({
   projectId: z.string().min(1),

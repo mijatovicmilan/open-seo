@@ -21,7 +21,7 @@ import { shortDay } from "../discovery/discoveryQueries";
 import { needHref } from "../hubQueries";
 import { formatMoney } from "../revenue/revenueSummary";
 import type { Flow, FlowStep } from "./flowQueries";
-import { changeOf, pct, type ViewStep } from "./flowView";
+import { CHANGE_RULE, changeOf, pct, type ViewStep } from "./flowView";
 
 // Seenly growth hub, Flow (fork feature, see FORK-CHANGES.md): the open
 // step's details under the funnel: every number behind it against the
@@ -77,7 +77,7 @@ const COLUMNS: GridColumn<Metric>[] = [
     header: "Change",
     width: "80px",
     align: "end",
-    help: "Against the range before: a difference under 20, a percentage above.",
+    help: `Against the range before: ${CHANGE_RULE}.`,
     cell: (metric) => {
       if (metric.format === "share") return nil;
       const change = changeOf(metric.value, metric.previous);

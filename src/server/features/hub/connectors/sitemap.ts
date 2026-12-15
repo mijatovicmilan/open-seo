@@ -1,6 +1,7 @@
 import { SitePagesRepository } from "../repositories/SitePagesRepository";
 import { readSitemaps } from "../sitemap/sitemapReader";
 import { defineConnector, HubSetupError } from "../types";
+import { formatCount } from "@/shared/format";
 
 // Seenly growth hub (fork feature, see FORK-CHANGES.md): the site's pages
 // from its sitemaps into hub_site_pages, once a day for every project with
@@ -40,9 +41,9 @@ export const sitemapConnector = defineConnector({
       read.pages,
       now.toISOString(),
     );
-    const parts = [`${read.pages.length} pages`];
-    if (added > 0) parts.push(`${added} new`);
-    if (removed > 0) parts.push(`${removed} dropped out`);
+    const parts = [`${formatCount(read.pages.length)} pages`];
+    if (added > 0) parts.push(`${formatCount(added)} new`);
+    if (removed > 0) parts.push(`${formatCount(removed)} dropped out`);
     return { rowsWritten: read.pages.length, message: parts.join(", ") };
   },
 });

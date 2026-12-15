@@ -11,6 +11,7 @@ import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
 import { BingWebmasterCard } from "@/client/features/bing/BingWebmasterCard";
 // Fork addition (FORK-CHANGES.md): the Seenly growth hub's connectors.
 import { SourcesSection } from "@/client/features/hub/SourcesSection";
+import { AttributionSection } from "@/client/features/hub/AttributionSection";
 
 export const Route = createFileRoute(
   "/_app/p/$projectId/settings/integrations",
@@ -52,7 +53,9 @@ function ProjectIntegrationsRoute() {
         </AnalyticsSourceSection>
       </section>
 
-      {/* Fork addition (FORK-CHANGES.md): Seenly's connectors. */}
+      {/* Fork addition (FORK-CHANGES.md): Seenly's click_id attribution
+          and its connectors. */}
+      <AttributionSection projectId={projectId} />
       <SourcesSection projectId={projectId} />
 
       <EmbedSettings projectId={projectId} />

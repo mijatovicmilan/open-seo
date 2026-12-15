@@ -13,6 +13,7 @@ import {
   type RevenueDayTotals,
   type RevenueTotals,
 } from "./revenueSummary";
+import { SANDBOX_LABEL, SANDBOX_TITLE } from "../hubStatus";
 
 // Seenly growth hub, area E (fork feature, see FORK-CHANGES.md): the
 // Revenue screen's evidence: each day (newest first) and, when more than
@@ -159,8 +160,22 @@ export function RevenueProvidersPanel({
       id: "provider",
       header: "Source",
       width: "minmax(132px, 1.4fr)",
-      cell: (row) =>
-        `${PROVIDER_LABEL[row.provider] ?? row.provider}${testProviders.includes(row.provider) ? " · sandbox test data" : ""}`,
+      cell: (row) => (
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate">
+            {PROVIDER_LABEL[row.provider] ?? row.provider}
+          </span>
+          {testProviders.includes(row.provider) ? (
+            <span
+              className="o-ws-status shrink-0"
+              data-tone="warn"
+              title={SANDBOX_TITLE}
+            >
+              {SANDBOX_LABEL}
+            </span>
+          ) : null}
+        </span>
+      ),
     },
     ...metricColumns<ProviderTotals>(currency),
   ];

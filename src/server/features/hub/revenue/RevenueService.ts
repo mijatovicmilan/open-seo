@@ -7,6 +7,7 @@ import {
   type RevenueProvider,
   type RevenueRow,
 } from "./RevenueRepository";
+import { formatCount } from "@/shared/format";
 
 // Seenly growth hub, area E (fork feature, see FORK-CHANGES.md): the run
 // every billing connector shares, and the Revenue screen's read. A
@@ -17,25 +18,14 @@ import {
 const BACKFILL_DAYS = 400;
 const REFRESH_DAYS = 7;
 
-const stateSchema = z.object({
-  backfilled: z.boolean(),
-  /** The provider's sandbox: its rows are test data. */
-  testData: z.boolean().optional(),
-});
-
-/** Whether the provider's stored rows are test data, from its last run;
- *  null before a run recorded it. */
-export function revenueTestData(state: unknown): boolean | null {
-  return stateSchema.safeParse(state).data?.testData ?? null;
-}
+const stateSchema = z.object({ backfilled: z.boolean() });
 
 /** Reads `from`..today with `read` and replaces the provider's rows for
- *  that range. `testData`: the rows come from the provider's sandbox. */
+ *  that range. */
 async function sync(
   ctx: HubRunContext<unknown>,
   provider: RevenueProvider,
   read: (from: string, to: string) => Promise<RevenueDay[]>,
-  testData?: boolean,
 ): Promise<HubRunResult> {
   const backfilled = stateSchema.safeParse(ctx.state).data?.backfilled;
   const span = backfilled ? REFRESH_DAYS : BACKFILL_DAYS;
@@ -43,7 +33,7 @@ async function sync(
   const to = utcDay(ctx.now);
   const days = await read(from, to);
   await RevenueRepository.replaceDays(ctx.project.id, provider, from, to, days);
-  await ctx.saveState({ backfilled: true, testData });
+  await ctx.saveState({ backfilled: true });
 
   const sum = (pick: (day: RevenueDay) => number) =>
     days.reduce((total, day) => total + pick(day), 0);
@@ -51,9 +41,9 @@ async function sync(
     .filter((day) => day.date === to)
     .reduce((total, day) => total + (day.activeSubscriptions ?? 0), 0);
   const parts = [
-    `${sum((day) => day.newSubscriptions)} new subscriptions`,
-    `${sum((day) => day.newTrials)} trials in ${span} days`,
-    `${active} active`,
+    `${formatCount(sum((day) => day.newSubscriptions))} new subscriptions`,
+    `${formatCount(sum((day) => day.newTrials))} trials since ${from}`,
+    `${formatCount(active)} active`,
   ];
   return {
     rowsWritten: days.length,

@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { CursorClickIcon, InfoIcon } from "@phosphor-icons/react";
 import {
+  btnClass,
   DataGrid,
   fmtInt,
   Panel,
@@ -10,7 +12,13 @@ import {
   type GridColumn,
 } from "@/client/components/optic";
 import { UNKNOWN_CHANNEL } from "@/types/schemas/hub-traffic";
-import { channelColor, percent, type TrafficOverview } from "./trafficQueries";
+import { needHref } from "../hubQueries";
+import {
+  channelColor,
+  percent,
+  type FlowPeople,
+  type TrafficOverview,
+} from "./trafficQueries";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): signups
 // credited to the CTA click that led to them, by the visit's entry channel
@@ -110,11 +118,52 @@ function UnknownNote({ signups }: { signups: Signups }) {
   );
 }
 
+/** Why there are no signups to credit, as Flow and the dashboard say it,
+ *  with the clicks counted meanwhile and where to set it up. */
+function NoSignups({
+  projectId,
+  people,
+}: {
+  projectId: string;
+  people: FlowPeople;
+}) {
+  const { clicked, signedUp } = people;
+  const empty = signedUp.empty;
+  return (
+    <SectionMessage
+      icon={CursorClickIcon}
+      title="No signups to credit yet"
+      divider
+      actions={
+        empty?.href ? (
+          <Link
+            to={needHref(projectId, empty.href)}
+            className={btnClass("secondary", "sm")}
+          >
+            {empty.fix}
+          </Link>
+        ) : undefined
+      }
+    >
+      {empty?.reason}{" "}
+      {clicked.fallback && clicked.value !== null
+        ? `Meanwhile ${fmtInt(clicked.value)} key-event clicks in this range stand in for clicks, a fallback until click_id arrives.`
+        : null}{" "}
+      Signups are credited through a click_id: the site sends it with each
+      sign-up click, and the app sends account_created with the same one.
+    </SectionMessage>
+  );
+}
+
 export function SignupsPanel({
+  projectId,
   overview,
+  people,
   loading,
 }: {
+  projectId: string;
   overview: TrafficOverview | undefined;
+  people: FlowPeople | null | undefined;
   loading: boolean;
 }) {
   const [view, setView] = useState<View>("channel");
@@ -131,7 +180,9 @@ export function SignupsPanel({
       <PanelHead
         id="traffic-signups"
         title="Signups"
-        count={signups ? fmtInt(signups.signups) : null}
+        count={
+          signups && !people?.signedUp.empty ? fmtInt(signups.signups) : null
+        }
         actions={
           <Seg
             label="Credit signups by"
@@ -142,7 +193,9 @@ export function SignupsPanel({
           />
         }
       />
-      {empty ? (
+      {people?.signedUp.empty ? (
+        <NoSignups projectId={projectId} people={people} />
+      ) : empty ? (
         <SectionMessage
           icon={CursorClickIcon}
           title="No CTA clicks or signups in this range"

@@ -13,7 +13,7 @@ const synced = (id: string, over: Partial<FlowSourceState> = {}) => ({
   id,
   label: id,
   enabled: true,
-  href: "#sources",
+  href: `#source-${id}`,
   needs: [],
   lastSuccessAt: "2026-12-15T10:00:00.000Z",
   dataThrough: "2026-12-15",
@@ -86,7 +86,7 @@ function input(over: Partial<FlowInput> = {}): FlowInput {
     },
     clicks: { kind: "click_id" },
     signupsEver: 1,
-    paddleTestData: false,
+    sandboxed: [],
     ...over,
   };
 }
@@ -148,7 +148,7 @@ describe("flow steps", () => {
     expect(clickBasis({ posthog, clicksEver: 0, keyEvents: [] })).toMatchObject(
       {
         kind: "none",
-        empty: { reason: "No event carries click_id yet." },
+        empty: { href: "#attribution" },
       },
     );
 
@@ -211,17 +211,20 @@ describe("flow steps", () => {
       }),
     );
     expect(stores.empty?.reason).toBe(
-      "App Store: Waiting for Apple's first daily reports. Google Play: Grant the service account access.",
+      "App Store: no reports yet. Google Play: last run failed.",
     );
-    // The fix is the one the owner can act on.
-    expect(stores.empty?.href).toBe("#sources");
+    expect(stores.notes).toContain(
+      "Google Play: Grant the service account access.",
+    );
+    // The fix is the one the owner can act on, on its own row.
+    expect(stores.empty?.href).toBe("#source-google_play");
     expect(stores.empty?.fix).toContain("Google Play");
   });
 
   it("marks Paddle sandbox numbers as test data", () => {
     const step = paying(
       input({
-        paddleTestData: true,
+        sandboxed: ["Paddle"],
         current: period({
           revenue: {
             newTrials: 2,
@@ -234,6 +237,6 @@ describe("flow steps", () => {
     );
     expect(step.value).toBe(3);
     expect(step.testData).toBe(true);
-    expect(step.notes).toContain("Paddle is in sandbox: test data.");
+    expect(step.notes).toContain("Paddle reads its sandbox: test data.");
   });
 });

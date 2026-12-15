@@ -2,7 +2,6 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { toast } from "sonner";
 import { Btn, ConfirmAction } from "@/client/components/optic";
 import {
   GhostRows,
@@ -10,10 +9,7 @@ import {
   Row,
   Section,
 } from "@/client/features/settings/optic/layout";
-import {
-  disconnectHubConnector,
-  refreshHubConnector,
-} from "@/serverFunctions/hub";
+import { disconnectHubConnector } from "@/serverFunctions/hub";
 import { HubConnectDialog } from "./HubConnectDialog";
 import { freshnessText } from "./HubFreshness";
 import {
@@ -21,8 +17,11 @@ import {
   hubSourcesQueryKey,
   needHref,
   sourceStatus,
+  useHashTarget,
+  useRefreshSource,
   type HubSource,
 } from "./hubQueries";
+import { SANDBOX_LABEL, SANDBOX_TITLE, sourceAnchor } from "./hubStatus";
 
 // Seenly growth hub (fork feature, see FORK-CHANGES.md): every connector
 // on the Integrations page, with its status, freshness, what it still
@@ -66,7 +65,7 @@ function StatusLine({
     <>
       {fresh}
       {source.lastRun?.status === "ok" && source.lastRun.message
-        ? ` · ${source.lastRun.message}`
+        ? ` · last run: ${source.lastRun.message}`
         : ""}
       {source.key
         ? ` · key …${source.key.hint}${source.key.kind === "env" ? " (.env)" : ""}`
@@ -92,16 +91,7 @@ function SourceRow({
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: hubSourcesQueryKey(projectId) });
 
-  const refresh = useMutation({
-    mutationFn: () =>
-      refreshHubConnector({ data: { projectId, connector: source.id } }),
-    onSuccess: (result) => {
-      void invalidate();
-      if (result.ok)
-        toast.success(result.message ?? `${source.label} is up to date.`);
-      else toast.error(result.message ?? `${source.label} could not refresh.`);
-    },
-  });
+  const refresh = useRefreshSource(projectId, source);
   const disconnect = useMutation({
     mutationFn: () =>
       disconnectHubConnector({ data: { projectId, connector: source.id } }),
@@ -120,8 +110,12 @@ function SourceRow({
             {status.label}
           </span>
           {source.enabled && source.testData ? (
-            <span className="o-ws-status" data-tone="warn">
-              Sandbox · test data
+            <span
+              className="o-ws-status"
+              data-tone="warn"
+              title={SANDBOX_TITLE}
+            >
+              {SANDBOX_LABEL}
             </span>
           ) : null}
         </span>
@@ -175,6 +169,7 @@ export function SourcesSection({ projectId }: { projectId: string }) {
   const query = useQuery(hubSourcesOptions(projectId));
   const [connecting, setConnecting] = React.useState<HubSource | null>(null);
   const sources = query.data?.sources ?? [];
+  const target = useHashTarget(sourceAnchor(""), Boolean(query.data));
 
   return (
     <Section
@@ -193,13 +188,19 @@ export function SourcesSection({ projectId }: { projectId: string }) {
         <GhostRows rows={6} />
       ) : (
         sources.map((source) => (
-          <SourceRow
+          <div
             key={source.id}
-            projectId={projectId}
-            source={source}
-            canManage={query.data.canManage}
-            onConnect={() => setConnecting(source)}
-          />
+            id={sourceAnchor(source.id)}
+            className="o-hub-src-row"
+            data-target={target === sourceAnchor(source.id) ? "" : undefined}
+          >
+            <SourceRow
+              projectId={projectId}
+              source={source}
+              canManage={query.data.canManage}
+              onConnect={() => setConnecting(source)}
+            />
+          </div>
         ))
       )}
       {connecting ? (

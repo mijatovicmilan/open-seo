@@ -19,6 +19,10 @@ export const trafficOverviewSchema = z.object({
   days: rangeSchema,
 });
 
+export const attributionStatusSchema = z.object({
+  projectId: z.string().min(1),
+});
+
 /** The Traffic screen's URL: the range, 28 days when absent. */
 export const trafficSearchSchema = z.object({
   days: rangeSchema.optional().catch(undefined),

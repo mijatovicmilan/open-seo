@@ -29,6 +29,7 @@ import {
   releaseLabel,
 } from "../quality/sentrySignals";
 import { defineConnector, HubSetupError } from "../types";
+import { formatCount } from "@/shared/format";
 
 // Seenly growth hub, area F (Quality): the Sentry projects that belong to
 // this site, every hour. Issues seen in the last two weeks go into
@@ -419,11 +420,11 @@ export const sentryConnector = defineConnector({
     const countFrom = utcDaysBefore(now, WINDOW_DAYS - 1);
     const releasesIn = (marks: readonly AnnotationInput[], what: string) => {
       const count = marks.filter((row) => row.date >= countFrom).length;
-      return `${count} ${what}${count === 1 ? "" : "s"}`;
+      return `${formatCount(count)} ${what}${count === 1 ? "" : "s"}`;
     };
     const parts = [
-      `${rows.length} issues in ${WINDOW_DAYS} days`,
-      `${fresh} new`,
+      `${formatCount(rows.length)} issues in ${WINDOW_DAYS} days`,
+      `${formatCount(fresh)} new`,
       releasesIn(releases.web, "release"),
     ];
     if (projects.some((p) => p.scope === "api")) {
@@ -434,8 +435,8 @@ export const sentryConnector = defineConnector({
     }
     const spikeCount =
       spikes.web.length + spikes.api.length + spikes.app.length;
-    if (spikeCount > 0) parts.push(`${spikeCount} spikes`);
-    if (deferred > 0) parts.push(`${deferred} more next hour`);
+    if (spikeCount > 0) parts.push(`${formatCount(spikeCount)} spikes`);
+    if (deferred > 0) parts.push(`${formatCount(deferred)} more next hour`);
     return {
       rowsWritten: rows.length,
       dataThrough: utcDay(now),

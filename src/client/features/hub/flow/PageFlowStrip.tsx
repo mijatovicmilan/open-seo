@@ -21,13 +21,24 @@ const CELLS: { id: FlowStepId; label: string }[] = [
   { id: "signed_up", label: "Signups" },
 ];
 
-function indexText(step: FlowStep): string {
+/** Google's state in the chips' words; a page not meant to rank says why
+ *  ("Utility page") rather than "Not indexed". */
+function indexText(step: FlowStep, notMeantToRank: string | null): string {
+  if (notMeantToRank) return notMeantToRank;
   const unchecked = step.metrics.find((m) => m.key === "not_inspected");
   if (unchecked?.value) return "Not checked";
   return step.value ? "Indexed" : "Not indexed";
 }
 
-function Cell({ label, step }: { label: string; step: FlowStep | undefined }) {
+function Cell({
+  label,
+  step,
+  notMeantToRank,
+}: {
+  label: string;
+  step: FlowStep | undefined;
+  notMeantToRank: string | null;
+}) {
   if (!step) {
     return (
       <div className="o-flow-cell">
@@ -53,7 +64,7 @@ function Cell({ label, step }: { label: string; step: FlowStep | undefined }) {
         {empty
           ? "–"
           : step.id === "indexed"
-            ? indexText(step)
+            ? indexText(step, notMeantToRank)
             : fmtInt(step.value)}
       </dd>
       <dd className="o-flow-cell-chg">
@@ -62,13 +73,16 @@ function Cell({ label, step }: { label: string; step: FlowStep | undefined }) {
         ) : step.id === "indexed" ? (
           <span className="o-nil">Today</span>
         ) : change && change.direction !== "flat" ? (
-          <span
-            className="o-flow-delta"
-            data-tone={change.tone}
-            title={change.title}
-          >
-            {change.direction === "up" ? "↑" : "↓"} {change.text}
-          </span>
+          <>
+            <span
+              className="o-flow-delta"
+              data-tone={change.tone}
+              title={change.title}
+            >
+              {change.direction === "up" ? "↑" : "↓"} {change.text}
+            </span>
+            {step.partial ? <span className="o-nil"> · partial</span> : null}
+          </>
         ) : (
           <span className="o-nil">Same</span>
         )}
@@ -81,10 +95,13 @@ export function PageFlowStrip({
   projectId,
   days,
   path,
+  notMeantToRank,
 }: {
   projectId: string;
   days: FlowRange;
   path: string;
+  /** "Utility page" and the like, when the page is not meant to rank. */
+  notMeantToRank: string | null;
 }) {
   const query = useQuery(flowOptions(projectId, days, path));
   const result = query.data;
@@ -109,7 +126,10 @@ export function PageFlowStrip({
   }
   const steps = new Map(result?.value.steps.map((step) => [step.id, step]));
   return (
-    <section className="px-6 pt-4" aria-busy={result ? undefined : true}>
+    <section
+      className="o-flow-strip-wrap px-6 pt-4"
+      aria-busy={result ? undefined : true}
+    >
       <div className="flex h-8 items-center justify-between gap-2">
         <h3 className="o-sub-title m-0">
           Flow
@@ -132,6 +152,7 @@ export function PageFlowStrip({
             key={cell.id}
             label={cell.label}
             step={result ? steps.get(cell.id) : undefined}
+            notMeantToRank={notMeantToRank}
           />
         ))}
       </dl>

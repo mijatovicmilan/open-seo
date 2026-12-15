@@ -20,6 +20,7 @@ import {
 import { classifyVisit, foldTrafficRows, onProjectHost } from "./trafficRows";
 import { addDays } from "../hubDb";
 import { zonedDay } from "./zonedDays";
+import { formatCount } from "@/shared/format";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the
 // posthog_traffic connector's run. Reads the project's PostHog analytics
@@ -233,6 +234,6 @@ export async function syncPosthogTraffic(
   return {
     rowsWritten,
     dataThrough: newest,
-    message: `${sessions} sessions over ${days} days, ${clicks} clicks, ${signups} signups`,
+    message: `${formatCount(sessions)} sessions over ${formatCount(days)} days, ${formatCount(clicks)} clicks with a click_id, ${formatCount(signups)} signups`,
   };
 }

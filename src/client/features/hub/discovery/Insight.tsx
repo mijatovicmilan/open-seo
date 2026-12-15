@@ -4,7 +4,7 @@ import {
   ClockIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { Btn, cssVars } from "@/client/components/optic";
+import { Btn, cssVars, fmtInt } from "@/client/components/optic";
 import type { DiscoveryFilter } from "@/types/schemas/hub-discovery";
 import { SEVERITY_COLOR, type InboxItem } from "./discoveryQueries";
 
@@ -91,7 +91,10 @@ export function Insight({
         ) : null}
         <p className="mt-1 mb-0 text-xs leading-4 text-(--o-ink-3)">
           {item.evidence.facts
-            .map((fact) => `${fact.label}: ${String(fact.value)}`)
+            .map(
+              (fact) =>
+                `${fact.label}: ${typeof fact.value === "number" ? fmtInt(fact.value) : fact.value}`,
+            )
             .join(" · ")}
           {item.evidence.facts.length > 0 ? " — " : ""}
           From {item.evidence.sources.join(" and ")}
@@ -115,7 +118,7 @@ export function Insight({
                   >
                     {page.path}
                   </button>
-                  <span className="o-tnum">{page.value}</span>
+                  <span className="o-tnum">{fmtInt(page.value)}</span>
                 </li>
               ))}
             </ul>

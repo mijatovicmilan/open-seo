@@ -1,4 +1,14 @@
-import { and, asc, desc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
@@ -8,7 +18,7 @@ import {
   hubTrafficDaily,
 } from "@/db/schema";
 import { chunkForInsert } from "../hubDb";
-import { APP_ANNOTATION_SOURCE } from "./annotationScope";
+import { OFF_SITE_SOURCES } from "./annotationScope";
 
 // Seenly growth hub, area F (Quality): Chrome UX Report history, Sentry
 // issues and the chart annotations, keyed by project_id. Callers authorize
@@ -211,8 +221,25 @@ async function replaceAnnotations(
   ]);
 }
 
+/** Every annotation of these sources, for the Sentry run to move marks
+ *  whose project changed scope. */
+async function listAnnotationsOf(
+  projectId: string,
+  sources: readonly string[],
+): Promise<AnnotationRow[]> {
+  return db
+    .select()
+    .from(hubAnnotations)
+    .where(
+      and(
+        eq(hubAnnotations.projectId, projectId),
+        inArray(hubAnnotations.source, [...sources]),
+      ),
+    );
+}
+
 /** Removes one source's annotations by external id: marks that moved to
- *  the other scope when a Sentry project's scope changed. */
+ *  another scope when a Sentry project's scope changed. */
 async function deleteAnnotations(
   projectId: string,
   source: string,
@@ -236,7 +263,7 @@ async function deleteAnnotations(
 }
 
 /** Annotations from `fromDate` on, newest first: every source's, or only
- *  the site's ("web" leaves the mobile app's out). */
+ *  the site's ("web" leaves the API's and the mobile app's out). */
 async function listAnnotations(
   projectId: string,
   fromDate: string,
@@ -251,7 +278,7 @@ async function listAnnotations(
         eq(hubAnnotations.projectId, projectId),
         gte(hubAnnotations.date, fromDate),
         scope === "web"
-          ? ne(hubAnnotations.source, APP_ANNOTATION_SOURCE)
+          ? notInArray(hubAnnotations.source, OFF_SITE_SOURCES)
           : undefined,
       ),
     )
@@ -269,6 +296,7 @@ export const QualityRepository = {
   listSentryIssues,
   upsertAnnotations,
   replaceAnnotations,
+  listAnnotationsOf,
   deleteAnnotations,
   listAnnotations,
 } as const;

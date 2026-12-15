@@ -82,6 +82,15 @@ function RevenueContent({
     (source) => source.lastRun?.status === "error",
   );
   const neverRead = connected.every((source) => !source.lastSuccessAt);
+  // Billing sources read from their sandbox: their numbers are test data.
+  const sandboxed = connected.filter((source) => source.testData);
+  const testData =
+    sandboxed.length === 0
+      ? null
+      : {
+          only: sandboxed.length === connected.length,
+          labels: sandboxed.map((source) => source.label),
+        };
 
   if (query.isError && !data) {
     return (
@@ -134,6 +143,7 @@ function RevenueContent({
         totals={data ? periodTotals(daily) : undefined}
         daily={daily}
         today={data?.to ?? ""}
+        testData={testData}
       />
       {/* Decided by what is connected, not by the answer, so the panel
           holds its place while the numbers load. */}
@@ -142,6 +152,7 @@ function RevenueContent({
           providers={providers}
           currency={currency}
           loading={!data}
+          testProviders={sandboxed.map((source) => source.id)}
         />
       ) : null}
       {!data || rows.length > 0 ? (

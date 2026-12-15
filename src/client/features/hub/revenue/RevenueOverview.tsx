@@ -21,6 +21,8 @@ import {
 // Seenly growth hub, area E (fork feature, see FORK-CHANGES.md): the
 // Revenue screen's summary: the period's numbers, then revenue, new
 // subscriptions and new trials per day, with a legend for the three lines.
+// Numbers from a billing sandbox are tagged as test data by the title and
+// under every number.
 
 const rangeLabel = (days: HubRevenueRange) => `${days} days`;
 
@@ -120,6 +122,7 @@ export function RevenueOverview({
   totals,
   daily,
   today,
+  testData,
 }: {
   days: HubRevenueRange;
   setDays: (days: HubRevenueRange) => void;
@@ -130,7 +133,17 @@ export function RevenueOverview({
   totals: RevenueTotals | undefined;
   daily: RevenueDayTotals[];
   today: string;
+  /** Set when a connected source reads its sandbox: `only` when every
+   *  number is test data. */
+  testData: { only: boolean; labels: string[] } | null;
 }) {
+  const testNote = testData
+    ? testData.only
+      ? "test data"
+      : "includes test data"
+    : null;
+  const noted = (note: string | null) =>
+    [note, testNote].filter(Boolean).join(" · ") || null;
   const quiet =
     totals !== undefined &&
     daily.every(
@@ -149,6 +162,13 @@ export function RevenueOverview({
       <div className="o-ov-top">
         <div className="o-ov-head o-hub-wrap">
           <h2 id="hub-rev-period">Last {rangeLabel(days)}</h2>
+          {testData ? (
+            <span className="o-ws-status" data-tone="warn">
+              {testData.only
+                ? "Sandbox · test data"
+                : `${testData.labels.join(" and ")} sandbox · test data`}
+            </span>
+          ) : null}
           <span className="o-grow" />
           {currencies.length > 1 ? (
             <Seg
@@ -175,34 +195,37 @@ export function RevenueOverview({
             label="Revenue"
             help="What customers paid, without tax, before refunds."
             value={totals && formatMoney(totals.revenue, currency)}
-            note={
+            note={noted(
               totals && totals.refunds > 0
                 ? `${formatMoney(totals.refunds, currency)} refunded`
-                : null
-            }
+                : null,
+            )}
           />
           <Metric
             label="New subscriptions"
             help="Subscriptions with their first paid charge in the period."
             value={totals && fmtInt(totals.newSubscriptions)}
-            note={
+            note={noted(
               totals?.trialConversions
                 ? `${fmtInt(totals.trialConversions)} from trials`
-                : null
-            }
+                : null,
+            )}
           />
           <Metric
             label="New trials"
             value={totals && fmtInt(totals.newTrials)}
+            note={noted(null)}
           />
           <Metric
             label="Active subscriptions"
             help="Paying subscriptions today, trials not included."
             value={totals && fmtInt(totals.activeSubscriptions)}
+            note={noted(null)}
           />
           <Metric
             label="Refunds"
             value={totals && fmtInt(totals.refundCount)}
+            note={noted(null)}
           />
         </dl>
       </div>

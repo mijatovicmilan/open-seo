@@ -139,6 +139,9 @@ export type HubConnector<Config = unknown> = {
   /** What else is missing (a Search Console connection, a domain). The
    *  framework adds credential and config needs itself. */
   needs?: (ctx: HubNeedsContext<Config>) => Promise<HubNeed[]>;
+  /** True when the key or settings point at the provider's sandbox: its
+   *  numbers are test data, and every screen showing them says so. */
+  testData?: (ctx: { config: Config; secret: string }) => boolean;
   /** Optional live check on Connect (a cheap read); throw HubSetupError. */
   check?: (ctx: HubRunContext<Config>) => Promise<void>;
   run: (ctx: HubRunContext<Config>) => Promise<HubRunResult>;

@@ -30,8 +30,9 @@ export const HUB_ANNOTATION_SEVERITIES = [
   "warn",
   "bad",
 ] as const;
-// Whose a Sentry issue is: the site's, or the mobile app's.
-export const HUB_SENTRY_SCOPES = ["web", "app"] as const;
+// Whose a Sentry issue is: the site's (its frontend), the backend API's,
+// or the mobile app's.
+export const HUB_SENTRY_SCOPES = ["web", "api", "app"] as const;
 export const BOT_ROLES = [
   "training",
   "ai_search",

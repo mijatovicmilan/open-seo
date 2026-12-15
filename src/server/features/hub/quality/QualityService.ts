@@ -1,17 +1,27 @@
 import type { CruxMetric } from "@/types/schemas/hub-quality";
 import { utcDaysBefore } from "../hubDb";
-import { APP_ANNOTATION_SOURCE } from "./annotationScope";
+import { SENTRY_SOURCE } from "./annotationScope";
 import { QualityRepository } from "./QualityRepository";
 
 // Seenly growth hub, area F (Quality): what the Quality screen shows. The
 // origin's Core Web Vitals history, the latest numbers per page, Sentry
 // issues of the last 30 days and every source's annotations, each with its
-// scope: the site, or the mobile app (its Sentry projects).
+// scope: the site, the backend API or the mobile app (their Sentry
+// projects).
 
 const ISSUE_DAYS = 30;
 const ISSUE_LIMIT = 200;
 const ANNOTATION_DAYS = 180;
 const ANNOTATION_LIMIT = 500;
+
+/** An annotation's scope by its source: the API's and the app's Sentry
+ *  marks have their own; every other source's are the site's. */
+const scopeOf = (source: string) =>
+  source === SENTRY_SOURCE.app
+    ? ("app" as const)
+    : source === SENTRY_SOURCE.api
+      ? ("api" as const)
+      : ("web" as const);
 
 export type PageVitals = {
   path: string;
@@ -65,11 +75,14 @@ async function getOverview(projectId: string) {
       })),
     pages: [...pages.values()],
     issues: issues.map(({ projectId: _project, ...issue }) => issue),
-    annotations: annotations.map(({ projectId: _project, ...note }) =>
-      note.source === APP_ANNOTATION_SOURCE
-        ? { ...note, source: "sentry", scope: "app" as const }
-        : { ...note, scope: "web" as const },
-    ),
+    annotations: annotations.map(({ projectId: _project, ...note }) => {
+      const scope = scopeOf(note.source);
+      return {
+        ...note,
+        source: scope === "web" ? note.source : SENTRY_SOURCE.web,
+        scope,
+      };
+    }),
   };
 }
 

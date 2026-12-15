@@ -43,6 +43,8 @@ export const paddleConnector = defineConnector({
       environment: z.enum(["sandbox", "live"]).default("sandbox"),
     }),
   },
+  testData: ({ secret, config }) =>
+    paddleEnvironment(secret, config.environment) === "sandbox",
   check: async ({ secret, config }) => {
     if (!secret) throw new HubSetupError("Paddle needs an API key.");
     await checkPaddle(secret, paddleEnvironment(secret, config.environment));

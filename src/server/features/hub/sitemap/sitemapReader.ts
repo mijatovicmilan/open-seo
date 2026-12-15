@@ -1,7 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import { publicFetch } from "@/server/lib/public-fetch";
 import { readBodyCapped } from "@/server/lib/audit/html-response";
-import { isCrawlableUrl } from "@/server/lib/audit/url-policy";
+import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { isOnSite, normalizePath } from "@/shared/hubPath";
 
 // Seenly growth hub (fork feature, see FORK-CHANGES.md): the site's pages
@@ -35,9 +35,12 @@ export type SitemapReadResult = {
 };
 
 async function get(url: string): Promise<Response | null> {
-  let current = url;
+  let next = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (!isCrawlableUrl(current)) return null;
+    // Every hop, redirects included: blocked hosts and names that resolve
+    // to a private address never get a request.
+    const current = await normalizeAndValidateStartUrl(next).catch(() => null);
+    if (!current) return null;
     const response = await publicFetch(current, {
       headers: {
         "user-agent": USER_AGENT,
@@ -50,7 +53,7 @@ async function get(url: string): Promise<Response | null> {
     const location = response.headers.get("location");
     await response.body?.cancel();
     if (!location) return null;
-    current = new URL(location, current).toString();
+    next = new URL(location, current).toString();
   }
   return null;
 }

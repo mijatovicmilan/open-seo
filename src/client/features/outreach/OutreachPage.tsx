@@ -23,6 +23,7 @@ import {
   Seg,
   Spinner,
   type GridColumn,
+  type GridSort,
 } from "@/client/components/optic";
 import { LinkTrafficInline } from "@/client/features/posthog/LinkTraffic";
 import { Note } from "@/client/features/settings/optic/layout";
@@ -35,17 +36,25 @@ import { OutreachProspectPanel } from "@/client/features/outreach/OutreachProspe
 import { OutreachSettingsForm } from "@/client/features/outreach/OutreachSettingsForm";
 import {
   ActionPill,
+  AnglePill,
+  angleChips,
+  angleKeyOf,
+  ChipGroup,
+  Dot,
   Favicon,
   formatDateTime,
   formatNumber,
   outreachFaviconsKey,
   outreachQueryKey,
   ProspectName,
+  type RailChip,
   RowList,
   ScorePill,
   StatusBadge,
   Tag,
+  toggleValue,
 } from "@/client/features/outreach/outreachUi";
+import { formatRelativeTime } from "@/client/lib/relative-time";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   getOutreachFavicons,
@@ -53,6 +62,7 @@ import {
 } from "@/serverFunctions/outreach";
 import {
   filterOutreachProspects,
+  type OutreachAngle,
   OUTREACH_ATTENTION_LABELS,
   OUTREACH_FILTERS,
   OUTREACH_TABS,
@@ -277,6 +287,30 @@ const OWNER_BUTTON: Partial<
   "low-score": "Decide",
 };
 
+// The reason's dot: amber waits on your decision, blue on a reply or the next
+// email, red is a link we lost.
+const ATTENTION_DOTS: Record<
+  NonNullable<OutreachProspect["attention"]>,
+  "warn" | "info" | "bad"
+> = {
+  approval: "warn",
+  reapprove: "warn",
+  "low-score": "warn",
+  reply: "info",
+  "follow-up": "info",
+  "link-lost": "bad",
+};
+
+type WaitingOn = "all" | "owner" | "agent";
+
+const OVERVIEW_SORT_KEYS: OutreachSortKey[] = [
+  "site",
+  "angle",
+  "score",
+  "traffic",
+  "lastAction",
+];
+
 function Overview({
   projectId,
   data,
@@ -292,16 +326,60 @@ function Overview({
   onProspect: (number: number) => void;
   onTab: (tab: OutreachTab) => void;
 }) {
+  const [waitingOn, setWaitingOn] = useState<WaitingOn>("all");
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [angleKeys, setAngleKeys] = useState<string[]>([]);
+  const [sort, setSort] = useState<GridSort | undefined>();
+  const angleMap = useMemo(
+    () => new Map(data.angles.map((angle) => [angle.key, angle])),
+    [data.angles],
+  );
   const attention = outreachAttention(data.prospects);
   const yours = attention.filter((p) => p.action.who === "owner").length;
   const { settings } = data;
   const setupMissing = !settings.siteUrl || settings.linkDomains.length === 0;
 
+  // Each chip group counts what the other filters leave, so the numbers say
+  // what a click would show.
+  const shown = attention.filter(
+    (p) =>
+      waitingOn === "all" ||
+      (waitingOn === "owner") === (p.action.who === "owner"),
+  );
+  const matchesReason = (p: OutreachProspect) =>
+    reasons.length === 0 || reasons.includes(p.attention ?? "");
+  const matchesAngle = (p: OutreachProspect) =>
+    angleKeys.length === 0 || angleKeys.includes(angleKeyOf(p));
+  const reasonChips: RailChip[] = Object.entries(OUTREACH_ATTENTION_LABELS)
+    .map(([value, label]) => ({
+      value,
+      label,
+      count: shown.filter((p) => matchesAngle(p) && p.attention === value)
+        .length,
+    }))
+    .filter((chip) => chip.count > 0 || reasons.includes(chip.value));
+  const filtered = shown.filter((p) => matchesReason(p) && matchesAngle(p));
+  const rows = sort
+    ? sortOutreachProspects(
+        filtered,
+        OVERVIEW_SORT_KEYS.find((key) => key === sort.field) ?? "default",
+        sort.dir,
+      )
+    : filtered;
+  const filtering =
+    waitingOn !== "all" || reasons.length > 0 || angleKeys.length > 0;
+  const clearFilters = () => {
+    setWaitingOn("all");
+    setReasons([]);
+    setAngleKeys([]);
+  };
+
   const columns: GridColumn<OutreachProspect>[] = [
     {
-      id: "prospect",
+      id: "site",
       header: "Prospect",
-      width: "minmax(180px, 1fr)",
+      width: "minmax(220px, 2fr)",
+      sortable: true,
       cell: (p) => (
         <span className="flex min-w-0 items-center gap-2">
           <Favicon src={favicons[p.number]} domain={p.domain} />
@@ -312,28 +390,75 @@ function Overview({
       ),
     },
     {
-      id: "why",
+      id: "angle",
+      header: "Angle",
+      width: "minmax(120px, 170px)",
+      sortable: true,
+      hideBelow: 760,
+      cell: (p) => (
+        <AnglePill
+          prospect={p}
+          angles={angleMap}
+          pressed={angleKeys.includes(angleKeyOf(p))}
+          onToggle={(key) => setAngleKeys((keys) => toggleValue(keys, key))}
+        />
+      ),
+    },
+    {
+      id: "reason",
       header: "Waiting for",
-      width: "minmax(160px, 1.4fr)",
-      hideBelow: 640,
-      cell: (p) => {
-        const text = [
-          p.attention ? OUTREACH_ATTENTION_LABELS[p.attention] : "",
-          p.subject,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-        return (
-          <span className="text-(--o-ink-2)" title={text}>
-            {text}
+      width: "minmax(150px, 190px)",
+      cell: (p) =>
+        p.attention ? (
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs">
+            <Dot tone={ATTENTION_DOTS[p.attention]} />
+            <span className="truncate">
+              {OUTREACH_ATTENTION_LABELS[p.attention]}
+            </span>
           </span>
-        );
-      },
+        ) : null,
+    },
+    {
+      id: "score",
+      header: "Score",
+      width: "72px",
+      align: "end",
+      sortable: true,
+      help: "Out of 10; 7 or more is worth sending first",
+      cell: (p) => <ScorePill prospect={p} />,
+    },
+    {
+      id: "traffic",
+      header: "Traffic",
+      width: "88px",
+      align: "end",
+      sortable: true,
+      hideBelow: 1200,
+      help: "Their site's estimated monthly organic traffic",
+      cell: (p) => formatNumber(p.metrics?.traffic),
+    },
+    {
+      id: "lastAction",
+      header: "Last step",
+      width: "120px",
+      sortable: true,
+      hideBelow: 1100,
+      cell: (p) =>
+        p.lastAction ? (
+          <span
+            className="text-xs text-(--o-ink-2)"
+            title={`${p.lastAction.label}, ${formatDateTime(p.lastAction.at)}`}
+          >
+            {formatRelativeTime(p.lastAction.at)}
+          </span>
+        ) : (
+          <span className="o-nil">—</span>
+        ),
     },
     {
       id: "next",
       header: "Next",
-      width: "minmax(120px, 200px)",
+      width: "minmax(110px, 180px)",
       align: "end",
       cell: (p) => {
         const button = p.attention ? OWNER_BUTTON[p.attention] : null;
@@ -381,11 +506,34 @@ function Overview({
       <ScheduleStrip projectId={projectId} onOpen={() => onTab("scheduled")} />
 
       <Panel>
-        <PanelHead title="Needs attention" count={attention.length || null}>
+        <PanelHead
+          title="Needs attention"
+          count={
+            attention.length === 0
+              ? null
+              : filtering
+                ? `${rows.length} of ${attention.length}`
+                : attention.length
+          }
+        >
           {attention.length ? (
-            <span className="o-hint">
-              {yours} waiting on you, {attention.length - yours} on the agent
-            </span>
+            <Seg
+              label="Waiting on"
+              size="sm"
+              value={waitingOn}
+              onChange={setWaitingOn}
+              options={[
+                {
+                  value: "all",
+                  label: <Counted label="All" n={attention.length} />,
+                },
+                { value: "owner", label: <Counted label="You" n={yours} /> },
+                {
+                  value: "agent",
+                  label: <Counted label="Agent" n={attention.length - yours} />,
+                },
+              ]}
+            />
           ) : null}
         </PanelHead>
         {attention.length === 0 ? (
@@ -393,19 +541,76 @@ function Overview({
             Nothing waits on you or the agent right now.
           </SectionMessage>
         ) : (
-          <DataGrid
-            label="Needs attention"
-            columns={columns}
-            rows={attention}
-            getRowId={(p) => String(p.number)}
-            currentRowId={current === undefined ? null : String(current)}
-            onRowOpen={(p) => onProspect(p.number)}
-          />
+          <>
+            <div className="o-or-rail">
+              <ChipGroup
+                label="Reason"
+                chips={reasonChips}
+                selected={reasons}
+                onChange={setReasons}
+              />
+              <span className="o-or-rail-gap" aria-hidden />
+              <ChipGroup
+                label="Angle"
+                chips={angleChips(shown.filter(matchesReason), data.angles)}
+                selected={angleKeys}
+                onChange={setAngleKeys}
+              />
+              {filtering ? (
+                <Btn variant="quiet" size="sm" onClick={clearFilters}>
+                  Clear filters
+                </Btn>
+              ) : null}
+            </div>
+            {rows.length === 0 ? (
+              <SectionMessage
+                icon={MagnifyingGlassMinusIcon}
+                title="Nothing matches these filters"
+                compact
+                divider
+                actions={
+                  <Btn size="sm" onClick={clearFilters}>
+                    Clear filters
+                  </Btn>
+                }
+              >
+                Another reason or angle may still need you.
+              </SectionMessage>
+            ) : (
+              <DataGrid
+                label="Needs attention"
+                columns={columns}
+                rows={rows}
+                getRowId={(p) => String(p.number)}
+                sort={sort}
+                onSort={(field) =>
+                  setSort((currentSort) =>
+                    currentSort?.field !== field
+                      ? { field, dir: "desc" }
+                      : currentSort.dir === "desc"
+                        ? { field, dir: "asc" }
+                        : undefined,
+                  )
+                }
+                currentRowId={current === undefined ? null : String(current)}
+                onRowOpen={(p) => onProspect(p.number)}
+              />
+            )}
+          </>
         )}
       </Panel>
 
       <OutreachAnalytics projectId={projectId} />
     </>
+  );
+}
+
+function Counted({ label, n }: { label: string; n: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {label}
+      <span className="text-(--o-ink-3) tabular-nums">{n}</span>
+    </span>
   );
 }
 
@@ -424,7 +629,9 @@ const SORT_KEYS: OutreachSortKey[] = [
 
 function prospectColumns(
   favicons: Record<number, string>,
-  angleLabel: Map<string, string>,
+  angles: Map<string, OutreachAngle>,
+  angleKeys: string[],
+  onAngle: (key: string) => void,
 ): GridColumn<OutreachProspect>[] {
   return [
     {
@@ -470,13 +677,16 @@ function prospectColumns(
     {
       id: "angle",
       header: "Angle",
-      width: "minmax(100px, 160px)",
+      width: "minmax(120px, 170px)",
       sortable: true,
       hideBelow: 980,
       cell: (p) => (
-        <span className="text-(--o-ink-2)">
-          {p.angle ? (angleLabel.get(p.angle) ?? p.angle) : "—"}
-        </span>
+        <AnglePill
+          prospect={p}
+          angles={angles}
+          pressed={angleKeys.includes(angleKeyOf(p))}
+          onToggle={onAngle}
+        />
       ),
     },
     {
@@ -552,6 +762,7 @@ function ProspectsTable({
 }) {
   const [filter, setFilter] = useState<OutreachFilter>("active");
   const [query, setQuery] = useState("");
+  const [angleKeys, setAngleKeys] = useState<string[]>([]);
   const [sort, setSort] = useState<{
     key: OutreachSortKey;
     direction: "asc" | "desc";
@@ -561,18 +772,26 @@ function ProspectsTable({
     () =>
       prospectColumns(
         favicons,
-        new Map(angles.angles.map((angle) => [angle.key, angle.label])),
+        new Map(angles.angles.map((angle) => [angle.key, angle])),
+        angleKeys,
+        (key) => setAngleKeys((keys) => toggleValue(keys, key)),
       ),
-    [favicons, angles],
+    [favicons, angles, angleKeys],
+  );
+  const listed = useMemo(
+    () => filterOutreachProspects(prospects, filter, query),
+    [prospects, filter, query],
   );
   const rows = useMemo(
     () =>
       sortOutreachProspects(
-        filterOutreachProspects(prospects, filter, query),
+        angleKeys.length
+          ? listed.filter((p) => angleKeys.includes(angleKeyOf(p)))
+          : listed,
         sort.key,
         sort.direction,
       ),
-    [prospects, filter, query, sort],
+    [listed, angleKeys, sort],
   );
 
   return (
@@ -606,6 +825,16 @@ function ProspectsTable({
           />
         </label>
       </header>
+      {prospects.length ? (
+        <div className="o-or-rail">
+          <ChipGroup
+            label="Angle"
+            chips={angleChips(listed, angles.angles)}
+            selected={angleKeys}
+            onChange={setAngleKeys}
+          />
+        </div>
+      ) : null}
       {prospects.length === 0 ? (
         <SectionMessage icon={UsersThreeIcon} title="No prospects yet" divider>
           Ask your agent to find some with the link-outreach skill
@@ -620,6 +849,10 @@ function ProspectsTable({
             query ? (
               <Btn size="sm" onClick={() => setQuery("")}>
                 Clear search
+              </Btn>
+            ) : angleKeys.length ? (
+              <Btn size="sm" onClick={() => setAngleKeys([])}>
+                All angles
               </Btn>
             ) : filter === "all" ? null : (
               <Btn size="sm" onClick={() => setFilter("all")}>

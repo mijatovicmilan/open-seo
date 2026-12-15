@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { cn } from "cn";
 import { cssVars } from "@/client/components/optic";
 import {
+  type OutreachAngle,
   type OutreachProspect,
   type OutreachSnapshot,
   outreachReplaceProspect,
@@ -115,6 +116,133 @@ export function ScorePill({ prospect }: { prospect: OutreachProspect }) {
       {prospect.score?.total ?? "—"}
     </span>
   );
+}
+
+// Prospects without an angle filter under this key.
+const NO_ANGLE = "none";
+
+export function angleKeyOf(prospect: Pick<OutreachProspect, "angle">) {
+  return prospect.angle ?? NO_ANGLE;
+}
+
+/** Toggles one value in a multi-select filter. */
+export function toggleValue(values: string[], value: string) {
+  return values.includes(value)
+    ? values.filter((item) => item !== value)
+    : [...values, value];
+}
+
+/**
+ * The prospect's angle as a coloured pill; clicking it filters the table by
+ * that angle. The colour comes from data-angle in outreach.css.
+ */
+export function AnglePill({
+  prospect,
+  angles,
+  pressed,
+  onToggle,
+}: {
+  prospect: Pick<OutreachProspect, "angle" | "angleNote">;
+  angles: Map<string, OutreachAngle>;
+  pressed: boolean;
+  onToggle: (key: string) => void;
+}) {
+  if (!prospect.angle) return <span className="o-nil">—</span>;
+  const angle = angles.get(prospect.angle);
+  const label = angle?.label ?? prospect.angle;
+  return (
+    <button
+      type="button"
+      className="o-or-pill"
+      data-angle={angle?.color ?? "gray"}
+      aria-pressed={pressed}
+      title={
+        [angle?.description, prospect.angleNote].filter(Boolean).join(" — ") ||
+        label
+      }
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle(prospect.angle!);
+      }}
+    >
+      <i className="o-or-dot" aria-hidden />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+export type RailChip = {
+  value: string;
+  label: string;
+  count: number;
+  /** An angle colour; the chip gets its dot and tint. */
+  color?: string;
+};
+
+/** A labelled group of multi-select toggles; none pressed means all. */
+export function ChipGroup({
+  label,
+  chips,
+  selected,
+  onChange,
+}: {
+  label: string;
+  chips: RailChip[];
+  selected: string[];
+  onChange: (values: string[]) => void;
+}) {
+  if (chips.length < 2 && selected.length === 0) return null;
+  return (
+    <div
+      className="flex flex-wrap items-center gap-1.5"
+      role="group"
+      aria-label={label}
+    >
+      <span className="o-or-rail-label">{label}</span>
+      {chips.map((chip) => (
+        <button
+          key={chip.value}
+          type="button"
+          className="o-or-chip"
+          data-angle={chip.color}
+          aria-pressed={selected.includes(chip.value)}
+          onClick={() => onChange(toggleValue(selected, chip.value))}
+        >
+          {chip.color ? <i className="o-or-dot" aria-hidden /> : null}
+          {chip.label}
+          <span className="o-n">{chip.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One chip per angle the prospects use, in the angles' order, then none. */
+export function angleChips(
+  prospects: Pick<OutreachProspect, "angle">[],
+  angles: OutreachAngle[],
+): RailChip[] {
+  const counts = new Map<string, number>();
+  for (const prospect of prospects) {
+    const key = angleKeyOf(prospect);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const chips: RailChip[] = angles
+    .filter((angle) => counts.has(angle.key))
+    .map((angle) => ({
+      value: angle.key,
+      label: angle.label,
+      count: counts.get(angle.key)!,
+      color: angle.color,
+    }));
+  const known = new Set(angles.map((angle) => angle.key));
+  for (const [key, count] of counts) {
+    if (key !== NO_ANGLE && !known.has(key))
+      chips.push({ value: key, label: key, count, color: "gray" });
+  }
+  const none = counts.get(NO_ANGLE);
+  if (none) chips.push({ value: NO_ANGLE, label: "No angle", count: none });
+  return chips;
 }
 
 /** A quiet tag, for a link's rel ("nofollow"). */

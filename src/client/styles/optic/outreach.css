@@ -1,0 +1,145 @@
+/* Outreach (fork feature): angle colours, angle pills and the filter rail. */
+
+/* ─── Angle colours: one --tag per outreach_angles.color, set by data-angle ─── */
+[data-angle="red"] {
+  --tag: light-dark(#e11d48, #fb7185);
+}
+[data-angle="amber"] {
+  --tag: light-dark(#d97706, #fbbf24);
+}
+[data-angle="lime"] {
+  --tag: light-dark(#65a30d, #a3e635);
+}
+[data-angle="green"] {
+  --tag: light-dark(#059669, #34d399);
+}
+[data-angle="teal"] {
+  --tag: light-dark(#0d9488, #2dd4bf);
+}
+[data-angle="blue"] {
+  --tag: light-dark(#0284c7, #38bdf8);
+}
+[data-angle="violet"] {
+  --tag: light-dark(#7c3aed, #a78bfa);
+}
+[data-angle="pink"] {
+  --tag: light-dark(#c026d3, #e879f9);
+}
+[data-angle="gray"] {
+  --tag: light-dark(#64748b, #94a3b8);
+}
+
+.o-or-dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tag, var(--o-ink-3));
+}
+
+/* ─── Angle pill in a table cell ─── */
+.o-or-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 8px 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--tag) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tag) 26%, transparent);
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms;
+}
+.o-or-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-or-pill:hover {
+  background: color-mix(in oklab, var(--tag) 22%, transparent);
+}
+.o-or-pill[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tag) 65%, transparent);
+}
+.o-or-pill:focus-visible,
+.o-or-chip:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+
+/* ─── Filter rail: toggles between the panel head and the table ─── */
+.o-or-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--o-pad) 14px;
+}
+.o-or-rail-label {
+  margin-right: 2px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-or-rail-gap {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--o-line-2);
+}
+.o-or-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--o-h-sm);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms,
+    color 120ms;
+}
+.o-or-chip .o-n {
+  color: var(--o-ink-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.o-or-chip:hover {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-or-chip[aria-pressed="true"] {
+  background: var(--o-raised);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-box-edge);
+  color: var(--o-ink);
+}
+.o-or-chip[data-angle][aria-pressed="true"] {
+  background: color-mix(in oklab, var(--tag) 16%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px color-mix(in oklab, var(--tag) 55%, transparent);
+}
+.o-or-chip[aria-pressed="true"] .o-n {
+  color: var(--o-ink-2);
+}

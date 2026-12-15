@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { flowOptions } from "../flow/flowQueries";
 import { hubSourcesOptions } from "../hubQueries";
 import { trafficOverviewOptions } from "../traffic/trafficQueries";
 import { DataHealthPanel } from "./DataHealthPanel";
@@ -7,11 +8,7 @@ import { InboxGhost, InboxSummary } from "./InboxSummary";
 import { KpiPanel } from "./KpiPanel";
 import { checklist, sourceHealth } from "./overviewHealth";
 import { errorsKpi, flowKpis, partialStarts } from "./overviewModel";
-import {
-  newErrorsOptions,
-  OVERVIEW_DAYS,
-  overviewFlowOptions,
-} from "./overviewQueries";
+import { newErrorsOptions, OVERVIEW_DAYS } from "./overviewQueries";
 import { VisitorsPanel } from "./VisitorsPanel";
 
 // Seenly growth hub, dashboard overview (fork feature, see
@@ -22,7 +19,7 @@ import { VisitorsPanel } from "./VisitorsPanel";
 // size while it loads and says why when a source gives nothing.
 
 export function HubOverview({ projectId }: { projectId: string }) {
-  const flowQuery = useQuery(overviewFlowOptions(projectId));
+  const flowQuery = useQuery(flowOptions(projectId, OVERVIEW_DAYS));
   const sourcesQuery = useQuery(hubSourcesOptions(projectId));
   const errorsQuery = useQuery(newErrorsOptions(projectId));
   const trafficQuery = useQuery(

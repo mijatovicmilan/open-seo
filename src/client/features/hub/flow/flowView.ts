@@ -139,33 +139,47 @@ export function pct(share: number): string {
 export type Change = {
   direction: "up" | "down" | "flat";
   text: string;
+  /** Good or bad only for a real change on a fully covered range. */
+  tone: "good" | "bad" | "flat";
   title: string;
 };
 
 const intFormat = new Intl.NumberFormat("en-US");
 
 /** A change against the range before: a plain difference under 20 (a
- *  percentage of a tiny number misleads), a percentage above. */
+ *  percentage of a tiny number misleads), a percentage above. The Flow
+ *  screen, the drawer strip and the dashboard overview all read it.
+ *  `partial`: the range before is only partly covered, so no tone. */
 export function changeOf(
   value: number | null,
   previous: number | null,
+  options: { lowerIsBetter?: boolean; partial?: boolean } = {},
 ): Change | null {
   if (value === null || previous === null) return null;
   const diff = value - previous;
-  const was = `${intFormat.format(previous)} the range before`;
-  if (diff === 0) return { direction: "flat", text: "Same", title: was };
-  const direction = diff > 0 ? "up" : "down";
-  if (previous < 20) {
+  const was = intFormat.format(previous);
+  const partialNote = options.partial
+    ? " The range before is only partly covered, so the change reads high."
+    : "";
+  if (diff === 0) {
     return {
-      direction,
-      text: `${diff > 0 ? "+" : "−"}${intFormat.format(Math.abs(diff))}`,
-      title: was,
+      direction: "flat",
+      text: "Same",
+      tone: "flat",
+      title: `Same as the range before (${was}).${partialNote}`,
     };
   }
+  const direction = diff > 0 ? "up" : "down";
+  const better = options.lowerIsBetter ? diff < 0 : diff > 0;
   const percent = Math.abs((diff / previous) * 100);
+  const text =
+    previous < 20
+      ? `${diff > 0 ? "+" : "−"}${intFormat.format(Math.abs(diff))}`
+      : `${percent.toFixed(percent < 10 ? 1 : 0)}%`;
   return {
     direction,
-    text: `${percent.toFixed(percent < 10 ? 1 : 0)}%`,
-    title: was,
+    text,
+    tone: options.partial ? "flat" : better ? "good" : "bad",
+    title: `${direction === "up" ? "Up" : "Down"} ${text} from ${was} the range before.${partialNote}`,
   };
 }

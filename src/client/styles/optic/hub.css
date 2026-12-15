@@ -556,14 +556,21 @@ button.o-flow-pick::after {
   padding-right: var(--o-pad);
   box-shadow: none;
 }
+/* The label and the Flow screen's tags (test data, fallback, drop-off);
+   tags that do not fit are cut, the row keeps its height. */
 .o-area-dashboard .o-hub-step-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   height: 16px;
   overflow: hidden;
   color: var(--o-ink-2);
   font-size: var(--o-t-xs);
   line-height: 16px;
   white-space: nowrap;
-  text-overflow: ellipsis;
+}
+.o-area-dashboard .o-hub-step-label > .o-flow-badge {
+  flex: none;
 }
 .o-area-dashboard .o-hub-step-v {
   display: flex;

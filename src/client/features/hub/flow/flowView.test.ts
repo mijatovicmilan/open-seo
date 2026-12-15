@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FlowGroup } from "@/types/schemas/hub-flow";
 import type { FlowStep } from "./flowQueries";
-import { biggestDropOff, viewSteps } from "./flowView";
+import { biggestDropOff, changeOf, viewSteps } from "./flowView";
 
 const groups = (over: Partial<Record<FlowGroup, number>>) => ({
   ai: 0,
@@ -106,5 +106,25 @@ describe("biggestDropOff", () => {
   it("is the smallest share among the steps split for the channel", () => {
     expect(biggestDropOff(viewSteps(steps, "all"))?.id).toBe("found");
     expect(biggestDropOff(viewSteps(steps, "google"))?.id).toBe("shown");
+  });
+});
+
+describe("changeOf", () => {
+  it("is a plain difference under 20, a percentage above, and toneless on a partial range", () => {
+    expect(changeOf(52, 42)).toMatchObject({
+      text: "24%",
+      direction: "up",
+      tone: "good",
+    });
+    expect(changeOf(5, 0)).toMatchObject({ text: "+5", tone: "good" });
+    expect(changeOf(4, 8, { lowerIsBetter: true })).toMatchObject({
+      text: "−4",
+      direction: "down",
+      tone: "good",
+    });
+    expect(changeOf(278, 28, { partial: true })).toMatchObject({
+      direction: "up",
+      tone: "flat",
+    });
   });
 });

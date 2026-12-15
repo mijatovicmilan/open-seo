@@ -1,5 +1,4 @@
 import { sort } from "remeda";
-import { KEY_EVENTS_UNIT } from "@/types/schemas/hub-flow";
 import {
   channelMetrics,
   groups,
@@ -118,7 +117,7 @@ function clicked(input: FlowInput): FlowStep {
   return step({
     id: "clicked",
     label: "Clicked",
-    unit: fallback ? KEY_EVENTS_UNIT : "CTA clicks",
+    unit: fallback ? "key events (fallback)" : "CTA clicks",
     value: total(current.clicks),
     previous: total(previous.clicks),
     metrics: channelMetrics(current.clicks, previous.clicks),

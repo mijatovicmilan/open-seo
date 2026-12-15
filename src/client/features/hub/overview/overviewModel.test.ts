@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { FlowStep } from "@/server/features/hub/flow/flowModel";
-import { FLOW_STEPS, KEY_EVENTS_UNIT } from "@/types/schemas/hub-flow";
+import { FLOW_STEPS } from "@/types/schemas/hub-flow";
+import type { Flow, FlowStep } from "../flow/flowQueries";
 import type { HubSource } from "../hubQueries";
 import { checklist, sourceHealth } from "./overviewHealth";
-import { changeOf, flowKpis, type FlowData } from "./overviewModel";
+import { flowKpis } from "./overviewModel";
 
 function step(over: Partial<FlowStep> & Pick<FlowStep, "id">): FlowStep {
   return {
@@ -24,7 +24,7 @@ function step(over: Partial<FlowStep> & Pick<FlowStep, "id">): FlowStep {
   };
 }
 
-function flow(...steps: FlowStep[]): FlowData {
+function flow(...steps: FlowStep[]): Flow {
   const range = null;
   const ranges = {
     crawls: range,
@@ -84,27 +84,6 @@ const metric = (
   previous,
 });
 
-describe("changeOf", () => {
-  it("is the percent change, neutral when the previous range is partial", () => {
-    expect(changeOf(52, 42)).toMatchObject({
-      text: "24%",
-      direction: "up",
-      tone: "good",
-    });
-    expect(changeOf(4, 8, { lowerIsBetter: true })).toMatchObject({
-      text: "50%",
-      direction: "down",
-      tone: "good",
-    });
-    expect(changeOf(278, 28, { partial: true })).toMatchObject({
-      direction: "up",
-      tone: "flat",
-    });
-    expect(changeOf(5, 0)?.text).toBe("New");
-    expect(changeOf(0, 0)).toBeNull();
-  });
-});
-
 describe("flowKpis", () => {
   it("adds Google and Bing clicks, gives the AI share, and says why a number is missing", () => {
     const kpis = flowKpis(
@@ -145,7 +124,7 @@ describe("flowKpis", () => {
       value: "10",
       detail: "2,068 impressions",
     });
-    expect(byId.search?.change?.text).toBe("900%");
+    expect(byId.search?.change?.text).toBe("+9");
     expect(byId.signups).toMatchObject({
       value: null,
       change: null,
@@ -158,7 +137,7 @@ describe("checklist", () => {
   it("lists the owner's steps first, each store on its own, waiting last", () => {
     const items = checklist(
       flow(
-        step({ id: "clicked", unit: KEY_EVENTS_UNIT, value: 52 }),
+        step({ id: "clicked", fallback: true, value: 52 }),
         step({
           id: "signed_up",
           empty: {

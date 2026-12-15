@@ -1,5 +1,5 @@
 import { CaretRightIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
-import { fmtCompact } from "@/client/components/optic";
+import { fmtCompact, fmtInt } from "@/client/components/optic";
 import { Link } from "@tanstack/react-router";
 import {
   DashPanel,
@@ -7,38 +7,56 @@ import {
   PanelError,
 } from "@/client/features/dashboard/parts";
 import { FLOW_STEPS } from "@/types/schemas/hub-flow";
-import { changeOf, isPartial, type FlowData } from "./overviewModel";
-import { Delta, percentText } from "./overviewParts";
-import { flowHref } from "./overviewQueries";
+import { DropOff, StepTags } from "../flow/FlowFunnel";
+import type { Flow } from "../flow/flowQueries";
+import {
+  biggestDropOff,
+  changeOf,
+  pct,
+  viewSteps,
+  type ViewStep,
+} from "../flow/flowView";
+import { Delta } from "./overviewParts";
+import { OVERVIEW_DAYS } from "./overviewQueries";
 
 // Seenly growth hub, dashboard overview (fork feature, see
 // FORK-CHANGES.md): the eight steps from found to paying, compact: each
 // step's number and change, and the share that moves on to the next. An
-// empty step shows why instead of a zero. The Flow screen has the rest.
+// empty step shows why instead of a zero, and the biggest drop-off is named
+// as on the Flow screen (same steps, tags, change rule and sentence). The
+// Flow screen has the rest.
 
 const icon = <FunnelSimpleIcon className="o-dash-src-ic" aria-hidden />;
 
-type Step = FlowData["steps"][number];
-
-function StepCell({ step, last }: { step: Step; last: boolean }) {
+function StepCell({
+  step,
+  last,
+  drop,
+}: {
+  step: ViewStep;
+  last: boolean;
+  drop: boolean;
+}) {
   const next = step.toNext;
   return (
     <li className="o-hub-step">
-      <span className="o-hub-step-label" title={step.label}>
-        {step.label}
-        {step.testData ? " (test data)" : ""}
+      <span className="o-hub-step-label">
+        <span className="truncate" title={step.label}>
+          {step.label}
+        </span>
+        <StepTags step={step} drop={drop} />
       </span>
       <span className="o-hub-step-v">
         {step.value === null ? (
           <span className="o-v o-nil">–</span>
         ) : (
           <>
-            <span className="o-v" title={`${step.value} ${step.unit}`}>
+            <span className="o-v" title={`${fmtInt(step.value)} ${step.unit}`}>
               {fmtCompact(step.value)}
             </span>
             <Delta
               change={changeOf(step.value, step.previous, {
-                partial: isPartial(step),
+                partial: step.partial,
               })}
             />
           </>
@@ -55,14 +73,14 @@ function StepCell({ step, last }: { step: Step; last: boolean }) {
         className="o-hub-step-next"
         title={
           next?.share != null
-            ? `${percentText(next.share)} ${next.label}`
+            ? `${pct(next.share)} ${next.label}${next.previous !== null ? ` (${pct(next.previous)} before)` : ""}`
             : undefined
         }
       >
         {!last && next?.share != null ? (
           <>
             <CaretRightIcon aria-hidden />
-            {percentText(next.share)}
+            {pct(next.share)}
             <span className="o-hub-of">{next.label}</span>
           </>
         ) : null}
@@ -98,11 +116,13 @@ export function FlowPanel({
   retrying,
 }: {
   projectId: string;
-  flow: FlowData | null;
+  flow: Flow | null;
   error: unknown;
   onRetry: () => void;
   retrying: boolean;
 }) {
+  const steps = flow ? viewSteps(flow.steps, "all") : undefined;
+  const drop = steps ? biggestDropOff(steps) : null;
   return (
     <DashPanel
       id="hub-flow"
@@ -111,10 +131,10 @@ export function FlowPanel({
       meta="From found to paying"
       action={
         projectId ? (
-          // The Flow screen's route lands with its own change; a plain
-          // path until then. The classes are PanelLink's.
+          // The classes are PanelLink's.
           <Link
-            to={flowHref(projectId)}
+            to="/p/$projectId/flow"
+            params={{ projectId }}
             className="o-btn o-btn-quiet o-sm o-dash-link"
           >
             Open the flow
@@ -133,17 +153,21 @@ export function FlowPanel({
           retrying={retrying}
         />
       ) : (
-        <ol className="o-hub-flow" aria-busy={flow ? undefined : true}>
-          {flow
-            ? flow.steps.map((step, index) => (
-                <StepCell
-                  key={step.id}
-                  step={step}
-                  last={index === flow.steps.length - 1}
-                />
-              ))
-            : FLOW_STEPS.map((id) => <GhostCell key={id} />)}
-        </ol>
+        <>
+          <ol className="o-hub-flow" aria-busy={steps ? undefined : true}>
+            {steps
+              ? steps.map((step, index) => (
+                  <StepCell
+                    key={step.id}
+                    step={step}
+                    last={index === steps.length - 1}
+                    drop={step.id === drop?.id}
+                  />
+                ))
+              : FLOW_STEPS.map((id) => <GhostCell key={id} />)}
+          </ol>
+          <DropOff steps={steps} drop={drop} days={OVERVIEW_DAYS} />
+        </>
       )}
     </DashPanel>
   );

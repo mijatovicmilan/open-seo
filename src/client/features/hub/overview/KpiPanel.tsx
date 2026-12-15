@@ -132,10 +132,12 @@ export function KpiPanel({
           <p className="o-hub-foot">
             {partial === null ? (
               <Ghost width={280} height={6} />
-            ) : partial.length > 0 ? (
-              `Changes compare with the 28 days before; grey ones with a range that is only partly covered. ${partial.join(" · ")}.`
             ) : (
-              "Changes compare with the 28 days before."
+              `Changes compare with the 28 days before: a difference under 20, a percentage above.${
+                partial.length > 0
+                  ? ` Grey ones compare with a range that is only partly covered. ${partial.join(" · ")}.`
+                  : ""
+              }`
             )}
           </p>
         </>

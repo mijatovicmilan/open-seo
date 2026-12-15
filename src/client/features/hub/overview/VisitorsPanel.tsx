@@ -24,7 +24,9 @@ import {
   percent,
   type TrafficOverview,
 } from "../traffic/trafficQueries";
-import { changeOf, isPartial, stepOf, type FlowData } from "./overviewModel";
+import type { Flow } from "../flow/flowQueries";
+import { changeOf } from "../flow/flowView";
+import { stepOf } from "./overviewModel";
 import { Delta } from "./overviewParts";
 
 // Seenly growth hub, dashboard overview (fork feature, see
@@ -62,12 +64,12 @@ function Channels({
   flow,
   traffic,
 }: {
-  flow: FlowData;
+  flow: Flow;
   traffic: TrafficOverview | undefined;
 }) {
   const visited = stepOf(flow, "visited");
   const total = visited.value ?? 0;
-  const partial = isPartial(visited);
+  const partial = visited.partial;
   // AI assistants lead, even at zero; then the busiest.
   const rows = sort(
     visited.metrics.flatMap((metric) =>
@@ -204,7 +206,7 @@ export function VisitorsPanel({
 }: {
   projectId: string;
   flow: {
-    data: FlowData | null;
+    data: Flow | null;
     error: unknown;
     retry: () => void;
     retrying: boolean;

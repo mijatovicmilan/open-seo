@@ -1,8 +1,8 @@
 import { sort } from "remeda";
 import { formatRelativeTime } from "@/client/lib/relative-time";
-import { KEY_EVENTS_UNIT } from "@/types/schemas/hub-flow";
 import type { HubSource } from "../hubQueries";
-import { SOURCE_ANCHOR, stepOf, type FlowData } from "./overviewModel";
+import type { Flow } from "../flow/flowQueries";
+import { SOURCE_ANCHOR, stepOf } from "./overviewModel";
 
 // Seenly growth hub, dashboard overview (fork feature, see
 // FORK-CHANGES.md): how complete the data is. What is missing to see the
@@ -28,10 +28,7 @@ const KIND_ORDER: Record<ChecklistItem["kind"], number> = {
 const STORE_IDS = new Set(["app_store", "google_play"]);
 
 /** What is missing to see the whole flow, the owner's steps first. */
-export function checklist(
-  flow: FlowData,
-  sources: HubSource[],
-): ChecklistItem[] {
+export function checklist(flow: Flow, sources: HubSource[]): ChecklistItem[] {
   const items: ChecklistItem[] = [];
   const add = (item: ChecklistItem) => {
     const same = items.find(
@@ -52,7 +49,7 @@ export function checklist(
   }
 
   const clicked = stepOf(flow, "clicked");
-  if (!clicked.empty && clicked.unit === KEY_EVENTS_UNIT) {
+  if (!clicked.empty && clicked.fallback) {
     add({
       key: "click_id",
       title: "Send click_id on site clicks",
@@ -243,7 +240,7 @@ const CONNECTION_DESCRIPTION: Record<string, string> = {
  *  come from the flow (they are app connections, not hub connectors). */
 export function sourceHealth(
   sources: HubSource[],
-  flow: FlowData | null,
+  flow: Flow | null,
   now = Date.now(),
 ): SourceHealth[] {
   const rows: SourceHealth[] = sources

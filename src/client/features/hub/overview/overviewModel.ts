@@ -1,77 +1,25 @@
 import { fmtInt } from "@/client/components/optic";
-import type { FlowStep } from "@/server/features/hub/flow/flowModel";
-import type { getFlow } from "@/serverFunctions/hub-flow";
 import type { getNewErrors } from "@/serverFunctions/hub-quality";
 import type { FlowStepId } from "@/types/schemas/hub-flow";
+import type { Flow, FlowStep } from "../flow/flowQueries";
+import { changeOf, type Change } from "../flow/flowView";
 import type { HubSource } from "../hubQueries";
 import { formatMoney } from "../revenue/revenueSummary";
 
 // Seenly growth hub, dashboard overview (fork feature, see
 // FORK-CHANGES.md): the headline numbers and their change against the
-// range before, worked out from the shared flow and Sentry's new issues.
+// range before, worked out from the Flow screen's flow (same query, same
+// change rule in flow/flowView.ts) and Sentry's new issues.
 // overviewHealth.ts has what is missing and every source's health.
 
-export type FlowData = Extract<
-  Awaited<ReturnType<typeof getFlow>>,
-  { ok: true }
->["value"];
 export type NewErrors = Awaited<ReturnType<typeof getNewErrors>>;
 
 /** Why a number is missing and what fixes it; href is an Integrations
  *  anchor ("#sources") or null when there is nothing to do. */
 export type Gap = { reason: string; fix: string; href: string | null };
 
-export type Change = {
-  text: string;
-  /** The arrow. */
-  direction: "up" | "down" | null;
-  /** Good and bad only for a real change on a fully covered range. */
-  tone: "good" | "bad" | "flat";
-  title: string;
-};
-
-/** The change against the previous range, or null with nothing to compare. */
-export function changeOf(
-  value: number | null,
-  previous: number | null,
-  options: { lowerIsBetter?: boolean; partial?: boolean } = {},
-): Change | null {
-  if (value === null || previous === null) return null;
-  const partialNote = options.partial
-    ? " The previous range is only partly covered, so the change reads high."
-    : "";
-  if (previous === 0) {
-    if (value === 0) return null;
-    return {
-      text: "New",
-      direction: null,
-      tone: "flat",
-      title: `None in the previous range.${partialNote}`,
-    };
-  }
-  const percent = ((value - previous) / previous) * 100;
-  const size = Math.abs(percent);
-  const rounded = size.toFixed(size < 10 ? 1 : 0);
-  if (Number(rounded) === 0) {
-    return {
-      text: "0%",
-      direction: null,
-      tone: "flat",
-      title: `Same as the previous range (${fmtInt(previous)}).${partialNote}`,
-    };
-  }
-  const up = percent > 0;
-  const better = options.lowerIsBetter ? !up : up;
-  return {
-    text: `${rounded}%`,
-    direction: up ? "up" : "down",
-    tone: options.partial ? "flat" : better ? "good" : "bad",
-    title: `${up ? "Up" : "Down"} ${rounded}% from ${fmtInt(previous)} in the previous range.${partialNote}`,
-  };
-}
-
 /** One of the flow's eight steps (it always has all of them). */
-export function stepOf(flow: FlowData, id: FlowStepId): FlowStep {
+export function stepOf(flow: Flow, id: FlowStepId): FlowStep {
   const step = flow.steps.find((entry) => entry.id === id);
   if (!step) throw new Error(`The flow has no ${id} step.`);
   return step;
@@ -85,9 +33,6 @@ const metricOf = (step: FlowStep, key: string) =>
 const PARTIAL_NOTE =
   /^(.+) starts on (\d{4}-\d{2}-\d{2}): the previous range is only partly covered\.$/;
 
-export const isPartial = (step: FlowStep) =>
-  step.notes.some((note) => PARTIAL_NOTE.test(note));
-
 /** "Dec 1" for a YYYY-MM-DD day. */
 const dayText = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -98,10 +43,7 @@ const dayText = (day: string) =>
 
 /** The sources whose data starts inside the previous range, and since
  *  when: "Crawler data starts Nov 15". Their changes read high. */
-export function partialStarts(
-  flow: FlowData,
-  errors: NewErrors | null,
-): string[] {
+export function partialStarts(flow: Flow, errors: NewErrors | null): string[] {
   const out = new Set<string>();
   for (const step of flow.steps) {
     for (const note of step.notes) {
@@ -185,7 +127,7 @@ const sumOrNull = (values: (number | null)[]) =>
     : values.reduce<number>((total, value) => total + (value ?? 0), 0);
 
 /** The headline numbers the flow gives, in the row's order. */
-export function flowKpis(flow: FlowData): Kpi[] {
+export function flowKpis(flow: Flow): Kpi[] {
   const visited = stepOf(flow, "visited");
   const shown = stepOf(flow, "shown");
   const found = stepOf(flow, "found");
@@ -230,7 +172,7 @@ export function flowKpis(flow: FlowData): Kpi[] {
       value: empty || number === null ? null : fmtInt(number),
       change: empty
         ? null
-        : changeOf(number, previous, { partial: isPartial(step) }),
+        : changeOf(number, previous, { partial: step.partial }),
       detail: empty ? null : (given.detail ?? null),
       source: given.source ?? sourceNames(step),
       empty,

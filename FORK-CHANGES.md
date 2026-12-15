@@ -262,11 +262,15 @@ upstream's version and re-apply the marked lines (each carries a
     the AI share, Google and Bing search clicks with impressions, Google AI
     search impressions, crawler requests with the AI share, signups, store
     downloads, new subscriptions with revenue marked as test data for a
-    sandbox, and new Sentry issues from `getNewErrors`), each with its
-    change, its source, or why it is missing and the fix; a footnote names
-    the sources whose data starts inside the previous range (their changes
-    are grey). Then the flow's eight steps (linking to the Flow screen,
-    `/p/$projectId/flow`), where visitors come from (channels with their
+    sandbox, and new Sentry issues from `getNewErrors` for the site, the
+    API and the app), each with its change, its source, or why it is
+    missing and the fix; a footnote names the sources whose data starts
+    inside the previous range (their changes are grey). Then the flow's
+    eight steps with the Flow screen's tags and its biggest-drop-off
+    sentence, linking to `/p/$projectId/flow`. The overview reads the Flow
+    screen's own query (`flowOptions`, 28 days, so one cache) and its change
+    rule (`flowView.changeOf`: a difference under 20, a percentage above;
+    grey on a partly covered range). Then where visitors come from (channels with their
     change, AI assistants first and by name, the daily mix, top landing
     pages), the inbox's three best open insights with their actions
     (shown is seen, as in Discovery), and data health: what is missing to

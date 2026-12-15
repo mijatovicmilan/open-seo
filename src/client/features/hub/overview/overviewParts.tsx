@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { needHref } from "../hubQueries";
-import type { Change, Gap } from "./overviewModel";
+import type { Change } from "../flow/flowView";
+import type { Gap } from "./overviewModel";
 
 // Seenly growth hub, dashboard overview (fork feature, see
 // FORK-CHANGES.md): small parts the overview's sections share.
@@ -39,14 +40,4 @@ export function GapFix({ projectId, gap }: { projectId: string; gap: Gap }) {
       {gap.fix}
     </Link>
   );
-}
-
-/** A share as a percent: "38%", "2.9%", "0.53%", "<0.01%". */
-export function percentText(share: number): string {
-  const value = share * 100;
-  if (value === 0) return "0%";
-  if (value < 0.01) return "<0.01%";
-  if (value < 1) return `${value.toFixed(2)}%`;
-  if (value < 10) return `${value.toFixed(1)}%`;
-  return `${Math.round(value)}%`;
 }

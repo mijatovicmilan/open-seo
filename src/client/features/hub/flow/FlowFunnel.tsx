@@ -92,7 +92,9 @@ function ChangeLine({ step }: { step: ViewStep }) {
       </span>
     );
   }
-  const change = changeOf(step.value, step.previous);
+  const change = changeOf(step.value, step.previous, {
+    partial: step.partial,
+  });
   if (!change) return <span className="o-flow-chg" />;
   if (change.direction === "flat") {
     return (
@@ -101,14 +103,13 @@ function ChangeLine({ step }: { step: ViewStep }) {
       </span>
     );
   }
-  const tone = step.partial
-    ? "flat"
-    : change.direction === "up"
-      ? "good"
-      : "bad";
   return (
     <span className="o-flow-chg">
-      <span className="o-flow-delta" data-tone={tone}>
+      <span
+        className="o-flow-delta"
+        data-tone={change.tone}
+        title={change.title}
+      >
         {change.direction === "up" ? (
           <ArrowUpIcon aria-hidden />
         ) : (
@@ -159,7 +160,7 @@ function NextLine({ step }: { step: ViewStep }) {
   );
 }
 
-function StepTags({ step, drop }: { step: ViewStep; drop: boolean }) {
+export function StepTags({ step, drop }: { step: ViewStep; drop: boolean }) {
   return (
     <>
       {step.testData ? (
@@ -292,7 +293,7 @@ function rangeText(flow: Flow): string {
   return `${shortDay(now.start)} – ${shortDay(now.end)} against ${shortDay(before.start)} – ${shortDay(before.end)}. Each source counts its own days.`;
 }
 
-function DropOff({
+export function DropOff({
   steps,
   drop,
   days,

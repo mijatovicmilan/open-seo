@@ -43,7 +43,9 @@ function Cell({ label, step }: { label: string; step: FlowStep | undefined }) {
   }
   const { empty } = step;
   const change =
-    step.id === "indexed" ? null : changeOf(step.value, step.previous);
+    step.id === "indexed"
+      ? null
+      : changeOf(step.value, step.previous, { partial: step.partial });
   return (
     <div className="o-flow-cell" title={empty ? empty.reason : step.unit}>
       <dt>{step.id === "clicked" && step.fallback ? "Key events" : label}</dt>
@@ -62,9 +64,7 @@ function Cell({ label, step }: { label: string; step: FlowStep | undefined }) {
         ) : change && change.direction !== "flat" ? (
           <span
             className="o-flow-delta"
-            data-tone={
-              step.partial ? "flat" : change.direction === "up" ? "good" : "bad"
-            }
+            data-tone={change.tone}
             title={change.title}
           >
             {change.direction === "up" ? "↑" : "↓"} {change.text}

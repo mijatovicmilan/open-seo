@@ -10,7 +10,6 @@ import {
   PanelHead,
   SectionMessage,
   Seg,
-  type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
 import { ChoiceMenu } from "@/client/features/charts/ChoiceMenu";
@@ -22,173 +21,32 @@ import {
   DISCOVERY_RANGES,
   matchesFilter,
 } from "@/types/schemas/hub-discovery";
-import { BingState, CrawlCell, GoogleState, VisitsCell } from "./cells";
-import type {
-  DiscoveryPagesData,
-  DiscoveryRow,
-  DiscoveryView,
-} from "./discoveryQueries";
+import type { DiscoveryPagesData, DiscoveryView } from "./discoveryQueries";
+import {
+  columnsFor,
+  crawlersSince,
+  SORT_VALUE,
+  type Sources,
+} from "./pageColumns";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): one row
 // per page, every column headed by the source it comes from, and only the
-// columns whose source is connected. Clicking a row opens its drawer.
+// columns whose source is connected (`pageColumns.tsx`). Clicking a row
+// opens its drawer.
 
 const PAGE_SIZE = 50;
-const nil = <span className="o-nil">–</span>;
 
-type Sources = DiscoveryPagesData["sources"];
-
-function columnsFor(sources: Sources): GridColumn<DiscoveryRow>[] {
-  const columns: (GridColumn<DiscoveryRow> | false)[] = [
-    {
-      id: "path",
-      header: "Page",
-      width: "minmax(180px, 1fr)",
-      sortable: true,
-      cell: (row) => (
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium text-(--o-ink)" title={row.url}>
-            {row.path}
-          </span>
-          {row.inSitemap ? null : (
-            <span className="text-xs text-(--o-ink-3)">Not in the sitemap</span>
-          )}
-        </span>
-      ),
-    },
-    sources.inspection && {
-      id: "google",
-      header: "Google · Inspection",
-      width: "minmax(130px, 200px)",
-      help: "Google's index verdict from URL Inspection, or why the page should not rank.",
-      cell: (row) => <GoogleState row={row} />,
-    },
-    sources.bing && {
-      id: "bing",
-      header: "Bing",
-      width: "132px",
-      hideBelow: 900,
-      help: "Bing Webmaster Tools. Indexed: shown in Bing's results in 90 days. Crawled, no proof: fetched but never shown.",
-      cell: (row) => <BingState row={row} />,
-    },
-    sources.crawlers && {
-      id: "crawl",
-      header: "Crawlers · Cloudflare",
-      width: "136px",
-      align: "end",
-      sortable: true,
-      hideBelow: 720,
-      help: "Crawler requests in the range (UTC days), the AI crawlers' share, and 4xx/5xx answers.",
-      cell: (row) => <CrawlCell row={row} />,
-    },
-    sources.search && {
-      id: "clicks",
-      header: "Search · GSC",
-      width: "112px",
-      align: "end",
-      sortable: true,
-      help: "Search Console clicks and impressions in the range (Pacific days).",
-      cell: (row) =>
-        row.search.impressions > 0 ? (
-          <span
-            className="o-tnum"
-            title={`${fmtInt(row.search.impressions)} impressions`}
-          >
-            {fmtInt(row.search.clicks)}
-            <span className="text-(--o-ink-3)">
-              {" "}
-              / {fmtInt(row.search.impressions)}
-            </span>
-          </span>
-        ) : (
-          nil
-        ),
-    },
-    sources.ai && {
-      id: "ai",
-      header: "AI search · GSC",
-      width: "104px",
-      align: "end",
-      sortable: true,
-      hideBelow: 1000,
-      help: "Impressions in Google's AI Overviews and AI Mode (Search Console's AI search figures).",
-      cell: (row) => (row.aiImpressions ? fmtInt(row.aiImpressions) : nil),
-    },
-    sources.traffic && {
-      id: "visits",
-      header: "Visits · PostHog",
-      width: "116px",
-      align: "end",
-      sortable: true,
-      help: "Sessions that landed on the page, by channel: AI assistants, Google, Bing, direct, other.",
-      cell: (row) => <VisitsCell row={row} />,
-    },
-    sources.traffic && {
-      id: "signups",
-      header: "Signups · PostHog",
-      width: "112px",
-      align: "end",
-      sortable: true,
-      hideBelow: 640,
-      help: "Signups credited to the page: first page (the session landed here) · last page (the CTA was clicked here).",
-      cell: (row) =>
-        row.cta.signupsFirst + row.cta.signupsLast + row.cta.clicksLast > 0 ? (
-          <span
-            className="o-tnum"
-            title={`CTA clicks here: ${fmtInt(row.cta.clicksLast)}; from sessions landing here: ${fmtInt(row.cta.clicksFirst)}`}
-          >
-            {fmtInt(row.cta.signupsFirst)}
-            <span className="text-(--o-ink-3)">
-              {" "}
-              · {fmtInt(row.cta.signupsLast)}
-            </span>
-          </span>
-        ) : (
-          nil
-        ),
-    },
-    sources.stores && {
-      id: "store",
-      header: "Store",
-      width: "96px",
-      align: "end",
-      hideBelow: 1100,
-      help: "App Store and Google Play listing views and downloads from campaigns named after the page.",
-      cell: (row) =>
-        row.store ? (
-          <span
-            className="o-tnum"
-            title={`${fmtInt(row.store.pageViews)} listing views, ${fmtInt(row.store.downloads)} downloads`}
-          >
-            {fmtInt(row.store.downloads)}
-            <span className="text-(--o-ink-3)">
-              {" "}
-              / {fmtInt(row.store.pageViews)}
-            </span>
-          </span>
-        ) : (
-          nil
-        ),
-    },
-  ];
-  return columns.filter((column) => column !== false);
-}
-
-const SORT_VALUE: Record<string, (row: DiscoveryRow) => number | string> = {
-  path: (row) => row.path,
-  crawl: (row) => row.crawl.total,
-  clicks: (row) => row.search.clicks,
-  ai: (row) => row.aiImpressions,
-  visits: (row) => row.visits.total,
-  signups: (row) => row.cta.signupsFirst + row.cta.signupsLast,
-};
+// One line with a fixed basis, so the text wraps (or not) exactly as its
+// ghost did and the table under it stays put.
+const FRESHNESS =
+  "h-5 min-w-0 grow basis-72 truncate text-xs leading-5 text-(--o-ink-2) sm:text-right";
 
 function Freshness({ data }: { data: DiscoveryPagesData }) {
   const stalest = data.freshness.stalest;
-  if (!stalest) return null;
+  if (!stalest) return <span className={FRESHNESS} />;
   return (
     <span
-      className="text-xs text-(--o-ink-2)"
+      className={FRESHNESS}
       title={data.freshness.sources
         .map(
           (source) =>
@@ -228,7 +86,10 @@ export function PagesPanel({
     dir: "desc",
   });
   const [page, setPage] = useState(1);
-  const columns = columnsFor(data?.sources ?? loadingSources);
+  const columns = columnsFor(
+    data?.sources ?? loadingSources,
+    crawlersSince(data),
+  );
   const query = view.q.trim().toLowerCase();
 
   const shown = useMemo(() => {
@@ -254,7 +115,14 @@ export function PagesPanel({
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const rows = shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
-  const narrowed = view.filter !== "all" || query !== "";
+  const filtered = view.filter !== "all";
+  // A search that finds pages the filter hides says so.
+  const hiddenByFilter =
+    data && query && filtered
+      ? data.pages.filter((row) => row.path.toLowerCase().includes(query))
+          .length
+      : 0;
+  const filterLabel = DISCOVERY_FILTER_LABELS[view.filter];
 
   return (
     <Panel labelledBy="discovery-pages">
@@ -293,14 +161,10 @@ export function PagesPanel({
             hint: data ? fmtInt(data.counts[filter] ?? 0) : undefined,
           }))}
         />
-        <label className="o-input flex w-56 max-w-full items-center gap-2">
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="shrink-0 text-(--o-ink-3)"
-          />
+        <label className="o-field w-56 max-w-full">
+          <MagnifyingGlassIcon aria-hidden />
           <input
             type="search"
-            className="min-w-0 flex-1 bg-transparent outline-none"
             placeholder="Search by path"
             aria-label="Search pages by path"
             value={view.q}
@@ -310,8 +174,16 @@ export function PagesPanel({
             }}
           />
         </label>
-        <span className="o-grow" />
-        {data ? <Freshness data={data} /> : null}
+        {data ? (
+          <Freshness data={data} />
+        ) : (
+          <span
+            className={`${FRESHNESS} flex items-center sm:justify-end`}
+            aria-hidden
+          >
+            <span className="o-ghost w-72 max-w-full" />
+          </span>
+        )}
       </div>
       {error && !data ? (
         <LoadError
@@ -334,22 +206,38 @@ export function PagesPanel({
           add the pages people land on. Both fill this in as they sync.
         </SectionMessage>
       ) : shown.length === 0 ? (
-        <SectionMessage
-          compact
-          divider
-          title={
-            query
-              ? `No page matches "${view.q.trim()}"`
-              : `No page is ${DISCOVERY_FILTER_LABELS[view.filter].toLowerCase()}`
-          }
-          actions={
-            narrowed ? (
-              <Btn size="sm" onClick={() => onView({ filter: "all", q: "" })}>
-                Show all pages
+        hiddenByFilter > 0 ? (
+          <SectionMessage
+            compact
+            divider
+            title={`The filter hides ${fmtInt(hiddenByFilter)} ${hiddenByFilter === 1 ? "page" : "pages"} matching "${view.q.trim()}"`}
+            actions={
+              <Btn size="sm" onClick={() => onView({ filter: "all" })}>
+                Clear the filter
               </Btn>
-            ) : null
-          }
-        />
+            }
+          >
+            Show is set to "{filterLabel}".
+          </SectionMessage>
+        ) : (
+          <SectionMessage
+            compact
+            divider
+            title={
+              query
+                ? `No page matches "${view.q.trim()}"`
+                : `No page in "${filterLabel}"`
+            }
+            actions={
+              <Btn
+                size="sm"
+                onClick={() => onView(query ? { q: "" } : { filter: "all" })}
+              >
+                {query ? "Clear the search" : "Show all pages"}
+              </Btn>
+            }
+          />
+        )
       ) : (
         <>
           <DataGrid

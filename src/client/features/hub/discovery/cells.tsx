@@ -66,7 +66,7 @@ export function GoogleState({ row }: { row: DiscoveryRow }) {
       />
     );
   }
-  return <State color="var(--o-ink-3)" label="Not checked" />;
+  return <State color="var(--o-ink-3)" label="Not checked yet" />;
 }
 
 export function BingState({ row }: { row: DiscoveryRow }) {

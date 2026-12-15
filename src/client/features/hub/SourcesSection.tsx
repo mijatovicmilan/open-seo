@@ -119,6 +119,11 @@ function SourceRow({
           <span className="o-ws-status" data-tone={status.tone}>
             {status.label}
           </span>
+          {source.enabled && source.testData ? (
+            <span className="o-ws-status" data-tone="warn">
+              Sandbox · test data
+            </span>
+          ) : null}
         </span>
       }
       description={<StatusLine projectId={projectId} source={source} />}

@@ -260,6 +260,13 @@ async function getSources(projectId: string, organizationId: string) {
           : null,
         lastSuccessAt: lastOk?.finishedAt ?? null,
         dataThrough: lastOk?.dataThrough ?? null,
+        // Read from the key and settings it runs with now.
+        testData: Boolean(
+          def.testData &&
+          prepared.secret &&
+          prepared.config &&
+          def.testData({ config: prepared.config, secret: prepared.secret }),
+        ),
       };
     }),
   );

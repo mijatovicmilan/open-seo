@@ -8,6 +8,13 @@ export type QualityIssue = QualityOverview["issues"][number];
 export type QualityAnnotation = QualityOverview["annotations"][number];
 export type QualityScope = QualityIssue["scope"];
 
+/** What the Quality screen's switch calls each scope. */
+export const SCOPE_LABEL: Record<QualityScope, string> = {
+  web: "Site",
+  api: "API",
+  app: "Mobile app",
+};
+
 export function qualityOverviewOptions(projectId: string) {
   return queryOptions({
     queryKey: ["hubQuality", projectId] as const,

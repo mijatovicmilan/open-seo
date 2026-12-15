@@ -146,17 +146,21 @@ export function RevenueProvidersPanel({
   providers,
   currency,
   loading,
+  testProviders,
 }: {
   providers: ProviderTotals[];
   currency: string;
   loading: boolean;
+  /** Providers read from their sandbox. */
+  testProviders: string[];
 }) {
   const columns: GridColumn<ProviderTotals>[] = [
     {
       id: "provider",
       header: "Source",
       width: "minmax(132px, 1.4fr)",
-      cell: (row) => PROVIDER_LABEL[row.provider] ?? row.provider,
+      cell: (row) =>
+        `${PROVIDER_LABEL[row.provider] ?? row.provider}${testProviders.includes(row.provider) ? " · sandbox test data" : ""}`,
     },
     ...metricColumns<ProviderTotals>(currency),
   ];

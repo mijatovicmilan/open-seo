@@ -70,7 +70,7 @@ export const hubSentryIssues = sqliteTable(
     path: text("path"),
     release: text("release"),
     permalink: text("permalink"),
-    // The site's or the mobile app's, from its Sentry project.
+    // The site's, the API's or the mobile app's, from its Sentry project.
     scope: text("scope", { enum: HUB_SENTRY_SCOPES }).notNull().default("web"),
   },
   (table) => [

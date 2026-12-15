@@ -191,7 +191,9 @@ upstream's version and re-apply the marked lines (each carries a
     the reports bucket (service account, UTF-16 CSV, newest two months)
     into `hub_store_daily`; campaigns are matched to the site page whose
     slug they carry.
-  - **Revenue**: Paddle (read only, sandbox or live by key prefix) and
+  - **Revenue**: Paddle (read only, sandbox or live by key prefix; a
+    sandbox key's numbers are tagged "Sandbox · test data" on the Revenue
+    screen, its Sources row and the MCP flow) and
     RevenueCat (API v2 daily charts, untested without a key) write through
     one shared sync (400-day first read, then the last 7 days): new trials,
     new subscriptions, trial conversions, revenue and refunds per currency,
@@ -203,12 +205,14 @@ upstream's version and re-apply the marked lines (each carries a
     projects listed in its settings, issues of the last 14 days with first
     release and on-site page, and new issues, regressions, releases and
     error spikes as annotations (development builds' releases, `.dev@`,
-    left out). A project is the site's or the mobile app's (its platform,
-    or the settings' app projects); the app's marks are stored under the
-    `sentry_app` source, which the page drawers, the change read and the
-    insights never read, and each issue keeps its `scope` (web or app).
+    left out). A project is the site's frontend, the backend API's or the
+    mobile app's (its platform, or the settings' API and app projects);
+    the API's and the app's marks are stored under the `sentry_api` and
+    `sentry_app` sources, which the page drawers, the change read and the
+    insights never read (a mark left under another scope's source moves on
+    the next run), and each issue keeps its `scope` (web, api or app).
     The screen shows Core Web Vitals, then the errors, Sentry issues and
-    timeline of the site or the app, one switch for all three.
+    timeline of the site, the API or the app, one switch for all three.
   - **Discovery** (`src/server/features/hub/discovery/`, screen
     `DiscoveryScreen.tsx` with `src/client/features/hub/discovery/`): one
     row per site page or page seen in visits, joined from the area services

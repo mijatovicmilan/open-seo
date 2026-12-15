@@ -157,8 +157,11 @@ export const pageDiscoveryTool = {
         days: args.days,
         path: args.path,
       });
+      const sandbox = flow.steps.some((step) => step.testData)
+        ? "Paying is Paddle sandbox test data, not real revenue.\n"
+        : "";
       return mcpResponse({
-        text: `Flow for ${flow.path ?? "the site"}, last ${args.days} days against the ${args.days} before.\n${formatMcpTable(
+        text: `Flow for ${flow.path ?? "the site"}, last ${args.days} days against the ${args.days} before.\n${sandbox}${formatMcpTable(
           flow.steps,
           [
             { header: "step", value: (row) => row.label },

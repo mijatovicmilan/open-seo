@@ -1,8 +1,13 @@
+import { uniqueBy } from "remeda";
 import { z } from "zod";
-import type { HUB_SENTRY_SCOPES } from "@/shared/hubEnums";
+import { HUB_SENTRY_SCOPES } from "@/shared/hubEnums";
 import { normalizeHost, normalizePath } from "@/shared/hubPath";
 import { utcDay, utcDaysBefore } from "../hubDb";
-import { APP_ANNOTATION_SOURCE } from "../quality/annotationScope";
+import {
+  SENTRY_SOURCE,
+  sentryProjectScope,
+  type SentryScope,
+} from "../quality/annotationScope";
 import {
   QualityRepository,
   type AnnotationInput,
@@ -30,11 +35,11 @@ import { defineConnector, HubSetupError } from "../types";
 // hub_sentry_issues (with the page they happen on when it is on the
 // site, and whose they are); new issues, issues that came back, releases and error spikes
 // become annotations the charts can overlay. Read only.
-// A project is the site's or the mobile app's (from its platform, or as
-// the settings name them): the app's marks go under their own source, so
-// the site's page drawers and change read never see an app release or
-// crash. Releases of development builds ("app.example.dev@1.2") are left
-// out.
+// A project is the site's (its frontend), the backend API's or the mobile
+// app's (from its platform, or as the settings name them): the API's and
+// the app's marks go under their own sources, so the site's page drawers
+// and change read never see a backend release or an app crash. Releases
+// of development builds ("app.example.dev@1.2") are left out.
 
 const WINDOW_DAYS = 14;
 const RELEASE_DAYS = 30;
@@ -49,20 +54,10 @@ const configSchema = z.object({
     .string()
     .trim()
     .min(1, "Name this site's Sentry projects (their slugs)."),
+  apiProjects: z.string().trim().optional(),
   appProjects: z.string().trim().optional(),
 });
 type SentryConfig = z.infer<typeof configSchema>;
-
-type Scope = (typeof HUB_SENTRY_SCOPES)[number];
-const SOURCE: Record<Scope, string> = {
-  web: "sentry",
-  app: APP_ANNOTATION_SOURCE,
-};
-
-// Sentry's platform ids of mobile and desktop apps ("react-native",
-// "apple-ios", "android", "flutter", "javascript-capacitor", ...).
-const APP_PLATFORM =
-  /^(?:android|apple|cocoa|react-native|flutter|dart|unity|unreal|dotnet-(?:maui|xamarin)|javascript-(?:capacitor|cordova|electron)|electron|java-android)\b/;
 
 // A development build's release: the app's bundle id ends in ".dev".
 const DEV_RELEASE = /\.dev@/;
@@ -73,7 +68,7 @@ const slugsIn = (text: string | undefined) =>
     .map((slug) => slug.trim())
     .filter(Boolean);
 
-type ScopedProject = SentryProject & { scope: Scope };
+type ScopedProject = SentryProject & { scope: SentryScope };
 
 /** The configured projects with their scope, or a message naming the
  *  ones the token sees. */
@@ -90,8 +85,9 @@ async function chosenProjects(
       `Sentry has no project "${missing.join('", "')}" in ${config.orgSlug}. This token sees: ${seen}.`,
     );
   }
+  const apis = slugsIn(config.apiProjects);
   const apps = slugsIn(config.appProjects);
-  const stray = apps.filter((slug) => !slugs.includes(slug));
+  const stray = [...apis, ...apps].filter((slug) => !slugs.includes(slug));
   if (stray.length > 0) {
     throw new HubSetupError(
       `"${stray.join('", "')}" is not one of this site's Sentry projects above.`,
@@ -101,13 +97,7 @@ async function chosenProjects(
     .filter((p) => slugs.includes(p.slug))
     .map((p) => ({
       ...p,
-      scope: (
-        apps.length > 0
-          ? apps.includes(p.slug)
-          : APP_PLATFORM.test(p.platform ?? "")
-      )
-        ? "app"
-        : "web",
+      scope: sentryProjectScope(p, { api: apis, app: apps }),
     }));
 }
 
@@ -159,6 +149,13 @@ export const sentryConnector = defineConnector({
         help: "The slugs of this site's Sentry projects, separated by commas. Their issues and releases are marked on this project's charts.",
       },
       {
+        name: "apiProjects",
+        label: "Backend API projects",
+        placeholder: "api",
+        optional: true,
+        help: "The ones above that are a backend; found from each project's platform (Node, Python, Go, ...) when left empty. The API's releases and errors show in Quality, never on the site's pages.",
+      },
+      {
         name: "appProjects",
         label: "Mobile app projects",
         placeholder: "mobile-app",
@@ -188,16 +185,16 @@ export const sentryConnector = defineConnector({
     ]);
 
     const scopeOf = new Map(projects.map((p) => [p.slug, p.scope]));
-    const issueScope = (issue: SentryIssue): Scope =>
+    const issueScope = (issue: SentryIssue): SentryScope =>
       scopeOf.get(issue.project.slug) ?? "web";
     const annotations: AnnotationInput[] = [];
     const mark = (
-      scope: Scope,
+      scope: SentryScope,
       row: Omit<AnnotationInput, "projectId" | "source">,
     ) =>
       annotations.push({
         projectId: project.id,
-        source: SOURCE[scope],
+        source: SENTRY_SOURCE[scope],
         ...row,
       });
 
@@ -285,7 +282,11 @@ export const sentryConnector = defineConnector({
     }
 
     const releaseSince = utcDaysBefore(now, RELEASE_DAYS);
-    const releases: Record<Scope, AnnotationInput[]> = { web: [], app: [] };
+    const releases: Record<SentryScope, AnnotationInput[]> = {
+      web: [],
+      api: [],
+      app: [],
+    };
     for (const sentryProject of projects) {
       const scope = sentryProject.scope;
       for (const release of await listSentryReleases(
@@ -305,7 +306,7 @@ export const sentryConnector = defineConnector({
         const newIssues = release.newGroups ?? 0;
         releases[scope].push({
           projectId: project.id,
-          source: SOURCE[scope],
+          source: SENTRY_SOURCE[scope],
           externalId,
           kind: "release",
           date: at.slice(0, 10),
@@ -322,8 +323,8 @@ export const sentryConnector = defineConnector({
       }
     }
 
-    // Spikes per scope: an app crash wave is no spike on the site.
-    const spikesOf = (scope: Scope): AnnotationInput[] => {
+    // Spikes per scope: an API or app error wave is no spike on the site.
+    const spikesOf = (scope: SentryScope): AnnotationInput[] => {
       const projectQuery = projects
         .filter((p) => p.scope === scope)
         .map((p) => `project=${p.id}`)
@@ -331,7 +332,7 @@ export const sentryConnector = defineConnector({
       const scoped = issues.filter((issue) => issueScope(issue) === scope);
       return errorSpikes(dailyEvents(scoped)).map((spike) => ({
         projectId: project.id,
-        source: SOURCE[scope],
+        source: SENTRY_SOURCE[scope],
         externalId: `spike:${spike.date}`,
         kind: "error_spike",
         date: spike.date,
@@ -343,24 +344,56 @@ export const sentryConnector = defineConnector({
         severity: "bad",
       }));
     };
-    const spikes = { web: spikesOf("web"), app: spikesOf("app") };
+    const spikes: Record<SentryScope, AnnotationInput[]> = {
+      web: spikesOf("web"),
+      api: spikesOf("api"),
+      app: spikesOf("app"),
+    };
+
+    // Marks a project left under another scope's source (its scope
+    // changed, or it was read before API projects had their own) move to
+    // its scope's. Their detail starts with the project's slug.
+    const markScope = (detail: string | null) =>
+      scopeOf.get((detail ?? "").split(" · ")[0] ?? "");
+    const strays = (
+      await QualityRepository.listAnnotationsOf(
+        project.id,
+        Object.values(SENTRY_SOURCE),
+      )
+    ).flatMap(({ id: _id, ...row }) => {
+      const scope = markScope(row.detail);
+      return scope && SENTRY_SOURCE[scope] !== row.source
+        ? [{ row, scope }]
+        : [];
+    });
+    for (const source of new Set(strays.map(({ row }) => row.source))) {
+      await QualityRepository.deleteAnnotations(
+        project.id,
+        source,
+        strays
+          .filter(({ row }) => row.source === source)
+          .map(({ row }) => row.externalId),
+      );
+    }
+    if (strays.length > 0) {
+      await QualityRepository.upsertAnnotations(
+        uniqueBy(
+          strays.map(({ row, scope }) => ({
+            ...row,
+            source: SENTRY_SOURCE[scope],
+          })),
+          (row) => `${row.source} ${row.externalId}`,
+        ),
+      );
+    }
 
     await QualityRepository.upsertSentryIssues(rows);
     await QualityRepository.upsertAnnotations(annotations);
-    for (const scope of ["web", "app"] as const) {
-      const other = scope === "web" ? "app" : "web";
-      // An issue whose project changed scope leaves its old marks.
-      await QualityRepository.deleteAnnotations(
-        project.id,
-        SOURCE[other],
-        annotations
-          .filter((row) => row.source === SOURCE[scope])
-          .map((row) => row.externalId),
-      );
+    for (const scope of HUB_SENTRY_SCOPES) {
       await QualityRepository.replaceAnnotations(
         {
           projectId: project.id,
-          source: SOURCE[scope],
+          source: SENTRY_SOURCE[scope],
           kind: "release",
           fromDate: releaseSince,
         },
@@ -369,7 +402,7 @@ export const sentryConnector = defineConnector({
       await QualityRepository.replaceAnnotations(
         {
           projectId: project.id,
-          source: SOURCE[scope],
+          source: SENTRY_SOURCE[scope],
           kind: "error_spike",
           fromDate: windowStart,
         },
@@ -393,10 +426,14 @@ export const sentryConnector = defineConnector({
       `${fresh} new`,
       releasesIn(releases.web, "release"),
     ];
+    if (projects.some((p) => p.scope === "api")) {
+      parts.push(releasesIn(releases.api, "API release"));
+    }
     if (projects.some((p) => p.scope === "app")) {
       parts.push(releasesIn(releases.app, "app release"));
     }
-    const spikeCount = spikes.web.length + spikes.app.length;
+    const spikeCount =
+      spikes.web.length + spikes.api.length + spikes.app.length;
     if (spikeCount > 0) parts.push(`${spikeCount} spikes`);
     if (deferred > 0) parts.push(`${deferred} more next hour`);
     return {

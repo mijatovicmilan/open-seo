@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BugIcon, GaugeIcon } from "@phosphor-icons/react";
 import { Panel, PanelHead } from "@/client/components/optic";
+import { HUB_SENTRY_SCOPES } from "@/shared/hubEnums";
 import { GhostRows, LoadError } from "@/client/features/settings/optic/layout";
 import { HubScreen } from "../HubScreen";
 import { hubSourcesOptions, type HubSource } from "../hubQueries";
@@ -40,7 +41,8 @@ function QualityContent({
   const crux = connected.find((source) => source.id === "crux");
   const sentry = connected.find((source) => source.id === "sentry");
   const all = sources.data?.sources ?? [];
-  // Site or mobile app: the errors and the timeline follow the switch.
+  // Site, backend API or mobile app: the errors and the timeline follow
+  // the switch.
   const [scope, setScope] = useState<QualityScope>("web");
 
   if (overview.isError && !overview.data) {
@@ -56,11 +58,16 @@ function QualityContent({
     );
   }
   const data = overview.data;
-  const hasApp =
-    data?.issues.some((issue) => issue.scope === "app") ||
-    data?.annotations.some((note) => note.scope === "app") ||
-    false;
-  const shownScope = hasApp ? scope : "web";
+  // The site always; the API and the app once their Sentry projects have
+  // anything.
+  const scopes = HUB_SENTRY_SCOPES.filter(
+    (each) =>
+      each === "web" ||
+      data?.issues.some((issue) => issue.scope === each) ||
+      data?.annotations.some((note) => note.scope === each),
+  );
+  const switchable = scopes.length > 1;
+  const shownScope = scopes.includes(scope) ? scope : "web";
 
   return (
     <>
@@ -89,7 +96,8 @@ function QualityContent({
           source={sentry}
           data={data}
           scope={shownScope}
-          onScope={hasApp ? setScope : undefined}
+          scopes={scopes}
+          onScope={setScope}
         />
       ) : (
         <GhostPanel title="Errors" />
@@ -99,7 +107,7 @@ function QualityContent({
           annotations={data.annotations.filter(
             (note) => note.scope === shownScope,
           )}
-          scope={hasApp ? shownScope : undefined}
+          scope={switchable ? shownScope : undefined}
         />
       ) : (
         <GhostPanel title="Timeline" />

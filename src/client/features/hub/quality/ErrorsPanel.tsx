@@ -19,6 +19,7 @@ import {
 import type { HubSource } from "../hubQueries";
 import { notesByPoint } from "./annotations";
 import {
+  SCOPE_LABEL,
   shortDay,
   type QualityIssue,
   type QualityOverview,
@@ -28,8 +29,8 @@ import { RunState } from "./SourceStates";
 
 // Seenly growth hub, area F (Quality): Sentry. New errors and errors that
 // came back per day over two weeks, with releases and spikes marked, for
-// the site or, when one of its Sentry projects is the mobile app, for the
-// app; then the issues seen in the last 30 days.
+// the site or, when its Sentry projects include one, for the backend API or
+// the mobile app; then the issues seen in the last 30 days.
 
 const DAYS = 14;
 const PAGE_SIZE = 10;
@@ -115,14 +116,16 @@ export function ErrorsPanel({
   source,
   data,
   scope,
+  scopes,
   onScope,
 }: {
   projectId: string;
   source: HubSource;
   data: QualityOverview;
   scope: QualityScope;
-  /** Set when the site has a mobile app to switch to. */
-  onScope?: (scope: QualityScope) => void;
+  /** The scopes to switch between: the switch shows with more than one. */
+  scopes: QualityScope[];
+  onScope: (scope: QualityScope) => void;
 }) {
   const [page, setPage] = useState(1);
   const sentry = useMemo(
@@ -194,7 +197,7 @@ export function ErrorsPanel({
         id="q-errors"
         title="Errors"
         actions={
-          onScope ? (
+          scopes.length > 1 ? (
             <Seg
               size="sm"
               label="Errors of"
@@ -203,10 +206,10 @@ export function ErrorsPanel({
                 setPage(1);
                 onScope(next);
               }}
-              options={[
-                { value: "web", label: "Site" },
-                { value: "app", label: "Mobile app" },
-              ]}
+              options={scopes.map((value) => ({
+                value,
+                label: SCOPE_LABEL[value],
+              }))}
             />
           ) : undefined
         }
@@ -267,7 +270,9 @@ export function ErrorsPanel({
         >
           {scope === "app"
             ? "Nothing from the mobile app's Sentry projects."
-            : "Nothing from this site's Sentry projects."}
+            : scope === "api"
+              ? "Nothing from the API's Sentry projects."
+              : "Nothing from this site's Sentry projects."}
         </SectionMessage>
       ) : (
         <>

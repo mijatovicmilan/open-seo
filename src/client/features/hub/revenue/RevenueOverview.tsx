@@ -20,13 +20,9 @@ import {
 
 // Seenly growth hub, area E (fork feature, see FORK-CHANGES.md): the
 // Revenue screen's summary: the period's numbers, then revenue, new
-// subscriptions and new trials per day.
+// subscriptions and new trials per day, with a legend for the three lines.
 
-const RANGE_LABEL: Record<HubRevenueRange, string> = {
-  30: "30 days",
-  90: "90 days",
-  365: "12 months",
-};
+const rangeLabel = (days: HubRevenueRange) => `${days} days`;
 
 const dayLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
@@ -144,14 +140,15 @@ export function RevenueOverview({
         day.newTrials === 0 &&
         day.refundCount === 0,
     );
+  const series = chartSeries(currency);
   return (
     <section
       className="o-panel o-thick o-cast"
       aria-labelledby="hub-rev-period"
     >
       <div className="o-ov-top">
-        <div className="o-ov-head">
-          <h2 id="hub-rev-period">Last {RANGE_LABEL[days]}</h2>
+        <div className="o-ov-head o-hub-wrap">
+          <h2 id="hub-rev-period">Last {rangeLabel(days)}</h2>
           <span className="o-grow" />
           {currencies.length > 1 ? (
             <Seg
@@ -169,7 +166,7 @@ export function RevenueOverview({
             onChange={setDays}
             options={HUB_REVENUE_RANGES.map((value) => ({
               value,
-              label: RANGE_LABEL[value],
+              label: rangeLabel(value),
             }))}
           />
         </div>
@@ -216,14 +213,26 @@ export function RevenueOverview({
           icon={ChartLineIcon}
           title="A quiet period"
         >
-          No payments, subscriptions or trials in the last {RANGE_LABEL[days]}.
+          No payments, subscriptions or trials in the last {rangeLabel(days)}.
         </SectionMessage>
       ) : (
         <div className="o-trend-wrap">
           <TimeSeriesChart
             points={chartPoints(daily, currency, today)}
-            series={chartSeries(currency)}
+            series={series}
           />
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--o-ink-2)">
+            {series.map((item) => (
+              <span key={item.key} className="inline-flex items-center gap-1.5">
+                <span
+                  className="size-2.5 rounded-[3px]"
+                  style={{ background: item.color }}
+                />
+                {item.metric.name}
+              </span>
+            ))}
+            <span>Dotted: today, so far (UTC)</span>
+          </div>
         </div>
       )}
     </section>

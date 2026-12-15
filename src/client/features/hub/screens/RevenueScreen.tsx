@@ -74,7 +74,7 @@ function RevenueContent({
   projectId: string;
   connected: HubSource[];
 }) {
-  const [days, setDays] = useState<HubRevenueRange>(30);
+  const [days, setDays] = useState<HubRevenueRange>(28);
   const [picked, setPicked] = useState<string | null>(null);
   const query = useQuery(hubRevenueOptions(projectId, days));
   const data = query.data;
@@ -159,6 +159,7 @@ export function RevenueScreen({ projectId }: { projectId: string }) {
       title="Revenue"
       description="New subscriptions, trials, revenue and refunds per day."
       icon={CurrencyCircleDollarIcon}
+      connectText="Connect Paddle for website subscriptions or RevenueCat for app subscriptions."
     >
       {(connected) => (
         <RevenueContent projectId={projectId} connected={connected} />

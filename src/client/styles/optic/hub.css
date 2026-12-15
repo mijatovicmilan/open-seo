@@ -11,3 +11,10 @@
   line-height: 1;
   color: var(--o-ink, currentColor);
 }
+
+/* Growth hub (fork feature): an overview head whose controls move under the
+   title when both do not fit (390px), so the title is never cut short. */
+.o-ov-head.o-hub-wrap {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}

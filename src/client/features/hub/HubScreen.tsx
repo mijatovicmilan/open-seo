@@ -24,10 +24,12 @@ function ConnectState({
   projectId,
   sources,
   icon,
+  connectText,
 }: {
   projectId: string;
   sources: HubSource[];
   icon: ComponentType<{ "aria-hidden"?: boolean }>;
+  connectText?: string;
 }) {
   const available = sources.filter((source) => source.available);
   if (available.length === 0) {
@@ -62,7 +64,8 @@ function ConnectState({
       >
         {need
           ? `${blocked?.label}: ${need.message}`
-          : available.map((source) => source.description).join(" ")}
+          : (connectText ??
+            available.map((source) => source.description).join(" "))}
       </SectionMessage>
     </Panel>
   );
@@ -74,6 +77,7 @@ export function HubScreen({
   title,
   description,
   icon,
+  connectText,
   children,
 }: {
   projectId: string;
@@ -81,6 +85,9 @@ export function HubScreen({
   title: string;
   description: string;
   icon: ComponentType<{ "aria-hidden"?: boolean }>;
+  /** One sentence for the Connect state that names the sources to pick
+   *  from, for areas with more than one (instead of their descriptions). */
+  connectText?: string;
   /** The screen's content, given only the area's connected sources. */
   children: (connected: HubSource[]) => ReactNode;
 }) {
@@ -130,7 +137,12 @@ export function HubScreen({
           </div>
         </Panel>
       ) : connected.length === 0 ? (
-        <ConnectState projectId={projectId} sources={sources} icon={icon} />
+        <ConnectState
+          projectId={projectId}
+          sources={sources}
+          icon={icon}
+          connectText={connectText}
+        />
       ) : (
         children(connected)
       )}

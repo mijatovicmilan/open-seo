@@ -12,7 +12,14 @@ export const UNKNOWN_CHANNEL = "Unknown";
 export const TRAFFIC_RANGES = [7, 28, 90] as const;
 export type TrafficRange = (typeof TRAFFIC_RANGES)[number];
 
+const rangeSchema = z.union([z.literal(7), z.literal(28), z.literal(90)]);
+
 export const trafficOverviewSchema = z.object({
   projectId: z.string().min(1),
-  days: z.union([z.literal(7), z.literal(28), z.literal(90)]),
+  days: rangeSchema,
+});
+
+/** The Traffic screen's URL: the range, 28 days when absent. */
+export const trafficSearchSchema = z.object({
+  days: rangeSchema.optional().catch(undefined),
 });

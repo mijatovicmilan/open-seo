@@ -86,6 +86,7 @@ export function StoresScreen({ projectId }: { projectId: string }) {
       title="Stores"
       description="App Store and Google Play visits and downloads by source and campaign."
       icon={StorefrontIcon}
+      connectText="Connect the App Store for your iPhone app or Google Play for your Android app."
     >
       {(connected) => (
         <StoresBody projectId={projectId} connected={connected} />

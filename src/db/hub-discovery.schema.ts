@@ -1,0 +1,43 @@
+import { index, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { projects } from "./app.schema";
+import {
+  HUB_INSIGHT_STATUSES,
+  HUB_INSIGHT_SEVERITIES,
+} from "@/shared/hubEnums";
+
+// ============================================================================
+// Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
+// inbox of insights. Each insight has a stable key (kind plus subject, e.g.
+// "crawler_drop:/pricing"), so re-running the rules updates the same row
+// instead of adding another, and the owner's choice (done, dismissed,
+// snoozed) survives the next run.
+// ============================================================================
+
+export const hubInsights = sqliteTable(
+  "hub_insights",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    kind: text("kind").notNull(),
+    path: text("path"),
+    title: text("title").notNull(),
+    body: text("body"),
+    severity: text("severity", { enum: HUB_INSIGHT_SEVERITIES }).notNull(),
+    status: text("status", { enum: HUB_INSIGHT_STATUSES }).notNull(),
+    // The numbers the rule saw, as JSON, only for showing them.
+    evidence: text("evidence"),
+    firstSeenAt: text("first_seen_at").notNull(),
+    lastSeenAt: text("last_seen_at").notNull(),
+    // When the rule stopped firing (the condition cleared).
+    clearedAt: text("cleared_at"),
+    snoozedUntil: text("snoozed_until"),
+    statusChangedAt: text("status_changed_at"),
+  },
+  (table) => [
+    uniqueIndex("hub_insights_key_idx").on(table.projectId, table.key),
+    index("hub_insights_status_idx").on(table.projectId, table.status),
+  ],
+);

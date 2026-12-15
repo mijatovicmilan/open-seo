@@ -417,6 +417,18 @@ async function runScheduled(cron: string, env: Env) {
     }
   }
   const checks = await Promise.allSettled([
+    // Fork addition (FORK-CHANGES.md): the Seenly growth hub's connectors,
+    // each on its own cadence (HubRunner decides which are due). Its
+    // failures are logged, never rethrown.
+    withPgClient(async () => {
+      try {
+        const { HubRunner } =
+          await import("@/server/features/hub/services/HubRunner");
+        await HubRunner.tick();
+      } catch (err) {
+        console.error("[cron] Growth hub runner failed:", err);
+      }
+    }),
     withPgClient(() => runScheduledRankChecks(env)),
     withPgClient(async () => {
       const { runScheduledAiVisibility } =

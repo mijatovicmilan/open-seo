@@ -7,9 +7,6 @@ export const WORDMARK_SRC = {
   white: wordmarkWhiteUrl,
 } as const;
 
-const WORDMARK_WIDTH = 888;
-const WORDMARK_HEIGHT = 166;
-
 /**
  * `<link rel="preload">` entries for routes that display the wordmark. Put in a
  * route's `head()` so both shades download while the HTML parses — before the
@@ -31,37 +28,25 @@ export const wordmarkPreloadLinks = [
 ];
 
 /**
- * The OpenSEO wordmark in both shades, switched in CSS by `data-theme`.
- * Rendering both keeps the other shade loaded so switching themes never flashes
- * the wrong one, and matches both preload links above.
+ * Fork addition (FORK-CHANGES.md): the app is shown as Seenly, a text
+ * wordmark in the ink colour (so it follows the theme), sized by the same
+ * container height as upstream's image wordmark. Upstream's two-shade
+ * image version stays in git history; WORDMARK_SRC still serves Wrapped.
  */
 export function Wordmark({
   className,
-  alt = "OpenSEO",
+  alt = "Seenly",
 }: {
   className?: string;
   alt?: string;
 }) {
   return (
-    <span className={cn("o-wordmark", className)}>
-      <img
-        src={wordmarkBlackUrl}
-        alt={alt}
-        width={WORDMARK_WIDTH}
-        height={WORDMARK_HEIGHT}
-        decoding="sync"
-        fetchPriority="high"
-        className="o-wordmark-light"
-      />
-      <img
-        src={wordmarkWhiteUrl}
-        alt={alt}
-        width={WORDMARK_WIDTH}
-        height={WORDMARK_HEIGHT}
-        decoding="sync"
-        fetchPriority="high"
-        className="o-wordmark-dark"
-      />
+    <span
+      className={cn("o-wordmark o-wordmark-seenly", className)}
+      role="img"
+      aria-label={alt}
+    >
+      Seenly
     </span>
   );
 }

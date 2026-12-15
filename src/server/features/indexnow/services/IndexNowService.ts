@@ -3,6 +3,8 @@ import { normalizeAndValidateStartUrl } from "@/server/lib/audit/url-policy";
 import { publicFetch } from "@/server/lib/public-fetch";
 import { AppError } from "@/server/lib/errors";
 import { readBoundedText } from "@/server/lib/scrape";
+// Fork addition (FORK-CHANGES.md): dry outbound switch.
+import { isDryOutbound, logDryOutbound } from "@/server/lib/dryOutbound";
 
 // IndexNow engines share every submission with each other, so one accepted
 // request reaches all of them. Bing goes first as the largest participant. Bing
@@ -186,6 +188,11 @@ async function postToEngine(
   host: string,
   body: string,
 ): Promise<number | undefined> {
+  // Fork addition (FORK-CHANGES.md): HUB_DRY_OUTBOUND=1 logs instead.
+  if (await isDryOutbound()) {
+    logDryOutbound("indexnow.submit", { endpoint, host, bytes: body.length });
+    return 200;
+  }
   let response: Response;
   try {
     response = await fetch(endpoint, {

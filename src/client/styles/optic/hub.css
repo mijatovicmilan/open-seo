@@ -1,0 +1,13 @@
+/* Fork addition (FORK-CHANGES.md): the Seenly text wordmark. Its box takes
+   the height upstream's image wordmark had (--o-brand-h in the sidebar and
+   on the auth pages, the container's height elsewhere). */
+.o-wordmark.o-wordmark-seenly {
+  aspect-ratio: auto;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--o-brand-h, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--o-ink, currentColor);
+}

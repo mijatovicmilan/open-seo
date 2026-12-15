@@ -9,6 +9,8 @@ import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
 // Fork addition (FORK-CHANGES.md): Bing Webmaster Tools per project.
 import { BingWebmasterCard } from "@/client/features/bing/BingWebmasterCard";
+// Fork addition (FORK-CHANGES.md): the Seenly growth hub's connectors.
+import { SourcesSection } from "@/client/features/hub/SourcesSection";
 
 export const Route = createFileRoute(
   "/_app/p/$projectId/settings/integrations",
@@ -49,6 +51,9 @@ function ProjectIntegrationsRoute() {
           <GoogleConnectionCard provider="ga4" projectId={projectId} />
         </AnalyticsSourceSection>
       </section>
+
+      {/* Fork addition (FORK-CHANGES.md): Seenly's connectors. */}
+      <SourcesSection projectId={projectId} />
 
       <EmbedSettings projectId={projectId} />
 

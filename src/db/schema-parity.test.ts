@@ -22,6 +22,15 @@ import * as sqliteAnalyticsSource from "./analytics-source.schema";
 import * as sqliteDataforseoUsage from "./dataforseo-usage.schema";
 import * as sqliteAiVisibility from "./ai-visibility.schema";
 import * as sqliteLocalSeo from "./local-seo.schema";
+// Fork addition (FORK-CHANGES.md): Seenly growth hub.
+import * as sqliteHubCore from "./hub-core.schema";
+import * as sqliteHubCrawlers from "./hub-crawlers.schema";
+import * as sqliteHubIndex from "./hub-index.schema";
+import * as sqliteHubTraffic from "./hub-traffic.schema";
+import * as sqliteHubStores from "./hub-stores.schema";
+import * as sqliteHubRevenue from "./hub-revenue.schema";
+import * as sqliteHubQuality from "./hub-quality.schema";
+import * as sqliteHubDiscovery from "./hub-discovery.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
 import * as pgReports from "./pg/reports.schema";
@@ -39,6 +48,14 @@ import * as pgAnalyticsSource from "./pg/analytics-source.schema";
 import * as pgDataforseoUsage from "./pg/dataforseo-usage.schema";
 import * as pgAiVisibility from "./pg/ai-visibility.schema";
 import * as pgLocalSeo from "./pg/local-seo.schema";
+import * as pgHubCore from "./pg/hub-core.schema";
+import * as pgHubCrawlers from "./pg/hub-crawlers.schema";
+import * as pgHubIndex from "./pg/hub-index.schema";
+import * as pgHubTraffic from "./pg/hub-traffic.schema";
+import * as pgHubStores from "./pg/hub-stores.schema";
+import * as pgHubRevenue from "./pg/hub-revenue.schema";
+import * as pgHubQuality from "./pg/hub-quality.schema";
+import * as pgHubDiscovery from "./pg/hub-discovery.schema";
 
 // Guards the ONE structural artifact `db:generate` does not regenerate: the
 // hand-written Postgres schema. The provider-aware `db`/`@/db/schema` barrel
@@ -177,6 +194,14 @@ const sqliteAppTables = tablesFrom(
   sqliteAiVisibility,
   sqliteLocalSeo,
   sqliteDataforseoUsage,
+  sqliteHubCore,
+  sqliteHubCrawlers,
+  sqliteHubIndex,
+  sqliteHubTraffic,
+  sqliteHubStores,
+  sqliteHubRevenue,
+  sqliteHubQuality,
+  sqliteHubDiscovery,
 );
 const pgAppTables = tablesFrom(
   pgApp,
@@ -195,6 +220,14 @@ const pgAppTables = tablesFrom(
   pgAiVisibility,
   pgLocalSeo,
   pgDataforseoUsage,
+  pgHubCore,
+  pgHubCrawlers,
+  pgHubIndex,
+  pgHubTraffic,
+  pgHubStores,
+  pgHubRevenue,
+  pgHubQuality,
+  pgHubDiscovery,
 );
 const sqliteAuthTables = tablesFrom(sqliteAuth);
 const pgAuthTables = tablesFrom(pgAuth);

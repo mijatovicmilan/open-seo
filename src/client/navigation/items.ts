@@ -16,6 +16,14 @@ import {
   EnvelopeSimpleIcon,
   LightbulbIcon,
   SparkleIcon,
+  // Fork addition (FORK-CHANGES.md): Seenly growth hub screens.
+  CompassIcon,
+  RobotIcon,
+  ListChecksIcon,
+  UsersThreeIcon,
+  StorefrontIcon,
+  CurrencyCircleDollarIcon,
+  GaugeIcon,
 } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
@@ -103,6 +111,34 @@ const projectNavItems = [
     label: "Prompt Explorer",
     icon: ChatCenteredIcon,
   },
+  // Fork addition (FORK-CHANGES.md): Seenly growth hub screens.
+  {
+    to: "/p/$projectId/discovery" as const,
+    label: "Discovery",
+    icon: CompassIcon,
+  },
+  { to: "/p/$projectId/crawlers" as const, label: "Crawlers", icon: RobotIcon },
+  {
+    to: "/p/$projectId/indexing" as const,
+    label: "Index",
+    icon: ListChecksIcon,
+  },
+  {
+    to: "/p/$projectId/traffic" as const,
+    label: "Traffic",
+    icon: UsersThreeIcon,
+  },
+  {
+    to: "/p/$projectId/stores" as const,
+    label: "Stores",
+    icon: StorefrontIcon,
+  },
+  {
+    to: "/p/$projectId/revenue" as const,
+    label: "Revenue",
+    icon: CurrencyCircleDollarIcon,
+  },
+  { to: "/p/$projectId/quality" as const, label: "Quality", icon: GaugeIcon },
   {
     to: "/p/$projectId/reports" as const,
     label: "Reports",
@@ -153,6 +189,19 @@ export function getProjectNavGroups(projectId: string) {
     {
       label: "Overview",
       items: [byPath("/p/$projectId")],
+    },
+    // Fork addition (FORK-CHANGES.md): the Seenly growth hub.
+    {
+      label: "Seenly",
+      items: [
+        byPath("/p/$projectId/discovery"),
+        byPath("/p/$projectId/traffic"),
+        byPath("/p/$projectId/crawlers"),
+        byPath("/p/$projectId/indexing"),
+        byPath("/p/$projectId/stores"),
+        byPath("/p/$projectId/revenue"),
+        byPath("/p/$projectId/quality"),
+      ],
     },
     {
       label: "Research",

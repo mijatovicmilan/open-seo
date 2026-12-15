@@ -25,6 +25,9 @@ export const hubRevenueDaily = pgTable(
     revenue: integer("revenue").notNull(),
     refunds: integer("refunds").notNull(),
     refundCount: integer("refund_count").notNull(),
+    // Area E addition: paid subscriptions active at the end of the day
+    // (trials excluded); null when the provider does not say.
+    activeSubscriptions: integer("active_subscriptions"),
   },
   (table) => [
     primaryKey({

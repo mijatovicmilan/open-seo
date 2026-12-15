@@ -24,6 +24,7 @@ import {
   type FlowPeriod,
   type StoreNumbers,
 } from "./flowModel";
+import { tallyPage, type FlowPageTally } from "./flowPages";
 
 // Seenly growth hub, Flow (fork feature, see FORK-CHANGES.md): one range's
 // numbers, read through the area repositories and services, site-wide or
@@ -195,12 +196,36 @@ function pageSum<T>(
   );
 }
 
+/** Per page search rows: one page's numbers, or (the site's current
+ *  range) which pages Google showed and every page's impressions. */
+function searchPages(
+  projectId: string,
+  perPage: boolean,
+  onePage: boolean,
+  ranges: Record<"google" | "bing" | "ai", Range | null>,
+) {
+  const { google, bing, ai } = ranges;
+  return Promise.all([
+    google && perPage
+      ? GscHistoryRepository.aggregatePages(projectId, google, PAGE_LIMIT)
+      : Promise.resolve([]),
+    bing && perPage
+      ? BingRepository.aggregateTerms(projectId, "page", bing, PAGE_LIMIT)
+      : Promise.resolve([]),
+    ai && onePage
+      ? GscAiRepository.listPages(projectId, ai)
+      : Promise.resolve([]),
+  ]);
+}
+
 export async function loadPeriod(
   ctx: FlowPeriodContext,
   offset: 0 | 1,
 ): Promise<
   FlowPeriod & {
     pagesShown: ReadonlySet<string>;
+    /** Per page, for the site's current range only. */
+    pages: FlowPageTally | null;
     ranges: Record<
       "crawls" | "visits" | "google" | "bing" | "ai",
       Range | null
@@ -214,6 +239,7 @@ export async function loadPeriod(
   const google = windowFrom(series.google, days, offset);
   const bing = windowFrom(series.bing, days, offset);
   const ai = windowFrom(series.ai, days, offset);
+  const pages: FlowPageTally | null = !path && offset === 0 ? new Map() : null;
   const from = zonedDayStart(zone.start, ctx.timeZone);
   const to = zonedDayStart(addDays(zone.end, 1), ctx.timeZone);
 
@@ -228,19 +254,12 @@ export async function loadPeriod(
       TrafficRepository.signupsWithClicks(project.id, from, to),
       storesOf(ctx, offset),
     ]);
-  // Per page: one page's numbers, or (current range only) which pages
-  // Google showed.
-  const [googlePages, bingPages, aiPages] = await Promise.all([
-    google && (path || offset === 0)
-      ? GscHistoryRepository.aggregatePages(project.id, google, PAGE_LIMIT)
-      : Promise.resolve([]),
-    path && bing
-      ? BingRepository.aggregateTerms(project.id, "page", bing, PAGE_LIMIT)
-      : Promise.resolve([]),
-    path && ai
-      ? GscAiRepository.listPages(project.id, ai)
-      : Promise.resolve([]),
-  ]);
+  const [googlePages, bingPages, aiPages] = await searchPages(
+    project.id,
+    path !== null || offset === 0,
+    path !== null,
+    { google, bing, ai },
+  );
 
   // Crawls: requests on every path, pages read among the site's pages.
   const roles = new Map(
@@ -262,6 +281,7 @@ export async function loadPeriod(
     const kind = roles.get(row.bot) ?? "other";
     requests[kind] += row.requests;
     if (!known.has(row.path)) continue;
+    tallyPage(pages, row.path, "crawls", row.requests);
     read.all.add(row.path);
     if (kind === "search_engine") read.search.add(row.path);
     if (AI_KINDS.has(kind)) read.ai.add(row.path);
@@ -271,6 +291,7 @@ export async function loadPeriod(
   for (const row of visitRows) {
     if (path && row.path !== path) continue;
     visits[flowChannel(row.channel, row.source)] += row.sessions;
+    tallyPage(pages, row.path, "visits", row.sessions);
   }
 
   const clicks: ChannelCounts = emptyChannels();
@@ -278,10 +299,12 @@ export async function loadPeriod(
   for (const row of ctx.keyEvents ?? []) {
     if (row.period !== period || (path && row.path !== path)) continue;
     clicks[flowChannel(row.channel, row.source)] += row.events;
+    tallyPage(pages, row.path, "clicks", row.events);
   }
   for (const row of clickRows) {
     if (path && row.landingPath !== path) continue;
     clicks[flowChannel(row.channel ?? "", row.source ?? "")] += row.clicks;
+    tallyPage(pages, row.landingPath, "clicks", row.clicks);
   }
 
   const signups = emptyChannels();
@@ -291,6 +314,23 @@ export async function loadPeriod(
     signups[
       click ? flowChannel(click.channel ?? "", click.source ?? "") : "unknown"
     ] += 1;
+    tallyPage(pages, click?.landingPath, "signups", 1);
+  }
+  for (const row of googlePages) {
+    tallyPage(
+      pages,
+      pathOnSite(row.page, site),
+      "impressions",
+      row.impressions,
+    );
+  }
+  for (const row of bingPages) {
+    tallyPage(
+      pages,
+      pathOnSite(row.term, site),
+      "impressions",
+      row.impressions,
+    );
   }
 
   const googleDays = series.google.filter(inRange(google));
@@ -344,6 +384,7 @@ export async function loadPeriod(
     stores,
     revenue: revenueOf(ctx.revenueRows, utc),
     ranges: { crawls: utc, visits: zone, google, bing, ai },
+    pages,
     pagesShown: new Set(
       googlePages
         .filter((row) => row.impressions > 0)

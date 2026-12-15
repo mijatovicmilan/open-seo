@@ -149,6 +149,11 @@ export type FlowStep = {
   empty: FlowEmpty | null;
   notes: string[];
   testData: boolean;
+  /** The previous range starts before a source's first stored day, so
+   *  the change reads high. */
+  partial: boolean;
+  /** Counted from a stand-in (PostHog key events for clicks). */
+  fallback: boolean;
 };
 
 /** part / whole, or null when there is no whole to share. */
@@ -302,15 +307,25 @@ export const metric = (
   previous: pick(input.previous),
 });
 
-type StepBase = Omit<FlowStep, "sources" | "testData" | "notes"> & {
+type StepBase = Omit<
+  FlowStep,
+  "sources" | "testData" | "notes" | "partial" | "fallback"
+> & {
   states: FlowSourceState[];
   notes?: string[];
   testData?: boolean;
+  fallback?: boolean;
 };
 
 /** Empty steps carry no numbers, so nothing reads as a real zero. */
 export function step(base: StepBase): FlowStep {
-  const { states, notes = [], testData = false, ...rest } = base;
+  const {
+    states,
+    notes = [],
+    testData = false,
+    fallback = false,
+    ...rest
+  } = base;
   const blank = rest.empty !== null;
   return {
     ...rest,
@@ -325,6 +340,8 @@ export function step(base: StepBase): FlowStep {
     sources: freshness(states),
     notes,
     testData,
+    partial: false,
+    fallback: blank ? false : fallback,
   };
 }
 
@@ -363,7 +380,7 @@ export function withPartialNotes(
         : [];
     });
     return notes.length > 0
-      ? { ...entry, notes: [...entry.notes, ...notes] }
+      ? { ...entry, notes: [...entry.notes, ...notes], partial: true }
       : entry;
   });
 }

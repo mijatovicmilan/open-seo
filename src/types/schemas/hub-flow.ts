@@ -48,9 +48,22 @@ export const FLOW_CHANNEL_LABELS: Record<FlowChannel, string> = {
 export const FLOW_GROUPS = ["ai", "google", "bing", "direct", "other"] as const;
 export type FlowGroup = (typeof FLOW_GROUPS)[number];
 
+const rangeSchema = z.union([z.literal(7), z.literal(28), z.literal(90)]);
+
+/** The Flow screen's channel switch: every channel, or one group. */
+export const FLOW_VIEW_CHANNELS = ["all", ...FLOW_GROUPS] as const;
+export type FlowViewChannel = (typeof FLOW_VIEW_CHANNELS)[number];
+
 export const flowSchema = z.object({
   projectId: z.string().min(1),
-  days: z.union([z.literal(7), z.literal(28), z.literal(90)]),
+  days: rangeSchema,
   /** One page's flow; the whole site's when absent. */
   path: z.string().trim().min(1).max(2_000).optional(),
+});
+
+/** The Flow screen's URL: the range, the channel and the open step. */
+export const flowSearchSchema = z.object({
+  days: rangeSchema.optional().catch(undefined),
+  channel: z.enum(FLOW_VIEW_CHANNELS).optional().catch(undefined),
+  step: z.enum(FLOW_STEPS).optional().catch(undefined),
 });

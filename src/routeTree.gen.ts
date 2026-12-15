@@ -63,6 +63,7 @@ import { Route as AppPProjectIdContextRouteImport } from './routes/_app/p/$proje
 import { Route as AppPProjectIdCrawlersRouteImport } from './routes/_app/p/$projectId/crawlers'
 import { Route as AppPProjectIdDiscoveryRouteImport } from './routes/_app/p/$projectId/discovery'
 import { Route as AppPProjectIdDomainRouteImport } from './routes/_app/p/$projectId/domain'
+import { Route as AppPProjectIdFlowRouteImport } from './routes/_app/p/$projectId/flow'
 import { Route as AppPProjectIdIndexingRouteImport } from './routes/_app/p/$projectId/indexing'
 import { Route as AppPProjectIdKeywordsRouteImport } from './routes/_app/p/$projectId/keywords'
 import { Route as AppPProjectIdLocalSeoRouteImport } from './routes/_app/p/$projectId/local-seo'
@@ -372,6 +373,11 @@ const AppPProjectIdDomainRoute = AppPProjectIdDomainRouteImport.update({
   path: '/domain',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdFlowRoute = AppPProjectIdFlowRouteImport.update({
+  id: '/flow',
+  path: '/flow',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdIndexingRoute = AppPProjectIdIndexingRouteImport.update({
   id: '/indexing',
   path: '/indexing',
@@ -618,6 +624,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/crawlers': typeof AppPProjectIdCrawlersRoute
   '/p/$projectId/discovery': typeof AppPProjectIdDiscoveryRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/p/$projectId/flow': typeof AppPProjectIdFlowRoute
   '/p/$projectId/indexing': typeof AppPProjectIdIndexingRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
@@ -703,6 +710,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/crawlers': typeof AppPProjectIdCrawlersRoute
   '/p/$projectId/discovery': typeof AppPProjectIdDiscoveryRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/p/$projectId/flow': typeof AppPProjectIdFlowRoute
   '/p/$projectId/indexing': typeof AppPProjectIdIndexingRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/outreach': typeof AppPProjectIdOutreachRoute
@@ -792,6 +800,7 @@ export interface FileRoutesById {
   '/_app/p/$projectId/crawlers': typeof AppPProjectIdCrawlersRoute
   '/_app/p/$projectId/discovery': typeof AppPProjectIdDiscoveryRoute
   '/_app/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/_app/p/$projectId/flow': typeof AppPProjectIdFlowRoute
   '/_app/p/$projectId/indexing': typeof AppPProjectIdIndexingRoute
   '/_app/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/_app/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
@@ -882,6 +891,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/crawlers'
     | '/p/$projectId/discovery'
     | '/p/$projectId/domain'
+    | '/p/$projectId/flow'
     | '/p/$projectId/indexing'
     | '/p/$projectId/keywords'
     | '/p/$projectId/local-seo'
@@ -967,6 +977,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/crawlers'
     | '/p/$projectId/discovery'
     | '/p/$projectId/domain'
+    | '/p/$projectId/flow'
     | '/p/$projectId/indexing'
     | '/p/$projectId/keywords'
     | '/p/$projectId/outreach'
@@ -1055,6 +1066,7 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/crawlers'
     | '/_app/p/$projectId/discovery'
     | '/_app/p/$projectId/domain'
+    | '/_app/p/$projectId/flow'
     | '/_app/p/$projectId/indexing'
     | '/_app/p/$projectId/keywords'
     | '/_app/p/$projectId/local-seo'
@@ -1506,6 +1518,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdDomainRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/flow': {
+      id: '/_app/p/$projectId/flow'
+      path: '/flow'
+      fullPath: '/p/$projectId/flow'
+      preLoaderRoute: typeof AppPProjectIdFlowRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/indexing': {
       id: '/_app/p/$projectId/indexing'
       path: '/indexing'
@@ -1850,6 +1869,7 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdCrawlersRoute: typeof AppPProjectIdCrawlersRoute
   AppPProjectIdDiscoveryRoute: typeof AppPProjectIdDiscoveryRoute
   AppPProjectIdDomainRoute: typeof AppPProjectIdDomainRoute
+  AppPProjectIdFlowRoute: typeof AppPProjectIdFlowRoute
   AppPProjectIdIndexingRoute: typeof AppPProjectIdIndexingRoute
   AppPProjectIdKeywordsRoute: typeof AppPProjectIdKeywordsRoute
   AppPProjectIdLocalSeoRoute: typeof AppPProjectIdLocalSeoRouteWithChildren
@@ -1882,6 +1902,7 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdCrawlersRoute: AppPProjectIdCrawlersRoute,
   AppPProjectIdDiscoveryRoute: AppPProjectIdDiscoveryRoute,
   AppPProjectIdDomainRoute: AppPProjectIdDomainRoute,
+  AppPProjectIdFlowRoute: AppPProjectIdFlowRoute,
   AppPProjectIdIndexingRoute: AppPProjectIdIndexingRoute,
   AppPProjectIdKeywordsRoute: AppPProjectIdKeywordsRoute,
   AppPProjectIdLocalSeoRoute: AppPProjectIdLocalSeoRouteWithChildren,

@@ -18,7 +18,10 @@ export const VISIT_PARTS = [
   },
 ] as const;
 
-const NOT_MEANT: Record<NonNullable<DiscoveryRow["notMeantToRank"]>, string> = {
+export const NOT_MEANT: Record<
+  NonNullable<DiscoveryRow["notMeantToRank"]>,
+  string
+> = {
   noindex: "Has noindex",
   redirect: "Redirects",
   canonical: "Canonical elsewhere",

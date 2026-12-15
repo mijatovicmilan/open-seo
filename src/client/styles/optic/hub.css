@@ -18,3 +18,409 @@
   flex-wrap: wrap;
   row-gap: 8px;
 }
+
+/* Growth hub, Flow (fork feature): the funnel from found to paying. Four
+   steps a row in a panel of usual width, eight when the panel is wide, one
+   under another on phones. Every row of a step has a fixed height, so a
+   ghost, an empty step and a step with numbers line up and nothing moves
+   when the flow lands. Hairlines between steps come from --l (left) and
+   --t (top), set per layout. */
+.o-flow {
+  container-type: inline-size;
+}
+.o-flow-sub {
+  min-height: 16px;
+  margin: 4px 0 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-flow-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-flow-step {
+  --l: var(--o-line);
+  --t: transparent;
+  position: relative;
+  display: grid;
+  grid-template-rows: 20px 32px 32px 16px 32px 16px;
+  grid-template-areas: "head" "value" "unit" "chg" "next" "src";
+  row-gap: 6px;
+  min-width: 0;
+  padding: 16px var(--o-pad);
+  box-shadow:
+    inset 1px 0 0 var(--l),
+    inset 0 1px 0 var(--t);
+}
+.o-flow-step[data-empty] {
+  grid-template-areas: "head" "reason" "reason" "fix" "fix" "src";
+}
+.o-flow-step:nth-child(4n + 1) {
+  --l: transparent;
+}
+.o-flow-step:nth-child(n + 5) {
+  --t: var(--o-line);
+}
+.o-flow-step:not([data-ghost], [data-selected]):hover {
+  background: var(--o-hover);
+}
+.o-flow-step[data-selected] {
+  background: var(--o-sel);
+  box-shadow:
+    inset 0 2px 0 var(--o-accent),
+    inset 1px 0 0 var(--l);
+}
+.o-flow-step:has(.o-flow-pick:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--o-focus);
+}
+.o-flow-head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  gap: 0 6px;
+  height: 20px;
+  min-width: 0;
+  overflow: hidden;
+}
+.o-flow-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+/* The whole step is the button's hit area; the fix link sits above it. */
+button.o-flow-pick::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.o-flow-n {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--o-fill);
+  color: var(--o-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-flow-step[data-selected] .o-flow-n {
+  background: var(--o-accent);
+  color: #fff;
+}
+.o-flow-badge {
+  height: 16px;
+  font-size: 10.5px;
+}
+.o-flow-badge[data-tone="warn"] {
+  background: var(--o-warn-tint);
+  color: var(--o-warn);
+}
+.o-flow-badge[data-tone="bad"] {
+  background: var(--o-bad-tint);
+  color: var(--o-bad);
+}
+.o-flow-v {
+  grid-area: value;
+  overflow: hidden;
+  color: var(--o-ink);
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.o-flow-step[data-dim] .o-flow-v {
+  color: var(--o-ink-3);
+}
+.o-flow-unit,
+.o-flow-clamp,
+.o-flow-reason,
+.o-flow-fix > * {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.o-flow-unit {
+  grid-area: unit;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-flow-chg {
+  grid-area: chg;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.o-flow-delta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--o-ink-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.o-flow-delta svg {
+  width: 12px;
+  height: 12px;
+}
+.o-flow-delta[data-tone="good"] {
+  color: var(--o-good);
+}
+.o-flow-delta[data-tone="bad"] {
+  color: var(--o-bad);
+}
+.o-flow-next {
+  grid-area: next;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-flow-next > svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  color: var(--o-ink-3);
+}
+.o-flow-next b {
+  color: var(--o-ink);
+  font-weight: 600;
+}
+.o-flow-src {
+  grid-area: src;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-flow-reason {
+  grid-area: reason;
+  -webkit-line-clamp: 3;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-flow-fix {
+  grid-area: fix;
+  min-width: 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-flow-fix > * {
+  -webkit-line-clamp: 3;
+}
+.o-flow-fix-link {
+  position: relative;
+  z-index: 1;
+  color: var(--o-accent-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.o-flow-fix-link svg {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+.o-flow-fix-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-flow-fix-link:focus-visible {
+  border-radius: var(--o-r-xs);
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-flow-drop {
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  column-gap: var(--o-lead-gap);
+  align-items: start;
+  min-height: 52px;
+  margin: 0;
+  padding: 16px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  text-wrap: pretty;
+}
+.o-flow-drop > svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--o-warn);
+}
+.o-flow-drop > .o-ghost {
+  grid-column: 2;
+  margin-top: 4px;
+}
+@container (min-width: 1360px) {
+  .o-flow-steps {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .o-flow-step:nth-child(4n + 1) {
+    --l: var(--o-line);
+  }
+  .o-flow-step:first-child {
+    --l: transparent;
+  }
+  .o-flow-step:nth-child(n + 5) {
+    --t: transparent;
+  }
+}
+@container (max-width: 560px) {
+  .o-flow-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-flow-step {
+    --l: transparent;
+    --t: var(--o-line);
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 32px 32px 32px 16px;
+    grid-template-areas: "head value" "unit chg" "next next" "src src";
+    column-gap: 12px;
+    padding: 14px var(--o-pad);
+  }
+  .o-flow-step:first-child {
+    --t: transparent;
+  }
+  .o-flow-step[data-empty] {
+    grid-template-areas: "head head" "reason reason" "fix fix" "src src";
+  }
+  .o-flow-chg {
+    align-self: start;
+    justify-content: flex-end;
+  }
+  .o-flow-reason {
+    -webkit-line-clamp: 2;
+    font-size: var(--o-t-xs);
+    line-height: 16px;
+  }
+  .o-flow-fix > * {
+    -webkit-line-clamp: 2;
+  }
+  /* The range and the drop-off wrap on phones: their ghosts hold the
+     lines the text usually takes. */
+  .o-flow-sub {
+    min-height: 32px;
+  }
+  .o-flow-drop {
+    min-height: 92px;
+  }
+}
+
+/* The open step's details: sources, days counted and notes. */
+.o-flow-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 32px;
+  padding: 16px var(--o-pad) var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-flow-facts h3 {
+  margin: 0;
+}
+.o-flow-facts ul {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-flow-facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.o-flow-facts li > .o-dot {
+  margin-top: 5px;
+}
+
+/* One page's flow at the top of the Discovery drawer. */
+.o-flow-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 8px 0 0;
+}
+@media (min-width: 640px) {
+  .o-flow-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.o-flow-cell {
+  min-width: 0;
+}
+.o-flow-cell dt {
+  overflow: hidden;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.o-flow-cell dd {
+  height: 20px;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--o-ink);
+  font-size: var(--o-t-md);
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.o-flow-cell dd.o-nil {
+  color: var(--o-ink-3);
+}
+.o-flow-cell dd.o-flow-cell-chg {
+  height: 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 400;
+}

@@ -18,6 +18,7 @@ import {
   SparkleIcon,
   // Fork addition (FORK-CHANGES.md): Seenly growth hub screens.
   CompassIcon,
+  FunnelSimpleIcon,
   RobotIcon,
   ListChecksIcon,
   UsersThreeIcon,
@@ -117,6 +118,7 @@ const projectNavItems = [
     label: "Discovery",
     icon: CompassIcon,
   },
+  { to: "/p/$projectId/flow" as const, label: "Flow", icon: FunnelSimpleIcon },
   { to: "/p/$projectId/crawlers" as const, label: "Crawlers", icon: RobotIcon },
   {
     to: "/p/$projectId/indexing" as const,
@@ -195,6 +197,7 @@ export function getProjectNavGroups(projectId: string) {
       label: "Seenly",
       items: [
         byPath("/p/$projectId/discovery"),
+        byPath("/p/$projectId/flow"),
         byPath("/p/$projectId/traffic"),
         byPath("/p/$projectId/crawlers"),
         byPath("/p/$projectId/indexing"),

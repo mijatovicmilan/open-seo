@@ -11,12 +11,13 @@ import {
   CRAWLER_RANGES,
   type CrawlerRange,
 } from "@/types/schemas/hub-crawlers";
-import { CrawlerChart } from "./CrawlerChart";
+import { CrawlerChart, dayLabel } from "./CrawlerChart";
 import { AI_KINDS, share, type CrawlerOverview } from "./crawlerQueries";
 
 // Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): the
 // screen's summary: how much crawling, how much of it AI, what came back,
-// and the days stacked by kind of bot.
+// and the days stacked by kind of bot. When the stored days start inside
+// the range (a new zone is backfilled over a few runs), it says so.
 
 const STATUS_SHOWN = ["2xx", "3xx", "4xx", "5xx"] as const;
 const STATUS_LABEL = {
@@ -25,6 +26,19 @@ const STATUS_LABEL = {
   "4xx": "Client errors",
   "5xx": "Server errors",
 } as const;
+
+const RETENTION =
+  "Cloudflare's Free plan keeps 31 days of request data, so the longest range is 28 days.";
+
+/** What the range really covers, and why it stops at 28 days. */
+function coverageNote(data: CrawlerOverview): string {
+  const { dataFrom, loading } = data.coverage;
+  if (!dataFrom || dataFrom <= data.range.from) return RETENTION;
+  const from = dayLabel(dataFrom);
+  return loading
+    ? `Data from ${from}; older days are still loading. ${RETENTION}`
+    : `Cloudflare has crawler data from ${from} on. ${RETENTION}`;
+}
 
 function Metric({
   label,
@@ -85,6 +99,8 @@ export function CrawlerSummary({
   const ai = sumKinds(AI_KINDS);
   const search = sumKinds(["search_engine"]);
   const errors = data ? data.status["4xx"] + data.status["5xx"] : null;
+  const dataFrom = data?.coverage.dataFrom ?? null;
+  const partial = data && dataFrom && dataFrom > data.range.from;
 
   return (
     <Panel labelledBy="crawler-summary">
@@ -117,8 +133,9 @@ export function CrawlerSummary({
           title="No crawler requests yet"
           divider
         >
-          Cloudflare is connected. The hourly sync fills this in with the last
-          30 days; Refresh now under Integrations → Sources runs it at once.
+          Cloudflare is connected. The hourly sync fills this in with the 31
+          days Cloudflare keeps; Refresh now under Integrations → Sources runs
+          it at once.
         </SectionMessage>
       ) : (
         <div className="px-(--o-pad) pb-(--o-pad)">
@@ -126,7 +143,7 @@ export function CrawlerSummary({
             <Metric
               label="Crawler requests"
               value={total}
-              unit={`in ${days} days`}
+              unit={partial ? `since ${dayLabel(dataFrom)}` : `in ${days} days`}
             />
             <Metric
               label="AI crawlers"
@@ -161,9 +178,14 @@ export function CrawlerSummary({
             })}
           </p>
           {data ? (
-            <CrawlerChart daily={daily} today={data.range.to} />
+            <>
+              <CrawlerChart daily={daily} today={data.range.to} />
+              <p className="mt-3 text-xs leading-4 text-(--o-ink-2)">
+                {coverageNote(data)}
+              </p>
+            </>
           ) : (
-            <div style={{ height: 228 }} aria-hidden />
+            <div style={{ height: 256 }} aria-hidden />
           )}
         </div>
       )}

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { utcDay } from "../hubDb";
 import type * as CloudflareApi from "./cloudflareApi";
 import { findZone, readGroups, readLimits } from "./cloudflareApi";
 import { CrawlerSyncService } from "./CrawlerSyncService";
@@ -76,17 +77,17 @@ describe("CrawlerSyncService.sync", () => {
       .mock.calls.map(([input]) =>
         "date" in input.window ? input.window.date : "",
       );
-    // Newest first, the already-read 10th skipped, eight days at most.
-    expect(days).toEqual([
+    // Newest first, the already-read 10th skipped, 16 days at most.
+    expect(days).toHaveLength(16);
+    expect(days.slice(0, 6)).toEqual([
       "2026-12-15",
       "2026-12-14",
       "2026-12-13",
       "2026-12-12",
       "2026-12-11",
       "2026-12-09",
-      "2026-12-08",
-      "2026-12-07",
     ]);
+    expect(days.at(-1)).toBe("2026-11-29");
     expect(vi.mocked(readGroups).mock.calls[0]?.[0].hosts).toEqual([
       "example.com",
       "www.example.com",
@@ -107,17 +108,14 @@ describe("CrawlerSyncService.sync", () => {
     // Today and yesterday are still settling: not marked read.
     expect(ctx.saveState).toHaveBeenCalledWith({
       zone: { host: "example.com", id: "z1", name: "example.com" },
-      readDays: [
-        "2026-12-07",
-        "2026-12-08",
-        "2026-12-09",
-        "2026-12-10",
-        "2026-12-11",
-        "2026-12-12",
-        "2026-12-13",
-      ],
+      // Nov 29 to Dec 13.
+      readDays: Array.from({ length: 15 }, (_, day) =>
+        utcDay(new Date(Date.UTC(2026, 10, 29 + day))),
+      ),
+      // The zone keeps 31 days, back to Nov 15: 14 older days still to read.
+      olderDaysLeft: 14,
     });
-    expect(result.message).toContain("older days to read next");
+    expect(result.message).toContain("14 older days to read next");
   });
 
   it("reads a day hour by hour when it overflows a page", async () => {

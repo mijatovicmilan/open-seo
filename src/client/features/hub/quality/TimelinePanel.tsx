@@ -15,7 +15,8 @@ import { shortDay, type QualityAnnotation } from "./qualityQueries";
 
 // Seenly growth hub, area F (Quality): every annotation of the last six
 // months, newest first: releases, new errors, error spikes, Core Web
-// Vitals changes, and whatever other sources mark.
+// Vitals changes, and whatever other sources mark; the mobile app's marks
+// say so in place of a page.
 
 const PAGE_SIZE = 15;
 
@@ -64,11 +65,14 @@ const COLUMNS: GridColumn<QualityAnnotation>[] = [
     header: "Page",
     width: "minmax(80px, 180px)",
     hideBelow: 720,
-    cell: (note) => (
-      <span className="truncate" title={note.path ?? "Whole site"}>
-        {note.path ?? <span className="text-(--o-ink-3)">Whole site</span>}
-      </span>
-    ),
+    cell: (note) => {
+      const where = note.scope === "app" ? "Mobile app" : "Whole site";
+      return (
+        <span className="truncate" title={note.path ?? where}>
+          {note.path ?? <span className="text-(--o-ink-3)">{where}</span>}
+        </span>
+      );
+    },
   },
 ];
 

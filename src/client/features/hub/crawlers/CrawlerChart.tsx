@@ -24,7 +24,7 @@ const TICK = {
   fill: "var(--o-ink-3)",
 };
 
-function dayLabel(date: string) {
+export function dayLabel(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",

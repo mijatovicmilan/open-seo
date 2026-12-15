@@ -19,7 +19,8 @@ import { CrawlersRepository, type CrawlerDailyRow } from "./CrawlersRepository";
 // Cloudflare sync. Each run re-reads the last three UTC days (today is still
 // filling, and Cloudflare's late rows settle within a day), then fills older
 // days it has never read, newest first, back to the oldest day the zone's
-// plan keeps. A day is one query unless it has more groups than a page
+// plan keeps (31 days on the Free plan), so a new zone is filled in about
+// three runs. A day is one query unless it has more groups than a page
 // holds; then it is read hour by hour. Every run stays within a query budget
 // so a full tick of projects stays under Cloudflare's 300 queries per 5
 // minutes.
@@ -27,21 +28,23 @@ import { CrawlersRepository, type CrawlerDailyRow } from "./CrawlersRepository";
 export type CloudflareConfig = { zoneId?: string };
 
 const RECENT_DAYS = 3;
-const MAX_DAYS_PER_RUN = 8;
+const MAX_DAYS_PER_RUN = 16;
 const MAX_QUERIES_PER_RUN = 40;
 const MAX_PATH_LENGTH = 1024;
 
-const stateSchema = z
+export const crawlerStateSchema = z
   .object({
     zone: z
       .object({ host: z.string(), id: z.string(), name: z.string() })
       .optional(),
     /** Days read once they were final (two days old or more). */
     readDays: z.array(z.string()).optional(),
+    /** Older days the zone keeps that no run has read yet. */
+    olderDaysLeft: z.number().optional(),
   })
   .catch({});
 
-type CrawlerState = z.infer<typeof stateSchema>;
+type CrawlerState = z.infer<typeof crawlerStateSchema>;
 
 /** The days a run reads, newest first: the recent ones always, then days
  *  never read, back to the first whole day the zone still keeps. */
@@ -184,7 +187,7 @@ async function sync(
   ctx: HubRunContext<CloudflareConfig>,
 ): Promise<HubRunResult> {
   const { site, token } = siteOf(ctx);
-  const state = stateSchema.parse(ctx.state ?? {});
+  const state = crawlerStateSchema.parse(ctx.state ?? {});
   const zone = await resolveZone(token, site, ctx.config, state);
   const limits = await readLimits(token, zone.id);
   const plan = planDays(ctx.now, limits.notOlderThan, state.readDays ?? []);
@@ -235,10 +238,14 @@ async function sync(
     ],
     (a, b) => a.localeCompare(b),
   );
-  await ctx.saveState({ zone, readDays } satisfies CrawlerState);
+  const left = plan.pending + (plan.days.length - read.length);
+  await ctx.saveState({
+    zone,
+    readDays,
+    olderDaysLeft: left,
+  } satisfies CrawlerState);
 
   const requests = rows.reduce((sum, row) => sum + row.requests, 0);
-  const left = plan.pending + (plan.days.length - read.length);
   const parts = [
     `${requests.toLocaleString("en-US")} crawler requests over ${read.length} ${read.length === 1 ? "day" : "days"}`,
   ];

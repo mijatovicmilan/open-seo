@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt, lte, or, sum } from "drizzle-orm";
+import { and, asc, eq, gte, lt, lte, ne, or, sum } from "drizzle-orm";
 import { db } from "@/db";
 import {
   gscDailyPages,
@@ -8,6 +8,7 @@ import {
   hubTrafficDaily,
   hubUrlInspections,
 } from "@/db/schema";
+import { MONITORING_OPERATOR } from "@/shared/trafficSources";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the day
 // series the page drawer, the change read and the inbox need. The area
@@ -169,14 +170,20 @@ async function clicksOnPage(
     );
 }
 
-/** The paths each stored source ever saw: crawled, visited, shown in
- *  Google's AI features, and the URLs Search Console showed. */
+/** The paths each stored source ever saw: crawled (uptime monitors left
+ *  out), visited, shown in Google's AI features, and the URLs Search
+ *  Console showed. */
 async function seenPaths(projectId: string) {
   const [crawled, visited, aiShown, searchShown] = await Promise.all([
     db
       .selectDistinct({ path: hubCrawlerDaily.path })
       .from(hubCrawlerDaily)
-      .where(eq(hubCrawlerDaily.projectId, projectId)),
+      .where(
+        and(
+          eq(hubCrawlerDaily.projectId, projectId),
+          ne(hubCrawlerDaily.operator, MONITORING_OPERATOR),
+        ),
+      ),
     db
       .selectDistinct({ path: hubTrafficDaily.path })
       .from(hubTrafficDaily)

@@ -3,7 +3,9 @@ import { z } from "zod";
 // Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): the
 // Crawlers screen's requests, and the groups it shows crawlers in.
 
-export const CRAWLER_RANGES = [7, 14, 30] as const;
+/** Cloudflare keeps request analytics for 31 days on the Free plan, so the
+ *  longest range is four whole weeks. */
+export const CRAWLER_RANGES = [7, 28] as const;
 export type CrawlerRange = (typeof CRAWLER_RANGES)[number];
 
 /** A bot's role, with undeclared bots split into the ones that look like
@@ -18,7 +20,7 @@ export const CRAWLER_KINDS = [
 ] as const;
 export type CrawlerKind = (typeof CRAWLER_KINDS)[number];
 
-const rangeSchema = z.union([z.literal(7), z.literal(14), z.literal(30)]);
+const rangeSchema = z.union([z.literal(7), z.literal(28)]);
 
 export const crawlerOverviewSchema = z.object({
   projectId: z.string().min(1),

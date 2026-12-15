@@ -1,4 +1,5 @@
 import { normalizeHost } from "@/shared/hubPath";
+import { MONITORING_OPERATOR } from "@/shared/trafficSources";
 import { AI_CHANNEL } from "@/types/schemas/hub-traffic";
 import { CrawlersRepository } from "../crawlers/CrawlersRepository";
 import { utcDay, utcDaysBefore } from "../hubDb";
@@ -30,6 +31,7 @@ const ERROR_DAYS = 7;
 const SEARCH_DAYS = 45;
 const ANNOTATION_DAYS = 60;
 const ANNOTATION_LIMIT = 500;
+const DAY_MS = 86_400_000;
 
 export async function runInsights(
   project: HubProject,
@@ -65,6 +67,7 @@ export async function runInsights(
         project.id,
         utcDaysBefore(now, ANNOTATION_DAYS),
         ANNOTATION_LIMIT,
+        "web",
       ),
       InsightsRepository.list(project.id),
     ]);
@@ -77,6 +80,7 @@ export async function runInsights(
     { crawls: number; "4xx": number; "5xx": number; bots: Set<string> }
   >();
   for (const row of errorRows) {
+    if (row.operator === MONITORING_OPERATOR) continue;
     const entry = errors.get(row.path) ?? {
       crawls: 0,
       "4xx": 0,
@@ -146,8 +150,21 @@ export async function runInsights(
     };
   });
 
+  // Only the days with crawler data count: a new zone is backfilled over
+  // a few runs.
+  const crawls = joined.range.crawls;
+  const dataFrom = joined.crawlersDataFrom;
+  const crawlDays = dataFrom
+    ? Math.round(
+        (Date.parse(crawls.end) -
+          Date.parse(dataFrom > crawls.start ? dataFrom : crawls.start)) /
+          DAY_MS,
+      ) + 1
+    : 0;
+
   const candidates = runInsightRules({
     now,
+    crawlDays,
     connected: {
       sitemap: sources.sitemap,
       cloudflare: sources.crawlers,

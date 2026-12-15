@@ -19,6 +19,28 @@ import {
 const PER_RUN = 100;
 const CONCURRENCY = 2;
 
+/** Why Bing stopped the run, in plain words (Bing's own messages are codes
+ *  like "ThrottleHost"). */
+function haltReason(error: BingApiError): string {
+  switch (error.code) {
+    case BING_ERROR.throttleUser:
+    case BING_ERROR.throttleHost:
+      return "Bing asked us to slow down; the rest are checked on the next run";
+    case BING_ERROR.invalidApiKey:
+      return "Bing rejected the API key: copy it again from Bing Webmaster Tools → Settings → API access";
+    case BING_ERROR.notAuthorized:
+      return "Bing says the API key's account can't read this site: verify the site with that account";
+    case BING_ERROR.userBlocked:
+      return "Bing has blocked the API key's account";
+    default:
+      return `Bing stopped the run: ${error.message}`;
+  }
+}
+
+const isThrottle = (error: BingApiError) =>
+  error.code === BING_ERROR.throttleUser ||
+  error.code === BING_ERROR.throttleHost;
+
 export async function syncBingIndex(input: {
   projectId: string;
   now: Date;
@@ -71,11 +93,19 @@ export async function syncBingIndex(input: {
 
   const stopped = halt.error;
   if (rows.length === 0 && stopped) {
-    throw new HubSetupError(`Bing Webmaster Tools: ${stopped.message}`);
+    // A throttle is no setup problem: the next run picks up.
+    if (isThrottle(stopped)) {
+      return {
+        rowsWritten: 0,
+        message:
+          "Bing asked us to slow down; the pages are checked on the next run.",
+      };
+    }
+    throw new HubSetupError(`${haltReason(stopped)}.`);
   }
   const crawled = rows.filter((row) => row.lastCrawledAt).length;
   const parts = [`${rows.length} pages checked, ${crawled} crawled by Bing`];
   if (failed > 0) parts.push(`${failed} failed`);
-  if (stopped) parts.push(`stopped early: ${stopped.message}`);
+  if (stopped) parts.push(haltReason(stopped));
   return { rowsWritten: rows.length, message: parts.join(", ") };
 }

@@ -9,11 +9,14 @@ import {
   type CrawlerRange,
 } from "@/types/schemas/hub-crawlers";
 import { utcDay, utcDaysBefore } from "../hubDb";
+import { HubRepository } from "../repositories/HubRepository";
 import { type HttpStatusClass } from "./crawlerClassify";
 import { CrawlersRepository } from "./CrawlersRepository";
+import { crawlerStateSchema } from "./CrawlerSyncService";
 
 // Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): what the
-// Crawlers screen shows, for the last 7, 14 or 30 UTC days up to today.
+// Crawlers screen shows, for the last 7 or 28 UTC days up to today, and
+// how far back the stored days reach.
 
 const MAX_PAGES = 1000;
 
@@ -57,16 +60,35 @@ export type CrawlerBot = {
   status: StatusCounts;
 };
 
+/** The first day with crawler data, and whether the sync still has older
+ *  days to read (a new zone is backfilled over a few runs). */
+async function getCoverage(projectId: string) {
+  const [dataFrom, rows] = await Promise.all([
+    CrawlersRepository.firstDate(projectId),
+    HubRepository.listProjectConnectorRows(projectId),
+  ]);
+  const row = rows.find((entry) => entry.connector === "cloudflare");
+  let state: unknown = null;
+  try {
+    state = row?.state ? JSON.parse(row.state) : null;
+  } catch {
+    // Written by the sync as JSON; anything else reads as nothing left.
+  }
+  const { olderDaysLeft } = crawlerStateSchema.parse(state ?? {});
+  return { dataFrom, loading: (olderDaysLeft ?? 0) > 0 };
+}
+
 async function getOverview(
   projectId: string,
   days: CrawlerRange,
   now = new Date(),
 ) {
   const range = rangeOf(days, now);
-  const [statusRows, pageCounts, dailyRows] = await Promise.all([
+  const [statusRows, pageCounts, dailyRows, coverage] = await Promise.all([
     CrawlersRepository.botStatusTotals(projectId, range.from, range.to),
     CrawlersRepository.botPageCounts(projectId, range.from, range.to),
     CrawlersRepository.dailyTotals(projectId, range.from, range.to),
+    getCoverage(projectId),
   ]);
 
   const bots = new Map<string, CrawlerBot>();
@@ -101,6 +123,7 @@ async function getOverview(
   const list = sort([...bots.values()], (a, b) => b.requests - a.requests);
   return {
     range,
+    coverage,
     hasData: list.length > 0,
     requests: list.reduce((total, bot) => total + bot.requests, 0),
     status,

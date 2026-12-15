@@ -8,6 +8,7 @@ import {
   Panel,
   PanelHead,
   SectionMessage,
+  Seg,
   type GridColumn,
 } from "@/client/components/optic";
 import {
@@ -24,8 +25,9 @@ import {
 import { RunState } from "./SourceStates";
 
 // Seenly growth hub, area F (Quality): Sentry. New errors and errors that
-// came back per day over two weeks, with releases and spikes marked, then
-// the issues seen in the last 30 days.
+// came back per day over two weeks, with releases and spikes marked, for
+// the site or, when one of its Sentry projects is the mobile app, for the
+// app; then the issues seen in the last 30 days.
 
 const DAYS = 14;
 const PAGE_SIZE = 10;
@@ -115,9 +117,17 @@ export function ErrorsPanel({
   data: QualityOverview;
 }) {
   const [page, setPage] = useState(1);
+  const [scope, setScope] = useState<"web" | "app">("web");
+  const hasApp = data.annotations.some(
+    (note) => note.source === "sentry" && note.scope === "app",
+  );
+  const shownScope = hasApp ? scope : "web";
   const sentry = useMemo(
-    () => data.annotations.filter((note) => note.source === "sentry"),
-    [data.annotations],
+    () =>
+      data.annotations.filter(
+        (note) => note.source === "sentry" && note.scope === shownScope,
+      ),
+    [data.annotations, shownScope],
   );
 
   const keys = useMemo(() => lastDays(DAYS), []);
@@ -150,7 +160,9 @@ export function ErrorsPanel({
     }));
   }, [keys, sentry]);
 
-  const hasData = data.issues.length > 0 || sentry.length > 0;
+  const hasData =
+    data.issues.length > 0 ||
+    data.annotations.some((note) => note.source === "sentry");
   const pageCount = Math.max(1, Math.ceil(data.issues.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const shown = data.issues.slice(
@@ -174,7 +186,24 @@ export function ErrorsPanel({
 
   return (
     <Panel labelledBy="q-errors">
-      <PanelHead id="q-errors" title="Errors" />
+      <PanelHead
+        id="q-errors"
+        title="Errors"
+        actions={
+          hasApp ? (
+            <Seg
+              size="sm"
+              label="Errors of"
+              value={shownScope}
+              onChange={setScope}
+              options={[
+                { value: "web", label: "Site" },
+                { value: "app", label: "Mobile app" },
+              ]}
+            />
+          ) : undefined
+        }
+      />
       <div className="o-ov-top pt-0">
         <dl className="o-metrics mt-0">
           {[

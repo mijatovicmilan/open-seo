@@ -1,9 +1,5 @@
 import { sort } from "remeda";
-import {
-  rank,
-  type InsightCandidate,
-  type InsightStatus,
-} from "./insightRules";
+import type { InsightCandidate, InsightStatus } from "./insightRules";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): an
 // insight's lifecycle. A run updates known keys in place (the owner's
@@ -12,6 +8,10 @@ import {
 // where each stands (snoozes that ran out, expiry when nobody looked).
 
 const DAY_MS = 86_400_000;
+
+/** What an insight is worth per unit of effort: the inbox's order. */
+export const rank = (insight: { value: number; effort: number }) =>
+  insight.value / Math.max(1, insight.effort);
 
 /** New insights shown per rolling week; the rest wait for the next slots. */
 export const WEEKLY_CAP = 15;

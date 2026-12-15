@@ -5,8 +5,8 @@ import { HubRepository } from "../repositories/HubRepository";
 import { HubSetupError } from "../types";
 import { loadPage } from "./discoveryPage";
 import { loadPages } from "./discoveryPages";
-import { insightState, type InsightState } from "./insightLifecycle";
-import { rank, type InsightEvidence } from "./insightRules";
+import { insightState, rank, type InsightState } from "./insightLifecycle";
+import type { InsightEvidence } from "./insightRules";
 import { InsightsRepository, type InsightRow } from "./InsightsRepository";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the

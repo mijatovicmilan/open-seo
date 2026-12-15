@@ -1,4 +1,4 @@
-import { sort } from "remeda";
+import { sort, unique } from "remeda";
 import type {
   HUB_INSIGHT_SEVERITIES,
   HUB_INSIGHT_STATUSES,
@@ -9,6 +9,7 @@ import type {
   NotMeantToRank,
 } from "../index/pageStatus";
 import { addDays } from "../hubDb";
+import { rank } from "./insightLifecycle";
 import type { DaySeries } from "./changeRead";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
@@ -117,10 +118,6 @@ export type RuleInput = {
 // judged over at least a week of crawler data.
 const MIN_AI_CRAWLS = 10;
 const MIN_CRAWL_DAYS = 7;
-// The site-wide AI insight names its busiest pages inline and keeps this
-// many in its evidence; Discovery's filter lists the rest.
-const AI_PAGES_INLINE = 3;
-const AI_PAGES_LISTED = 100;
 const MIN_BOT_ERRORS = 3;
 const MIN_ERROR_SHARE = 0.1;
 // A drop is two 14-day windows; it must hold on the last two days and
@@ -162,9 +159,8 @@ function dropAt(series: DaySeries | undefined, end: string) {
   return dropped ? { current, previous } : null;
 }
 
-/** AI bots read pages that no AI assistant sends visits to: one site-wide
- *  insight (its key never changes, so the owner's choice survives the page
- *  list changing), with the pages in its evidence. */
+/** Pages AI bots read and no AI assistant sends visits to: one site-wide
+ *  insight whose fixed key keeps the owner's choice as the pages change. */
 function aiUnvisited(input: RuleInput): InsightCandidate | null {
   if (!input.connected.cloudflare || !input.connected.traffic) return null;
   if (input.crawlDays < MIN_CRAWL_DAYS) return null;
@@ -180,28 +176,16 @@ function aiUnvisited(input: RuleInput): InsightCandidate | null {
   const top = read[0];
   if (!top) return null;
   const days = input.crawlDays;
-  const count = read.length === 1 ? "1 page" : `${read.length} pages`;
-  const botReads = new Map<string, number>();
-  for (const page of read) {
-    for (const bot of page.aiBots) {
-      botReads.set(bot, (botReads.get(bot) ?? 0) + 1);
-    }
-  }
-  const bots = sort(
-    [...botReads],
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
-  )
-    .slice(0, 3)
-    .map(([bot]) => bot);
-  const inline = read
-    .slice(0, AI_PAGES_INLINE)
-    .map((page) => `${page.path} (${page.aiCrawls})`);
+  // The busiest pages' bots first.
+  const bots = unique(read.flatMap((page) => page.aiBots)).slice(0, 3);
+  // Three inline, a hundred in the evidence, all in Discovery's filter.
+  const inline = read.slice(0, 3).map((p) => `${p.path} (${p.aiCrawls})`);
   const more = read.length - inline.length;
   return {
     key: "ai_unvisited",
     kind: "ai_unvisited",
     path: null,
-    title: `AI bots read ${count}, but no one came from AI`,
+    title: `AI bots read ${read.length === 1 ? "1 page" : `${read.length} pages`}, but no one came from AI`,
     body: `${bots.length > 0 ? list(bots) : "AI bots"} read ${read.length === 1 ? "it" : "each"} at least ${MIN_AI_CRAWLS} times in ${days} days, but no visit in 90 days came from an AI assistant. Most read: ${inline.join(", ")}${more > 0 ? ` and ${more} more` : ""}. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
     severity: "info",
     value: Math.min(60, 15 + top.aiCrawls),
@@ -217,7 +201,7 @@ function aiUnvisited(input: RuleInput): InsightCandidate | null {
         { label: "Visits from AI assistants, 90 days", value: 0 },
       ],
       pages: read
-        .slice(0, AI_PAGES_LISTED)
+        .slice(0, 100)
         .map((page) => ({ path: page.path, value: page.aiCrawls })),
     },
   };
@@ -482,6 +466,3 @@ export function runInsightRules(input: RuleInput): InsightCandidate[] {
   ].filter((candidate): candidate is InsightCandidate => candidate !== null);
   return sort(found, (a, b) => rank(b) - rank(a) || a.key.localeCompare(b.key));
 }
-
-export const rank = (insight: { value: number; effort: number }) =>
-  insight.value / Math.max(1, insight.effort);

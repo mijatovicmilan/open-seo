@@ -10,7 +10,6 @@ export type StoresOverview = Awaited<ReturnType<typeof getStoresOverview>>;
 export type StoreSummaryData = StoresOverview["stores"][number];
 export type StoreSourceRow = StoresOverview["sources"][number];
 export type StoreCampaignRow = StoresOverview["campaigns"][number];
-export type StoreTerritoryRow = StoresOverview["territories"][number];
 export type StoreId = StoreSummaryData["store"];
 export type StoreMetricKey =
   | "impressions"

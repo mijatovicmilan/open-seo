@@ -5,6 +5,7 @@
 // where the number comes from; the definition sits behind (i).
 import { type ReactNode, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { ChartLineIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { cssVars, Panel } from "@/client/components/optic";
 import { Ghost, InfoTip } from "@/client/features/dashboard/parts";
@@ -47,9 +48,13 @@ export type KpiTile = {
 function TileBody({
   tile,
   compareText,
+  charted,
 }: {
   tile: KpiTile;
   compareText: string;
+  /** The tile can be picked for the chart: a small chart mark says so,
+   *  so the tiles without one don't read as buttons. */
+  charted: boolean;
 }) {
   const state = tile.state ?? "ok";
   if (state === "loading") {
@@ -68,6 +73,9 @@ function TileBody({
         <span>{tile.label}</span>
         {tile.info ? (
           <InfoTip label={`About ${tile.label}`}>{tile.info}</InfoTip>
+        ) : null}
+        {charted ? (
+          <ChartLineIcon className="o-viz-tile-charted" aria-hidden />
         ) : null}
       </div>
       {state === "notConnected" || state === "noData" ? (
@@ -171,7 +179,11 @@ export function KpiBoard({
                   onClick={() => choose(tile.id)}
                 />
               ) : null}
-              <TileBody tile={tile} compareText={compareText} />
+              <TileBody
+                tile={tile}
+                compareText={compareText}
+                charted={canSelect}
+              />
             </li>
           );
         })}

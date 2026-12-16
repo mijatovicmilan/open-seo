@@ -9,43 +9,25 @@ import {
 } from "@phosphor-icons/react";
 import { cssVars } from "@/client/components/optic";
 import { PanelLink } from "@/client/features/dashboard/parts";
-import {
-  FLOW_CHANNEL_LABELS,
-  FLOW_CHANNELS,
-  type FlowChannel,
-} from "@/types/schemas/hub-flow";
 import { AI_CHANNEL } from "@/types/schemas/hub-traffic";
 import type { HubBreakdowns } from "../breakdownsQueries";
-import type { Flow } from "../flow/flowQueries";
 import type { TrafficOverview } from "../traffic/trafficQueries";
 import { BreakdownCard } from "../viz/BreakdownCard";
+import { channelColor, channelLabel } from "../viz/channels";
 import { CountryList } from "../viz/CountryList";
 import { Delta } from "../viz/Delta";
 import { RankList, type RankRow } from "../viz/RankList";
 import { WorldMap } from "../viz/WorldMap";
-import { OVERVIEW_DAYS, stepOf } from "./overviewModel";
+import { OVERVIEW_DAYS } from "./overviewModel";
 
 // Seenly growth hub, dashboard overview (fork feature, see
 // FORK-CHANGES.md): where visits come from, what they land on, from which
 // countries and on which devices, as two by two cards of rank lists.
+// Channels are the Traffic screen's, named and coloured as there.
 // Countries and devices are PostHog's visits when the sync has stored
 // them, Search Console's clicks (or impressions while there are no clicks)
-// otherwise, and as a second tab.
-
-/** One colour per channel, the same wherever channels are drawn here. */
-const CHANNEL_COLOR: Record<FlowChannel, string> = {
-  ai: "var(--o-chart-7)",
-  google: "var(--o-chart-3)",
-  bing: "var(--o-chart-1)",
-  other_search: "var(--o-chart-4)",
-  direct: "var(--o-chart-2)",
-  referral_social: "var(--o-chart-5)",
-  other: "var(--o-chart-other)",
-  unknown: "var(--o-chart-other)",
-};
-
-const isChannel = (key: string): key is FlowChannel =>
-  FLOW_CHANNELS.some((channel) => channel === key);
+// otherwise, and as a second tab. A row without visits in the range is
+// left out, whatever it had before.
 
 const dot = (color: string) => (
   <i className="o-dot" style={cssVars({ "--c": color })} aria-hidden />
@@ -53,31 +35,24 @@ const dot = (color: string) => (
 
 const range = `in the last ${OVERVIEW_DAYS} days`;
 
-function channelRows(flow: Flow): RankRow[] {
-  const visited = stepOf(flow, "visited");
-  return visited.metrics.flatMap((metric) =>
-    isChannel(metric.key) &&
-    (metric.key === "ai" || (metric.value ?? 0) + (metric.previous ?? 0) > 0)
-      ? [
-          {
-            key: metric.key,
-            label: FLOW_CHANNEL_LABELS[metric.key],
-            icon: dot(CHANNEL_COLOR[metric.key]),
-            value: metric.value ?? 0,
-            sub: (
-              <Delta
-                delta={{
-                  current: metric.value,
-                  previous: metric.previous,
-                  better: "up",
-                  partial: visited.partial,
-                }}
-              />
-            ),
-          },
-        ]
-      : [],
-  );
+function channelRows(traffic: TrafficOverview): RankRow[] {
+  return traffic.channels
+    .filter((row) => row.sessions > 0)
+    .map((row) => ({
+      key: row.channel,
+      label: channelLabel(row.channel),
+      icon: dot(channelColor(row.channel)),
+      value: row.sessions,
+      sub: (
+        <Delta
+          delta={{
+            current: row.sessions,
+            previous: row.previous,
+            better: "up",
+          }}
+        />
+      ),
+    }));
 }
 
 const DEVICE_ICON: Record<string, typeof DesktopIcon> = {
@@ -119,14 +94,18 @@ function searchCountries(
     .filter((row) => row.value > 0);
 }
 
+type VisitRow = HubBreakdowns["visits"]["country"][number];
+
+/** PostHog rows with visits in the range. */
+const visitRows = (rows: VisitRow[] | undefined) =>
+  (rows ?? []).filter((row) => row.current.sessions > 0);
+
 export function OverviewBreakdowns({
   projectId,
-  flow,
   traffic,
   breakdowns,
 }: {
   projectId: string;
-  flow: Flow | null;
   traffic: TrafficOverview | undefined;
   breakdowns: HubBreakdowns | undefined;
 }) {
@@ -146,12 +125,12 @@ export function OverviewBreakdowns({
 
   const visits = breakdowns?.visits;
   const search = breakdowns?.search;
-  const hasVisitCountries = (visits?.country.length ?? 0) > 0;
-  const hasVisitDevices = (visits?.device.length ?? 0) > 0;
+  const hasVisitCountries = visitRows(visits?.country).length > 0;
+  const hasVisitDevices = visitRows(visits?.device).length > 0;
   const country = searchMeasure(search?.country ?? []);
   const device = searchMeasure(search?.device ?? []);
   const countryRows = hasVisitCountries
-    ? (visits?.country ?? []).map((row) => ({
+    ? visitRows(visits?.country).map((row) => ({
         code: row.key,
         value: row.current.sessions,
         sub: (
@@ -214,28 +193,30 @@ export function OverviewBreakdowns({
   const searchDevices = (search?.device ?? [])
     .map((row) => deviceRow(row.key, device.value(row)))
     .filter((row) => row.value > 0);
+  // The first tab keeps its id while the data lands, so the card opens
+  // on Visits like Countries rather than staying on the loading tab.
   const deviceTabs = [
-    ...(hasVisitDevices
-      ? [
-          {
-            id: "visits",
-            label: "Visits",
-            content: (
-              <RankList
-                rows={(visits?.device ?? []).map((row) =>
-                  deviceRow(row.key, row.current.sessions),
-                )}
-                labelHead="Device"
-                valueHead="Visits"
+    {
+      id: "list",
+      label: hasVisitDevices ? "Visits" : "Search",
+      content: hasVisitDevices ? (
+        <RankList
+          rows={visitRows(visits?.device).map((row) => ({
+            ...deviceRow(row.key, row.current.sessions),
+            sub: (
+              <Delta
+                delta={{
+                  current: row.current.sessions,
+                  previous: row.previous.sessions,
+                  better: "up",
+                }}
               />
             ),
-          },
-        ]
-      : []),
-    {
-      id: "search",
-      label: "Search",
-      content: (
+          }))}
+          labelHead="Device"
+          valueHead="Visits"
+        />
+      ) : (
         <RankList
           rows={searchDevices}
           labelHead="Device"
@@ -245,6 +226,22 @@ export function OverviewBreakdowns({
         />
       ),
     },
+    ...(hasVisitDevices
+      ? [
+          {
+            id: "search",
+            label: "Search",
+            content: (
+              <RankList
+                rows={searchDevices}
+                labelHead="Device"
+                valueHead={device.head}
+                empty={noSearch}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -264,10 +261,11 @@ export function OverviewBreakdowns({
             label: "Channels",
             content: (
               <RankList
-                rows={flow ? channelRows(flow) : []}
+                rows={traffic ? channelRows(traffic) : []}
                 labelHead="Channel"
                 valueHead="Visits"
-                loading={!flow}
+                title="All channels"
+                loading={!traffic}
                 empty={`No visits ${range}.`}
               />
             ),

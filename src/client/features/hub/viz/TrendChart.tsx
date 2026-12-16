@@ -6,6 +6,7 @@
 // axis lines, tabular numbers, one shared tooltip with current, previous
 // and change.
 import { type ReactNode, useId, useMemo } from "react";
+import { reverse } from "remeda";
 import {
   Area,
   CartesianGrid,
@@ -80,19 +81,28 @@ const TICK = {
   fill: "var(--o-ink-3)",
 };
 
+const positive = (point: TrendPoint | undefined, key: string) =>
+  (point?.values[key] ?? 0) > 0;
+
 /** Values per series as drawn: shares in percent mode, split into the
  *  solid part and the dashed part that carries on from the last complete
- *  point, so the line has no gap. */
+ *  point, so the line has no gap. Stacked, each series also gets its
+ *  band's top edge (`__edge_solid`, `__edge_dash`), drawn only where the
+ *  band has height on that day or next to it: a band of 0 would otherwise
+ *  lay its colour over the edge of the band below, and the top series
+ *  would outline the total. */
 function toRows(
   points: TrendPoint[],
   series: TrendSeries[],
   percent: boolean,
+  stacked: boolean,
 ): Row[] {
   return points.map((point, index) => {
     const total = series.reduce(
       (sum, s) => sum + (point.values[s.key] ?? 0),
       0,
     );
+    const before = points[index - 1];
     const next = points[index + 1];
     const dashed = Boolean(point.partial) || Boolean(next?.partial);
     const row: Row = {
@@ -101,6 +111,7 @@ function toRows(
       __total: total,
       __prev: percent ? null : (point.previous ?? null),
     };
+    let top = 0;
     for (const s of series) {
       const raw = point.values[s.key] ?? null;
       const value =
@@ -108,6 +119,17 @@ function toRows(
       row[`${s.key}__raw`] = raw;
       row[`${s.key}__solid`] = point.partial ? null : value;
       row[`${s.key}__dash`] = dashed ? value : null;
+      if (!stacked) continue;
+      top += value ?? 0;
+      const edge =
+        value !== null &&
+        (positive(point, s.key) ||
+          positive(before, s.key) ||
+          positive(next, s.key))
+          ? top
+          : null;
+      row[`${s.key}__edge_solid`] = point.partial ? null : edge;
+      row[`${s.key}__edge_dash`] = dashed ? edge : null;
     }
     return row;
   });
@@ -149,6 +171,29 @@ function svgId(key: string): string {
   return key.replace(/[^\w-]/g, "_");
 }
 
+/** Stacked: a band's own top edge, drawn over all the fills. */
+function edgeLine(s: TrendSeries, part: "solid" | "dash") {
+  return (
+    <Line
+      key={`${s.key}-${part}-edge`}
+      dataKey={`${s.key}__edge_${part}`}
+      type="monotone"
+      stroke={s.color}
+      strokeWidth={2}
+      strokeOpacity={part === "dash" ? 0.7 : 1}
+      strokeDasharray={part === "dash" ? "4 4" : undefined}
+      dot={false}
+      activeDot={
+        part === "dash"
+          ? false
+          : { r: 4, strokeWidth: 2, stroke: "var(--o-slab-solid)" }
+      }
+      connectNulls={false}
+      isAnimationActive={false}
+    />
+  );
+}
+
 export function TrendChart({
   points,
   series,
@@ -167,9 +212,11 @@ export function TrendChart({
   const { containerRef, width } = useChartWidth();
   const gradientId = useId().replace(/:/g, "");
   const isStacked = stacked || percent;
+  const area = kind === "area";
+  const edges = area && isStacked;
   const rows = useMemo(
-    () => toRows(points, series, percent),
-    [points, series, percent],
+    () => toRows(points, series, percent, edges),
+    [points, series, percent, edges],
   );
   const scale = useMemo(
     () => yScale(rows, series, isStacked, percent),
@@ -204,7 +251,6 @@ export function TrendChart({
     );
   }
 
-  const area = kind === "area";
   const shape = (s: TrendSeries, part: "solid" | "dash") => {
     const dash = part === "dash";
     const key = `${s.key}-${part}`;
@@ -227,6 +273,7 @@ export function TrendChart({
       <Area
         key={key}
         {...common}
+        {...(edges ? { stroke: "none", activeDot: false } : {})}
         stackId={isStacked ? part : undefined}
         fill={`url(#${gradientId}-${svgId(s.key)})`}
         fillOpacity={dash ? 0.5 : 1}
@@ -337,6 +384,12 @@ export function TrendChart({
             ) : null}
             {series.map((s) => shape(s, "solid"))}
             {hasPartial ? series.map((s) => shape(s, "dash")) : null}
+            {/* Top band first: where a thin band's edge meets the one
+                below, the bigger band's colour stays on top. */}
+            {edges ? reverse(series).map((s) => edgeLine(s, "solid")) : null}
+            {edges && hasPartial
+              ? reverse(series).map((s) => edgeLine(s, "dash"))
+              : null}
           </ComposedChart>
         ) : null}
       </div>

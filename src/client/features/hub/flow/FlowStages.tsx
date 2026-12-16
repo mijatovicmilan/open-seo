@@ -40,19 +40,23 @@ import {
 // impressions, visits, people); a stage without its source stays in place,
 // hatched, with its fix. Clicking a stage opens its drawer.
 
-/** Bars scale to the biggest number of their unit. */
-function unitMax(steps: ViewStep[]): Record<StageUnit, number> {
-  const max: Record<StageUnit, number> = {
-    pages: 0,
-    impressions: 0,
-    visits: 0,
-    people: 0,
-  };
-  for (const step of steps) {
-    const unit = STAGE_UNIT[step.id];
-    if (!step.empty) max[unit] = Math.max(max[unit], step.value ?? 0);
-  }
-  return max;
+/** The stage a bar is measured against: the first stage with a number
+ *  in its unit's section (Found, Shown, Visited, Signed up), drawn
+ *  outlined at full width. Store sits beside the path, so it is its own.
+ *  A bar never compares across units: 2 accounts are not 52 pages. */
+function scaleOf(steps: ViewStep[], index: number): ViewStep | null {
+  const step = steps[index];
+  if (!step || step.id === "store") return step ?? null;
+  const unit = STAGE_UNIT[step.id];
+  return (
+    steps.find(
+      (entry) =>
+        STAGE_UNIT[entry.id] === unit &&
+        entry.id !== "store" &&
+        !entry.empty &&
+        entry.value !== null,
+    ) ?? null
+  );
 }
 
 const width = (value: number, max: number) =>
@@ -62,12 +66,14 @@ function Separator({ unit, first }: { unit: StageUnit; first: boolean }) {
   return (
     <li className="o-flw-sep">
       <span>{UNIT_LABEL[unit]}</span>
-      {first ? null : (
-        <InfoTip label={`About the shares into ${UNIT_LABEL[unit]}`}>
-          The stages above and below this line count different things, so the
-          share across it is a ratio, not tracked users.
-        </InfoTip>
-      )}
+      <InfoTip label={`About the ${UNIT_LABEL[unit]} bars`}>
+        Bars compare stages within a section only: its first stage is the
+        outlined bar, the ones after it are their share of it, with what dropped
+        faint.
+        {first
+          ? null
+          : " The stages above and below this line count different things, so the share across it is a ratio, not tracked users."}
+      </InfoTip>
     </li>
   );
 }
@@ -76,22 +82,24 @@ function StageRow({
   projectId,
   steps,
   index,
-  max,
   drop,
   onOpen,
 }: {
   projectId: string;
   steps: ViewStep[];
   index: number;
-  max: Record<StageUnit, number>;
   drop: ViewStep | null;
   onOpen: (id: FlowStepId) => void;
 }) {
   const step = steps[index];
   if (!step) return null;
   const unit = STAGE_UNIT[step.id];
+  const scale = scaleOf(steps, index);
+  const max = scale?.value ?? 0;
+  const isScale = scale === step;
   const from = fromStage(steps, index);
   const ghost =
+    !isScale &&
     from &&
     !from.empty &&
     STAGE_UNIT[from.id] === unit &&
@@ -104,6 +112,7 @@ function StageRow({
   return (
     <li
       className="o-flw-row"
+      data-unit={unit}
       data-empty={empty ? "" : undefined}
       data-dim={step.split ? undefined : ""}
     >
@@ -158,13 +167,13 @@ function StageRow({
             {ghost ? (
               <span
                 className="o-flw-ghost"
-                style={cssVars({ "--w": width(ghost, max[unit]) })}
+                style={cssVars({ "--w": width(ghost, max) })}
               />
             ) : null}
             <span
               className="o-flw-bar"
-              data-unit={unit}
-              style={cssVars({ "--w": width(step.value ?? 0, max[unit]) })}
+              data-scale={isScale ? "" : undefined}
+              style={cssVars({ "--w": width(step.value ?? 0, max) })}
             />
           </>
         )}
@@ -260,7 +269,6 @@ export function FlowStages({
     step?: FlowStepId;
   }) => void;
 }) {
-  const max = steps ? unitMax(steps) : null;
   const [from, to] = drop ? dropPair(drop) : ["", ""];
   return (
     <Panel className="o-flw" labelledBy="hub-flow-title">
@@ -283,7 +291,7 @@ export function FlowStages({
               onChange={(next) => onView({ days: next })}
               options={FLOW_RANGES.map((value) => ({
                 value,
-                label: `${value}d`,
+                label: `${value} days`,
               }))}
             />
           </span>
@@ -317,12 +325,11 @@ export function FlowStages({
           return (
             <Fragment key={id}>
               {sep}
-              {steps && max ? (
+              {steps ? (
                 <StageRow
                   projectId={projectId}
                   steps={steps}
                   index={index}
-                  max={max}
                   drop={drop}
                   onOpen={(step) => onView({ step })}
                 />

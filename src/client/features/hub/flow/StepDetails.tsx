@@ -42,7 +42,7 @@ const COLUMNS: GridColumn<Metric>[] = [
   {
     id: "value",
     header: "This range",
-    width: "112px",
+    width: "96px",
     align: "end",
     cell: (metric) => (
       <span className="o-tnum text-(--o-ink)">
@@ -53,7 +53,7 @@ const COLUMNS: GridColumn<Metric>[] = [
   {
     id: "previous",
     header: "Before",
-    width: "96px",
+    width: "88px",
     align: "end",
     hideBelow: 420,
     cell: (metric) => (
@@ -63,7 +63,8 @@ const COLUMNS: GridColumn<Metric>[] = [
   {
     id: "change",
     header: "Change",
-    width: "80px",
+    // Fits "↑1,093%".
+    width: "96px",
     align: "end",
     help: `Against the range before: ${CHANGE_RULE}.`,
     cell: (metric) => {

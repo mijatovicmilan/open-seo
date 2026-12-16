@@ -237,11 +237,14 @@ function summary(rows: SourceHealth[]): string {
   return parts.filter(Boolean).join(" · ");
 }
 
-function GhostBody() {
+/** The panel's shape while it loads: as many source rows as will come
+ *  (the catalogue's size until the sources land), so nothing below
+ *  moves when they do. */
+function GhostBody({ rows }: { rows: number }) {
   return (
     <div aria-hidden>
       <ul className="o-ovw-todo">
-        {[56, 44, 64].map((width) => (
+        {[56, 44, 64, 48].map((width) => (
           <li key={width}>
             <Ghost width={`${width}%`} height={8} />
           </li>
@@ -249,7 +252,7 @@ function GhostBody() {
       </ul>
       <h3 className="o-hub-sub px-(--o-pad)">Sources</h3>
       <ul className="o-ovw-sources">
-        {[0, 1, 2, 3, 4, 5].map((index) => (
+        {Array.from({ length: rows }, (_, index) => (
           <li key={index}>
             <Ghost width={`${40 + (index % 3) * 10}%`} height={8} />
           </li>
@@ -259,11 +262,15 @@ function GhostBody() {
   );
 }
 
+/** The sources a project usually lists, for the first ghost. */
+const TYPICAL_SOURCE_ROWS = 18;
+
 export function DataHealthPanel({
   projectId,
   checklist,
   sources,
   newErrors,
+  ghostRows = TYPICAL_SOURCE_ROWS,
   error,
   onRetry,
   retrying,
@@ -276,6 +283,8 @@ export function DataHealthPanel({
   /** Sentry's new issues in the range, shown on its row; null while
    *  loading or unknown. */
   newErrors: number | null;
+  /** Source rows the ghost holds while loading. */
+  ghostRows?: number;
   error: unknown;
   onRetry: () => void;
   retrying: boolean;
@@ -307,7 +316,7 @@ export function DataHealthPanel({
           retrying={retrying}
         />
       ) : !sources ? (
-        <GhostBody />
+        <GhostBody rows={ghostRows} />
       ) : (
         <>
           {checklist ? (

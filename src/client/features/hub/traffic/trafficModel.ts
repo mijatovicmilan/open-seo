@@ -1,10 +1,11 @@
 import type { TrendPoint, TrendSeries } from "../viz/TrendChart";
 import {
   CHANNEL_COLORS,
+  channelLabel,
   OTHER_CHANNEL,
   OTHER_COLOR,
-  type TrafficOverview,
-} from "./trafficQueries";
+} from "../viz/channels";
+import type { TrafficOverview } from "./trafficQueries";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the
 // Traffic screen's numbers as the shared charts take them: channel series,
@@ -30,7 +31,7 @@ export function channelSeries(overview: TrafficOverview): TrendSeries[] {
   return [
     ...named.slice(0, room).map((entry) => ({
       key: seriesKey(entry.channel),
-      label: entry.channel,
+      label: channelLabel(entry.channel),
       color: entry.color,
     })),
     ...(hasOther

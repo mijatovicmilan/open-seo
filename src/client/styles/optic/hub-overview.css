@@ -349,6 +349,18 @@
   border-radius: 5px;
   box-shadow: inset 0 -1px 0 var(--o-line);
 }
+.o-flw-row {
+  --bar: var(--o-chart-1);
+}
+.o-flw-row[data-unit="impressions"] {
+  --bar: var(--o-chart-3);
+}
+.o-flw-row[data-unit="visits"] {
+  --bar: var(--o-chart-7);
+}
+.o-flw-row[data-unit="people"] {
+  --bar: var(--o-chart-5);
+}
 .o-flw-ghost,
 .o-flw-bar {
   position: absolute;
@@ -360,29 +372,18 @@
   border-radius: 5px;
 }
 .o-flw-ghost {
-  background: color-mix(in oklab, var(--o-chart-1) 20%, transparent);
+  background: color-mix(in oklab, var(--bar) 18%, transparent);
 }
 .o-flw-bar {
-  background: var(--o-chart-1);
+  background: var(--bar);
   transition: width 240ms ease;
 }
-.o-flw-bar[data-unit="impressions"] {
-  background: var(--o-chart-3);
-}
-.o-flw-bar[data-unit="visits"] {
-  background: var(--o-chart-7);
-}
-.o-flw-bar[data-unit="people"] {
-  background: var(--o-chart-6);
-}
-.o-flw-row:has(.o-flw-bar[data-unit="impressions"]) .o-flw-ghost {
-  background: color-mix(in oklab, var(--o-chart-3) 16%, transparent);
-}
-.o-flw-row:has(.o-flw-bar[data-unit="visits"]) .o-flw-ghost {
-  background: color-mix(in oklab, var(--o-chart-7) 18%, transparent);
-}
-.o-flw-row:has(.o-flw-bar[data-unit="people"]) .o-flw-ghost {
-  background: color-mix(in oklab, var(--o-chart-6) 16%, transparent);
+/* The section's first stage, the scale the bars after it are measured
+ * against: outlined, so a full bar of 2 accounts never reads like a full
+ * bar of 52 pages. */
+.o-flw-bar[data-scale] {
+  background: color-mix(in oklab, var(--bar) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--bar);
 }
 /* A stage without its source: hatched, with its fix on the bar. */
 .o-flw-hatch {

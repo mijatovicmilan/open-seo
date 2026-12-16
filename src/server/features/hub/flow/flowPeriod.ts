@@ -29,8 +29,8 @@ import { tallyPage, type FlowPageTally } from "./flowPages";
 // Seenly growth hub, Flow (fork feature, see FORK-CHANGES.md): one range's
 // numbers, read through the area repositories and services, site-wide or
 // for one page. Each source keeps its own days: UTC for crawls, stores and
-// revenue, the analytics zone for visits, and each search engine's days
-// up to its newest one (Search Console and Bing report days late).
+// revenue, the analytics zone for visits, and search up to Google's newest
+// final day (Bing on the same days), or Bing's newest without Google.
 
 const DAY_MS = 86_400_000;
 const PAGE_LIMIT = 5_000;
@@ -89,12 +89,21 @@ export async function loadSearchSeries(
     start: addDays(utcDay(now), -(2 * days + 14)),
     end: utcDay(now),
   };
-  const [google, bing, ai] = await Promise.all([
+  const [google, bing, ai, gscState] = await Promise.all([
     GscHistoryRepository.listDailyTotals(projectId),
     BingRepository.listDays(projectId, lookback),
     GscAiRepository.listDays(projectId, lookback),
+    GscHistoryRepository.getSyncState(projectId),
   ]);
-  return { google, bing, ai };
+  // Google's days end at its newest final day, as on Search Insights and
+  // the dashboard's Search panel (resolveInsightRange): a half-reported
+  // day is left out, so the numbers agree everywhere.
+  const settled = gscState?.settledThrough ?? addDays(utcDay(now), -3);
+  return {
+    google: google.filter((row) => row.date <= settled),
+    bing,
+    ai,
+  };
 }
 
 export type FlowPeriodContext = {
@@ -237,7 +246,8 @@ export async function loadPeriod(
   const utc = windowOf(utcDay(ctx.now), days, offset);
   const zone = windowOf(zonedDay(ctx.now, ctx.timeZone), days, offset);
   const google = windowFrom(series.google, days, offset);
-  const bing = windowFrom(series.bing, days, offset);
+  // Bing on Google's days when both report, as the Search panel joins them.
+  const bing = google ?? windowFrom(series.bing, days, offset);
   const ai = windowFrom(series.ai, days, offset);
   const pages: FlowPageTally | null = !path && offset === 0 ? new Map() : null;
   const from = zonedDayStart(zone.start, ctx.timeZone);
@@ -284,7 +294,9 @@ export async function loadPeriod(
     tallyPage(pages, row.path, "crawls", row.requests);
     read.all.add(row.path);
     if (kind === "search_engine") read.search.add(row.path);
-    if (AI_KINDS.has(kind)) read.ai.add(row.path);
+    // AI reads leave out the unconfirmed "probably AI" bots, as the
+    // overview's AI reads and the Crawlers screen's AI numbers do.
+    if (AI_KINDS.has(kind) && kind !== "probably_ai") read.ai.add(row.path);
   }
 
   const visits = emptyChannels();

@@ -197,7 +197,10 @@ function storeGap(state: FlowSourceState, hasData: boolean): FlowEmpty | null {
       state.dataThrough === null
         ? `${state.label}: ${state.lastRun?.message ?? "no reports yet."}`
         : `${state.label} has no reports in this range.`,
-    fix: "Nothing to do: reports arrive by themselves",
+    fix:
+      state.dataThrough === null
+        ? "Waiting for first store reports"
+        : "Waiting for store reports",
     href: null,
   };
 }

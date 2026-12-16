@@ -15,11 +15,8 @@ import {
   sessionTotals,
   singlePoints,
 } from "./trafficModel";
-import {
-  channelColor,
-  type FlowPeople,
-  type TrafficOverview,
-} from "./trafficQueries";
+import { channelColor, channelLabel } from "../viz/channels";
+import type { FlowPeople, TrafficOverview } from "./trafficQueries";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the top
 // of the Traffic screen. Visits, visitors, AI visits, clicks and signups
@@ -145,7 +142,7 @@ function visitsTrend(
       series: [
         {
           key: "visits",
-          label: filters.channel,
+          label: channelLabel(filters.channel),
           color: channelColor(filters.channel),
         },
       ],

@@ -15,7 +15,8 @@ import { Delta } from "../viz/Delta";
 import { fmtPercent } from "../viz/format";
 import { RankList, type RankRow } from "../viz/RankList";
 import { WorldMap } from "../viz/WorldMap";
-import { channelColor, type TrafficOverview } from "./trafficQueries";
+import { channelColor, channelLabel } from "../viz/channels";
+import type { TrafficOverview } from "./trafficQueries";
 import type { TrafficFilters } from "./TrafficBoard";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the
@@ -81,7 +82,7 @@ export function SourcesCard({
     .filter((row) => row.sessions > 0)
     .map((row) => ({
       key: row.channel,
-      label: row.channel,
+      label: channelLabel(row.channel),
       icon: dot(channelColor(row.channel)),
       value: row.sessions,
       sub: (

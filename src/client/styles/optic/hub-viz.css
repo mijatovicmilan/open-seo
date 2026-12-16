@@ -138,6 +138,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A tile that draws the chart: a faint mark in its corner. */
+.o-viz-tile-charted {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--o-ink-3);
+}
+.o-viz-tile[data-on] .o-viz-tile-charted {
+  color: var(--o-accent);
+}
 .o-viz-tile .o-dash-info {
   width: 20px;
   height: 20px;

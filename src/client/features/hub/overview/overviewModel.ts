@@ -163,7 +163,7 @@ const TILE_COLORS = {
   visits: "var(--o-chart-1)",
   search: "var(--o-chart-3)",
   ai: "var(--o-chart-7)",
-  signups: "var(--o-chart-6)",
+  signups: "var(--o-chart-5)",
   indexed: "var(--o-chart-4)",
   paying: "var(--o-chart-5)",
 } as const;
@@ -224,7 +224,7 @@ export function overviewTiles(
           better: "up",
           partial: shown.partial,
         },
-        info: `Google and Bing search clicks, each engine over its own reporting days (they report a few days late). ${fmtCount(shown.value)} search impressions.`,
+        info: `Google and Bing search clicks up to Google's newest final day, the Search panel's days (search engines report a few days late). ${fmtCount(shown.value)} search impressions.`,
         footer: searchFooter(shown),
         color: TILE_COLORS.search,
         ...trendOf(series?.clicks, "Search clicks", TILE_COLORS.search),

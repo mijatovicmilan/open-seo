@@ -15,6 +15,7 @@ import {
   PagesCard,
   SourcesCard,
 } from "../traffic/TrafficBreakdowns";
+import { channelLabel } from "../viz/channels";
 import { countryLabel } from "../viz/CountryList";
 import { FilterChips, useHubFilters } from "../viz/useHubFilters";
 import { flowOptions } from "../flow/flowQueries";
@@ -121,7 +122,7 @@ function TrafficContent({
           filters={filters.filters}
           names={{ channel: "Channel", country: "Country" }}
           format={(field, value) =>
-            field === "country" ? countryLabel(value) : value
+            field === "country" ? countryLabel(value) : channelLabel(value)
           }
           onRemove={filters.remove}
           onClear={filters.clear}

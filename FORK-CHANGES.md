@@ -194,8 +194,16 @@ upstream's version and re-apply the marked lines (each carries a
     source (AI assistants from the registry's referrers and `utm_source`),
     the first site event per `click_id` (any event name; the property is
     the standard) and the first `account_created` per `click_id`. First
-    run backfills 90 days, later runs re-read 3. Signups by entry channel
-    or by first or last page, with the Unknown share and why.
+    run backfills 90 days, later runs re-read 3. It also fills
+    `hub_traffic_dims_daily` with sessions by country, device, browser, OS,
+    entry referrer and `utm_source` (one HogQL read per 10 days, its own
+    backfill mark). The screen: KPI board (visits, visitors, AI visits,
+    clicks, signups) over the channel mix as stacked areas (counts or
+    shares), then Sources (channels, AI assistants, referrers, UTM), entry
+    pages, countries (list and map) and devices; a channel or country click
+    filters the screen (`?f=`), cards it does not narrow say so. Signups by
+    entry channel or by first or last page and CTA clicks by placement,
+    with the Unknown share and why behind (i).
   - **Stores**: App Store Connect Analytics Reports (ES256 key, one ongoing
     report request per app, which Apple lets only an Admin key create once;
     detailed Discovery and Engagement plus App Downloads, re-read over 14

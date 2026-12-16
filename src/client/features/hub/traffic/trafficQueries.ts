@@ -8,10 +8,18 @@ import type { FlowResult, FlowStep } from "../flow/flowQueries";
 
 export type TrafficOverview = Awaited<ReturnType<typeof getTrafficOverview>>;
 
-export function trafficOverviewOptions(projectId: string, days: TrafficRange) {
+/** `country` (ISO-2) adds that country's visits per day. */
+export function trafficOverviewOptions(
+  projectId: string,
+  days: TrafficRange,
+  country: string | null = null,
+) {
   return queryOptions({
-    queryKey: ["hubTraffic", projectId, days] as const,
-    queryFn: () => getTrafficOverview({ data: { projectId, days } }),
+    queryKey: ["hubTraffic", projectId, days, country] as const,
+    queryFn: () =>
+      getTrafficOverview({
+        data: { projectId, days, ...(country ? { country } : {}) },
+      }),
     staleTime: 60_000,
     // The range switch keeps the last numbers on screen until the new ones land.
     placeholderData: keepPreviousData,
@@ -38,17 +46,17 @@ export function flowPeople(
 }
 
 /** Channels with their own colour, in the order they stack; everything
- *  else is "Other". */
+ *  else is "Other". The same order as the hub's channel groups elsewhere
+ *  (AI first, then search, direct, referral, social). */
 export const CHANNEL_COLORS: ReadonlyArray<{ channel: string; color: string }> =
   [
-    { channel: AI_CHANNEL, color: "var(--chart-1)" },
-    { channel: "Organic Search", color: "var(--chart-2)" },
-    { channel: "Direct", color: "var(--chart-3)" },
-    { channel: "Referral", color: "var(--chart-4)" },
-    { channel: "Organic Social", color: "var(--chart-5)" },
+    { channel: AI_CHANNEL, color: "var(--o-chart-1)" },
+    { channel: "Organic Search", color: "var(--o-chart-2)" },
+    { channel: "Direct", color: "var(--o-chart-3)" },
+    { channel: "Referral", color: "var(--o-chart-4)" },
+    { channel: "Organic Social", color: "var(--o-chart-5)" },
   ];
-export const OTHER_COLOR =
-  "color-mix(in oklab, var(--o-ink-3) 55%, transparent)";
+export const OTHER_COLOR = "var(--o-chart-other)";
 export const OTHER_CHANNEL = "Other";
 
 export function channelColor(channel: string): string {

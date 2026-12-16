@@ -1,0 +1,74 @@
+/* Fork addition (FORK-CHANGES.md): the hub's Traffic screen
+   (src/client/features/hub/traffic/). The bar over the KPI board, the
+   channel-mix switch under its chart, channel dots and the corner note
+   of a card the filter does not narrow. */
+
+.o-hub-traffic-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  min-height: 32px;
+}
+.o-hub-traffic-bar > .o-viz-chips {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.o-hub-traffic-mode {
+  display: flex;
+  justify-content: flex-end;
+}
+.o-hub-traffic-mode[data-hidden] {
+  visibility: hidden;
+}
+
+/* Tiles as tall as a loaded one with its footnote, so nothing moves when
+   the numbers land. */
+.o-hub-traffic-board .o-viz-tile {
+  min-height: 130px;
+}
+/* The legend's line (two on a narrow board) while the chart loads. */
+.o-hub-traffic-legend-ghost {
+  height: 24px;
+}
+@container (max-width: 600px) {
+  .o-hub-traffic-legend-ghost {
+    height: 44px;
+  }
+}
+
+.o-hub-traffic-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.o-hub-traffic-scope {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* On a wide board the switch sits at the end of the legend's line. */
+@container (min-width: 900px) {
+  .o-hub-traffic-mode {
+    margin-top: -34px;
+  }
+}
+
+/* A card's footnote: one quiet line, the detail behind (i). */
+.o-hub-traffic-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 4px var(--o-pad) 14px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}

@@ -1,3 +1,5 @@
+import type { HubSource } from "../hubQueries";
+import { marksOf } from "../ServiceIcon";
 import { KpiBoard, type KpiTile } from "../viz/KpiBoard";
 import { fmtCount, fmtPercent } from "../viz/format";
 import { dayPoints } from "./revenueModel";
@@ -101,6 +103,7 @@ function metrics(currency: string): Metric[] {
 }
 
 export function RevenueBoard({
+  sources,
   days,
   currency,
   totals,
@@ -109,6 +112,8 @@ export function RevenueBoard({
   previousDaily,
   today,
 }: {
+  /** The connected billing sources, for the tiles' marks. */
+  sources: HubSource[];
   days: number;
   currency: string;
   /** undefined while the first answer loads. */
@@ -118,9 +123,8 @@ export function RevenueBoard({
   previousDaily: RevenueDayTotals[];
   today: string;
 }) {
-  // Six tiles leave no room for the words on each; the toolbar above
-  // says what the changes compare with.
-  const compareText = "";
+  const compareText = `vs prior ${days}d`;
+  const marks = marksOf(sources, "paddle", "revenuecat");
   const tiles = metrics(currency).map((metric): KpiTile => {
     if (!totals) {
       return {
@@ -139,6 +143,7 @@ export function RevenueBoard({
       value,
       format: metric.format ?? fmtCount,
       info: metric.info,
+      source: marks,
       delta: {
         current: metric.compare ? metric.compare(totals) : value,
         previous: previousTotals
@@ -161,12 +166,12 @@ export function RevenueBoard({
     };
   });
   return (
-    <div className="o-biz-kpi">
+    <>
       <KpiBoard label="Revenue numbers" compareText={compareText} tiles={tiles}>
         <p className="o-biz-foot">
           Days are UTC. Today is still coming in, drawn dashed.
         </p>
       </KpiBoard>
-    </div>
+    </>
   );
 }

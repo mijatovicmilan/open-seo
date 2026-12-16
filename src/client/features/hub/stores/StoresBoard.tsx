@@ -1,4 +1,6 @@
 import { Ghost } from "@/client/features/dashboard/parts";
+import type { HubSource } from "../hubQueries";
+import { marksOf } from "../ServiceIcon";
 import { KpiBoard, type KpiTile } from "../viz/KpiBoard";
 import { fmtDay, fmtPercent } from "../viz/format";
 import type { TrendSeries } from "../viz/TrendChart";
@@ -101,16 +103,19 @@ function conversionTile(
 
 export function StoresBoard({
   overview,
+  sources,
   days,
   connected,
 }: {
+  /** The connected store sources, for the tiles' marks. */
+  sources: HubSource[];
   /** undefined while the first answer loads. */
   overview: StoresOverview | undefined;
   days: number;
   /** The connected stores: the tiles to hold places for while loading. */
   connected: StoreId[];
 }) {
-  const compareText = `vs previous ${days} days`;
+  const compareText = `vs prior ${days}d`;
   if (!overview) {
     const labels = [
       "Downloads",
@@ -119,7 +124,7 @@ export function StoresBoard({
       ...(connected.includes("app_store") ? ["Redownloads"] : []),
     ];
     return (
-      <div className="o-biz-kpi">
+      <>
         <KpiBoard
           label="Store numbers"
           compareText={compareText}
@@ -132,7 +137,7 @@ export function StoresBoard({
         >
           <Ghost width={320} height={8} />
         </KpiBoard>
-      </div>
+      </>
     );
   }
   const stores = overview.stores;
@@ -159,16 +164,28 @@ export function StoresBoard({
       }),
     );
   }
+  // Each tile's stores: the two counts add both up, a conversion and
+  // redownloads are one store's.
+  for (const tile of tiles) {
+    const own = stores.find((store) => tile.id === `conversion-${store.store}`);
+    const ids =
+      tile.id === "redownloads"
+        ? ["app_store"]
+        : own
+          ? [own.store]
+          : stores.map((store) => store.store);
+    tile.source = marksOf(sources, ...ids);
+  }
   const through = stores
     .map((store) => `${STORE_LABEL[store.store]} ${fmtDay(store.dataThrough)}`)
     .join(" · ");
   return (
-    <div className="o-biz-kpi">
+    <>
       <KpiBoard label="Store numbers" compareText={compareText} tiles={tiles}>
         <p className="o-biz-foot">
           Reported through {through}. Store days arrive a day or two late.
         </p>
       </KpiBoard>
-    </div>
+    </>
   );
 }

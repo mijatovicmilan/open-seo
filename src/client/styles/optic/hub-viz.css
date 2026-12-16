@@ -84,14 +84,17 @@
   list-style: none;
 }
 /* Hairlines on every tile's left and top edge; the list clips the ones on
-   the outer edge, so any number of columns divides cleanly. */
+   the outer edge, so any number of columns divides cleanly. Each tile is
+   its own container: a narrow one puts the change on a line of its own,
+   decided by width alone, so a loading tile is as tall as a loaded one. */
 .o-viz-tile {
   position: relative;
+  container: o-tile / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
-  padding: 16px var(--o-pad) 14px;
+  padding: 12px var(--o-pad) 12px;
   box-shadow:
     -1px 0 0 var(--o-line),
     0 -1px 0 var(--o-line);
@@ -139,27 +142,45 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The source marks and the chart mark, at the line's end. */
+.o-viz-tile-end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-left: 2px;
+}
 /* A tile that draws the chart: a faint mark in its corner. */
 .o-viz-tile-charted {
   flex: none;
   width: 14px;
   height: 14px;
-  margin-left: auto;
   color: var(--o-ink-3);
 }
 .o-viz-tile[data-on] .o-viz-tile-charted {
   color: var(--o-accent);
 }
 .o-viz-tile .o-dash-info {
-  width: 20px;
-  height: 20px;
-  margin: -2px 0;
+  width: 18px;
+  height: 18px;
+  margin: -1px 0;
 }
 .o-viz-tile .o-dash-info svg {
   width: 13px;
   height: 13px;
 }
+/* The number, then its change and context on the same baseline. */
+.o-viz-tile-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+}
 .o-viz-tile-value {
+  flex: none;
+  min-height: 32px;
   font-size: var(--o-t-xl);
   font-weight: 600;
   line-height: 32px;
@@ -170,38 +191,43 @@
 .o-viz-tile-value.o-nil {
   color: var(--o-ink-3);
 }
-.o-viz-tile-change {
+/* The change and its context after the number; a narrow tile keeps the
+   change beside the number and puts the context on a line of its own. */
+.o-viz-tile-meta {
   display: flex;
-  align-items: center;
+  flex: 1 1 0;
+  align-items: baseline;
   gap: 6px;
-  min-height: 16px;
-  font-size: var(--o-t-xs);
-  line-height: 16px;
-  color: var(--o-ink-3);
-  white-space: nowrap;
-}
-.o-viz-tile-change > span:last-child {
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-.o-viz-tile-spark {
-  height: 24px;
-  margin-top: 4px;
+.o-viz-tile-line .o-viz-delta {
+  flex: none;
+  align-items: baseline;
 }
-.o-viz-tile-foot {
-  margin-top: auto;
-  padding-top: 6px;
+.o-viz-tile-line .o-viz-delta svg {
+  align-self: center;
+}
+.o-viz-tile-cmp {
+  min-width: 0;
   overflow: hidden;
   color: var(--o-ink-3);
   font-size: var(--o-t-xs);
   line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+@container o-tile (max-width: 199.98px) {
+  .o-viz-tile-meta {
+    display: contents;
+  }
+  .o-viz-tile-cmp {
+    flex-basis: 100%;
+    min-height: 16px;
+  }
 }
 .o-viz-tile-msg {
   color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  line-height: 16px;
 }
 .o-viz-tile-msg a {
   color: var(--o-accent-text);
@@ -210,8 +236,9 @@
 .o-viz-tile-msg a:hover {
   text-decoration: underline;
 }
-.o-viz-tile .o-ghost + .o-ghost {
-  margin-top: 12px;
+.o-viz-tile-spark {
+  height: 22px;
+  margin-top: 6px;
 }
 .o-viz-board-chart {
   padding: 16px var(--o-pad) 12px;
@@ -615,4 +642,12 @@ button.o-viz-rank-row:focus-visible {
 .o-viz-chips .o-chip .o-k::after {
   content: " is";
   color: var(--o-ink-3);
+}
+
+/* Recharts makes a chart's surface a Tab stop (its keyboard tooltip):
+   ring it like every other stop. */
+:is(.o-viz-board, .o-viz-chart, .o-hubc-chart) .recharts-surface:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+  border-radius: var(--o-r-sm);
 }

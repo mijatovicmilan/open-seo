@@ -28,6 +28,7 @@ import {
   type HealthStatus,
   type SourceHealth,
 } from "./overviewHealth";
+import { ServiceMark } from "../ServiceIcon";
 
 // Seenly growth hub, dashboard overview (fork feature, see
 // FORK-CHANGES.md): how complete the data is. What is missing to see the
@@ -190,6 +191,7 @@ function Sources({
             style={cssVars({ "--c": TONE_COLOR[row.status] })}
             aria-hidden
           />
+          <ServiceMark id={row.id} className="o-svc-mark o-ovw-src-mark" />
           <span className="o-ovw-src-name">{row.label}</span>
           {row.testData ? (
             <span

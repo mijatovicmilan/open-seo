@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { HubSource } from "../hubQueries";
+import { marksOf } from "../ServiceIcon";
 import { fmtCount } from "../viz/format";
 import { KpiBoard, type KpiTile } from "../viz/KpiBoard";
 import type { TrendPoint } from "../viz/TrendChart";
@@ -73,6 +75,7 @@ function windowed(rows: DayValue[]) {
 
 export function IndexBoard({
   overview,
+  sources,
   bingAi,
   projectId,
   inspectionConnected,
@@ -80,6 +83,8 @@ export function IndexBoard({
   aiConnected,
 }: {
   overview: IndexOverview;
+  /** The area's connected sources, for the tiles' marks. */
+  sources: HubSource[];
   bingAi: BingAiOverview | undefined;
   projectId: string;
   inspectionConnected: boolean;
@@ -130,6 +135,7 @@ export function IndexBoard({
   const tiles: KpiTile[] = [
     {
       id: "indexed",
+      source: marksOf(sources, "url_inspection"),
       label: "Indexed on Google",
       ...(inspectionConnected
         ? {
@@ -142,6 +148,7 @@ export function IndexBoard({
     },
     {
       id: "not-indexed",
+      source: marksOf(sources, "url_inspection"),
       label: "Not indexed",
       ...(inspectionConnected
         ? {
@@ -154,6 +161,7 @@ export function IndexBoard({
     },
     {
       id: "bing",
+      source: marksOf(sources, "bing_index"),
       label: "Bing proven",
       ...(bingConnected
         ? {
@@ -165,6 +173,7 @@ export function IndexBoard({
     },
     {
       id: "ai",
+      source: marksOf(sources, "gsc_ai"),
       label: "AI impressions",
       ...(!aiConnected
         ? notConnected("Search Console")
@@ -177,7 +186,6 @@ export function IndexBoard({
                 better: "up" as const,
               },
               compareText: ai.previous === null ? "last 28 days" : undefined,
-              footer: `Google · through ${shortDate(ai.end)}`,
               trend: {
                 previousLabel: "Previous 28 days",
                 series: [
@@ -206,6 +214,7 @@ export function IndexBoard({
     },
     {
       id: "bing-ai",
+      source: marksOf(sources, "bing_ai"),
       label: "Bing AI citations",
       ...(!bingAi
         ? { value: null, state: "loading" as const }
@@ -219,7 +228,6 @@ export function IndexBoard({
               },
               compareText:
                 citations.previous === null ? "last 28 days" : undefined,
-              footer: `through ${shortDate(citations.end)}`,
               trend: {
                 previousLabel: "Previous 28 days",
                 series: [
@@ -252,10 +260,10 @@ export function IndexBoard({
   const current =
     charted.find((tile) => tile.id === (selected ?? opening)) ?? charted[0];
   return (
-    <div className="o-hubc-board" data-marks="">
+    <div className="o-hubc-board">
       <KpiBoard
         label="Index numbers"
-        compareText="vs previous 28 days"
+        compareText="vs prior 28d"
         tiles={tiles}
         selected={selected ?? opening}
         onSelect={setSelected}

@@ -32,6 +32,8 @@ const loadingTiles: KpiTile[] = TILE_IDS.map((id) => ({
   label: "",
   value: null,
   state: "loading",
+  // The loaded tiles have sparklines: hold their place.
+  spark: [],
 }));
 
 /** One fixed line under the chart, so nothing moves when the numbers

@@ -111,7 +111,7 @@ describe("overviewTiles", () => {
     expect(byId.search).toMatchObject({
       value: 10,
       delta: { current: 10, previous: 1 },
-      footer: "2,068 impr.",
+      compareText: "2,068 impr.",
     });
     expect(byId.signups).toMatchObject({
       value: null,

@@ -151,6 +151,7 @@ function TrafficContent({
         <>
           <TrafficBoard
             projectId={projectId}
+            sources={[source]}
             overview={boardOverview}
             people={people}
             days={days}

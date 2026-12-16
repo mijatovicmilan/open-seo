@@ -29,20 +29,29 @@ secondary panels (tables, funnels)
 ## Components
 
 **`KpiBoard`** `{ tiles: KpiTile[]; compareText; selected?; onSelect?; chartHeight? = 260; label?; children? }`.
-`KpiTile`: `id, label, value: number | null, format?, delta?: { current, previous, better: "up"|"down"|"none", partial? }, compareText?, spark?: number[], color?, info?: ReactNode, footer?: ReactNode, state?: "ok"|"loading"|"notConnected"|"noData", cta?: { label, href }, reason?, trend?: TrendChartProps`.
-A tile is selectable (button, `aria-pressed`) when it has `trend` and state ok;
-a selectable tile shows a small chart mark, so the others don't read as buttons.
+`KpiTile`: `id, label, value: number | null, format?, delta?: { current, previous, better: "up"|"down"|"none", partial? }, change?: ReactNode, compareText?, spark?: number[], color?, info?: ReactNode, source?: ReactNode, state?: "ok"|"loading"|"notConnected"|"noData", cta?: { label, href }, reason?, trend?: TrendChartProps`.
+A tile is two lines: its name, (i) and, at the end, `source` (the hub's
+`ServiceIcon` marks, whose note says how fresh the data is); then the number
+with its change and `compareText` (or a tile's own context: "of 52 in
+sitemap") on one baseline. A tile narrower than 200px of content keeps the
+change beside the number and puts the context on a line under it, decided by
+width alone so a loading tile is as tall as a loaded one. `change` replaces
+the `Delta` (a rate's points). A tile is selectable (button, `aria-pressed`)
+when it has `trend` and state ok; when only some tiles are, the selectable
+ones without a sparkline show a small chart mark. When any tile has a
+`spark`, every tile holds the sparkline's row (a loading tile can pass `[]`).
+`KpiTileBody` renders one tile's content for a board with its own chart.
 
 ```tsx
 <KpiBoard
-  compareText="vs previous 28 days"
+  compareText="vs prior 28d"
   tiles={[
     {
       id: "visitors",
       label: "Visitors",
       value: 9812,
       delta: { current: 9812, previous: 8200, better: "up" },
-      footer: "PostHog · 5 min ago",
+      source: marksOf(sources, "posthog_traffic"),
       info: "People per day, summed.",
       trend: {
         points,

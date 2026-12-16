@@ -190,6 +190,7 @@ function RevenueContent({
         />
       </div>
       <RevenueBoard
+        sources={connected}
         days={days}
         currency={currency}
         totals={data ? periodTotals(daily) : undefined}

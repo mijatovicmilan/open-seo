@@ -8,7 +8,8 @@ import type {
   FlowViewChannel,
 } from "@/types/schemas/hub-flow";
 import { HubScreen } from "../HubScreen";
-import { SourceChips, type ChipSource } from "../SourceChips";
+import type { ChipSource } from "../ServiceIcon";
+import { SourceChips } from "../SourceChips";
 import { FlowPagesPanel } from "../flow/FlowPagesPanel";
 import { flowOptions, type Flow } from "../flow/flowQueries";
 import { FlowStages } from "../flow/FlowStages";

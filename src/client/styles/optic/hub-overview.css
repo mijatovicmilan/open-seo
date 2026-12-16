@@ -5,11 +5,8 @@
    health's compact lists, the stage bars and the stage drawer. */
 
 /* ═══════════════ Overview: the board ═══════════════ */
-/* Tiles and chart hold their loaded size while they load (a tile with
-   a sparkline, the chart with its legend), so nothing moves. */
-.o-ovw-board .o-viz-tile {
-  min-height: 164px;
-}
+/* The chart holds its loaded size while it loads (with its legend), so
+   nothing moves. */
 .o-ovw-board .o-viz-board-chart {
   min-height: 292px;
 }
@@ -191,6 +188,10 @@
 }
 .o-ovw-sources li .o-dot {
   flex: none;
+}
+.o-ovw-src-mark {
+  margin-right: -2px;
+  color: var(--o-ink-3);
 }
 .o-ovw-src-name {
   flex: none;

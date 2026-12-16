@@ -25,18 +25,20 @@
   list-style: none;
 }
 .o-disc-tiles > li {
+  position: relative;
+  container: o-tile / inline-size;
   min-width: 0;
   box-shadow:
     -1px 0 0 var(--o-line),
     0 -1px 0 var(--o-line);
 }
 /* The label, number and share lines are the KPI tiles' (hub-viz.css). */
-.o-disc-tiles button {
+.o-disc-tiles > li > button {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   width: 100%;
-  padding: 16px var(--o-pad) 14px;
+  padding: 12px var(--o-pad);
   border: 0;
   background: transparent;
   color: inherit;
@@ -44,17 +46,26 @@
   text-align: left;
   cursor: pointer;
 }
-.o-disc-tiles button:hover:not(:disabled) {
+.o-disc-tiles > li > button:hover:not(:disabled) {
   background: var(--o-hover);
 }
-.o-disc-tiles button:focus-visible {
+.o-disc-tiles > li > button:focus-visible {
   outline: 2px solid var(--o-focus);
   outline-offset: -2px;
 }
-.o-disc-tiles button:disabled {
+.o-disc-tiles > li > button:disabled {
   cursor: default;
 }
-.o-disc-tiles > li[data-on] button {
+/* The label leaves room for the source mark at the line's end. */
+.o-disc-tiles .o-viz-tile-label {
+  padding-right: 22px;
+}
+.o-disc-tile-src {
+  position: absolute;
+  top: 13px;
+  right: var(--o-pad);
+}
+.o-disc-tiles > li[data-on] > button {
   background: var(--o-sel);
   box-shadow: inset 0 -2px 0 var(--o-accent-line);
 }

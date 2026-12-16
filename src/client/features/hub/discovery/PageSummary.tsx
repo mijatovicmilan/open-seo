@@ -5,6 +5,7 @@ import {
   type DiscoveryFilter,
   type DiscoveryViewFilter,
 } from "@/types/schemas/hub-discovery";
+import { ServiceIcon } from "../ServiceIcon";
 import type { DiscoveryPagesData, DiscoveryRow } from "./discoveryQueries";
 import type { Sources } from "./pageColumns";
 
@@ -37,35 +38,42 @@ type Tile = {
   label: string;
   /** The source the count needs; off shows a dash. */
   source?: keyof Sources;
+  /** The connectors the count reads, for its mark. */
+  from: string[];
   help: string;
 };
 
 const TILES: Tile[] = [
   {
     id: "all",
+    from: ["sitemap"],
     label: "Pages",
     help: "Sitemap pages plus every page visited in the range.",
   },
   {
     id: "indexed",
+    from: ["url_inspection"],
     label: "Indexed by Google",
     source: "inspection",
     help: "Google's URL Inspection says the page is indexed, of the pages in the sitemap (the ones Google is asked to index).",
   },
   {
     id: "impressions",
+    from: ["search_console"],
     label: "Shown in Google",
     source: "search",
     help: "Pages with Search Console impressions in the range.",
   },
   {
     id: "visited",
+    from: ["posthog_traffic"],
     label: "Visited",
     source: "traffic",
     help: "Pages a session landed on in the range (PostHog).",
   },
   {
     id: "converts",
+    from: ["posthog_traffic"],
     label: "Brought signups",
     source: "traffic",
     help: "Pages credited with a signup, first or last page.",
@@ -115,6 +123,7 @@ export function PageSummary({
     }
     return value > 0 ? `${Math.round((value / total) * 100)}% of pages` : null;
   };
+  const fresh = data?.freshness.sources ?? [];
   return (
     <ul className="o-disc-tiles" aria-label="Pages by state">
       {TILES.map((tile) => {
@@ -134,19 +143,30 @@ export function PageSummary({
               <span className="o-viz-tile-label">
                 <span>{tile.label}</span>
               </span>
-              {!data ? (
-                <span className="o-viz-tile-value">
-                  <span className="o-ghost" style={{ width: 48, height: 20 }} />
-                </span>
-              ) : (
-                <span className={cn("o-viz-tile-value", off && "o-nil")}>
-                  {off ? "–" : fmtInt(value)}
-                </span>
-              )}
-              <span className="o-viz-tile-change">
-                <span>{line}</span>
+              <span className="o-viz-tile-line">
+                {!data ? (
+                  <span className="o-viz-tile-value">
+                    <span
+                      className="o-ghost"
+                      style={{ width: 48, height: 20 }}
+                    />
+                  </span>
+                ) : (
+                  <span className={cn("o-viz-tile-value", off && "o-nil")}>
+                    {off ? "–" : fmtInt(value)}
+                  </span>
+                )}
+                <span className="o-viz-tile-cmp">{line}</span>
               </span>
             </button>
+            {/* Beside the button, not in it: the mark is a button too. */}
+            <span className="o-disc-tile-src">
+              <ServiceIcon
+                sources={fresh.filter((source) =>
+                  tile.from.includes(source.id),
+                )}
+              />
+            </span>
           </li>
         );
       })}

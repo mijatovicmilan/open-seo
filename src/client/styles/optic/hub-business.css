@@ -375,9 +375,3 @@
   line-height: 20px;
   box-shadow: inset 0 1px 0 var(--o-line);
 }
-
-/* Loading tiles hold a loaded tile's height (label, number, change), so
-   the chart under them does not move when the numbers land. */
-.o-biz-kpi .o-viz-tile {
-  min-height: 106px;
-}

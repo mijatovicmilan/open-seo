@@ -2,6 +2,7 @@ import type { FlowStepId } from "@/types/schemas/hub-flow";
 import type { Flow, FlowStep } from "../flow/flowQueries";
 import type { KpiTile } from "../viz/KpiBoard";
 import type { TrendPoint } from "../viz/TrendChart";
+import { ServiceIcon } from "../ServiceIcon";
 import { fmtCount, fmtDay } from "../viz/format";
 import type { DaySeries } from "./overviewQueries";
 
@@ -49,42 +50,13 @@ export const SOURCE_ANCHOR: Record<string, string> = {
   bing: "#bing-webmaster",
 };
 
-/** "5m ago", "15h ago", "3d ago". */
-function ago(iso: string, now = Date.now()): string {
-  const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
-  if (minutes < 60) return minutes < 1 ? "just now" : `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
-}
-
-/** "PostHog · 15h ago": the step's first connected source and the age of
- *  its stalest one. */
-function freshness(step: FlowStep, ids?: string[]): string | null {
-  const synced = step.sources.filter(
-    (source) =>
-      source.connected &&
-      source.lastSuccessAt &&
-      (!ids || ids.includes(source.id)),
+/** The step's connected sources (of `ids`, when given) as marks. */
+function marks(step: FlowStep, ids?: string[]) {
+  const sources = step.sources.filter(
+    (source) => source.connected && (!ids || ids.includes(source.id)),
   );
-  const first = synced[0];
-  if (!first) return null;
-  const stalest = synced.reduce((a, b) =>
-    (a.lastSuccessAt ?? "") <= (b.lastSuccessAt ?? "") ? a : b,
-  );
-  const name = SHORT_NAMES[first.id] ?? first.label;
-  const more = synced.length > 1 ? ` +${synced.length - 1}` : "";
-  return `${name}${more} · ${ago(stalest.lastSuccessAt ?? "")}`;
+  return <ServiceIcon sources={sources} />;
 }
-
-const SHORT_NAMES: Record<string, string> = {
-  posthog: "PostHog",
-  posthog_traffic: "PostHog",
-  search_console: "GSC",
-  cloudflare: "Cloudflare",
-  url_inspection: "Inspection",
-  sitemap: "Sitemap",
-};
 
 /** The daily series as trend points, the range before as the grey line. */
 function trendPoints(series: DaySeries): TrendPoint[] {
@@ -146,16 +118,6 @@ function shortFix(fix: string): string {
   return fix.length > 26 ? "Set up" : fix;
 }
 
-/** "279 impr. · Dec 14": the impressions and the newest day Search
- *  Console reported. */
-function searchFooter(shown: FlowStep): string {
-  const through = shown.sources.find(
-    (source) => source.id === "search_console",
-  )?.dataThrough;
-  const impressions = `${fmtCount(shown.value)} impr.`;
-  return through ? `${impressions} · to ${fmtDay(through)}` : impressions;
-}
-
 const sum = (values: (number | null | undefined)[]) =>
   values.reduce<number>((total, value) => total + (value ?? 0), 0);
 
@@ -204,7 +166,7 @@ export function overviewTiles(
           partial: visited.partial,
         },
         info: `Sessions that landed on the site (PostHog), ${fmtCount(visited.byChannel?.current.ai ?? 0)} from AI assistants.`,
-        footer: freshness(visited),
+        source: marks(visited),
         color: TILE_COLORS.visits,
         ...trendOf(series?.visits, "Visits", TILE_COLORS.visits),
       };
@@ -225,7 +187,8 @@ export function overviewTiles(
           partial: shown.partial,
         },
         info: `Google and Bing search clicks up to Google's newest final day, the Search panel's days (search engines report a few days late). ${fmtCount(shown.value)} search impressions.`,
-        footer: searchFooter(shown),
+        compareText: `${fmtCount(shown.value)} impr.`,
+        source: marks(shown, ["search_console", "bing"]),
         color: TILE_COLORS.search,
         ...trendOf(series?.clicks, "Search clicks", TILE_COLORS.search),
       };
@@ -246,7 +209,7 @@ export function overviewTiles(
           partial: found.partial,
         },
         info: `Requests from AI crawlers: training, AI search and fetches for a user (Cloudflare, uptime monitors left out). ${fmtCount(metricOf(found, "pages_ai")?.value ?? 0)} pages read by AI crawlers.`,
-        footer: freshness(found),
+        source: marks(found),
         color: TILE_COLORS.ai,
         ...trendOf(series?.aiReads, "AI reads", TILE_COLORS.ai),
       };
@@ -264,7 +227,7 @@ export function overviewTiles(
           partial: signedUp.partial,
         },
         info: "Accounts created (the app's account_created event), credited to the click that led to them.",
-        footer: freshness(signedUp),
+        source: marks(signedUp),
         color: TILE_COLORS.signups,
         ...trendOf(series?.signups, "Signups", TILE_COLORS.signups),
       };
@@ -279,7 +242,7 @@ export function overviewTiles(
         compareText:
           sitemap !== null ? `of ${fmtCount(sitemap)} in sitemap` : "Today",
         info: "Sitemap pages Google has indexed today (URL Inspection). Index state has no history, so no change.",
-        footer: freshness(indexed, ["url_inspection"]),
+        source: marks(indexed, ["url_inspection"]),
         color: TILE_COLORS.indexed,
       };
 
@@ -296,9 +259,8 @@ export function overviewTiles(
           partial: paying.partial,
         },
         info: `New subscriptions in the range${paying.testData ? ". Test data: the billing source reads its sandbox" : ""}. Revenue and active subscriptions are on Revenue.`,
-        footer: paying.testData
-          ? `Sandbox · ${freshness(paying) ?? ""}`
-          : freshness(paying),
+        compareText: paying.testData ? "Sandbox data" : undefined,
+        source: marks(paying),
         color: TILE_COLORS.paying,
         ...trendOf(series?.paying, "New subscriptions", TILE_COLORS.paying),
       };

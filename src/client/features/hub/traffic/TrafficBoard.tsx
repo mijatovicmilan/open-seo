@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Seg } from "@/client/components/optic";
 import { AI_CHANNEL, type TrafficRange } from "@/types/schemas/hub-traffic";
-import { needHref } from "../hubQueries";
+import { needHref, type HubSource } from "../hubQueries";
+import { marksOf } from "../ServiceIcon";
 import type { FlowStep } from "../flow/flowQueries";
 import { countryLabel } from "../viz/CountryList";
 import { fmtPercent } from "../viz/format";
@@ -162,12 +163,15 @@ function visitsTrend(
 
 export function TrafficBoard({
   projectId,
+  sources,
   overview,
   people,
   days,
   filters,
 }: {
   projectId: string;
+  /** The connected sources, for the tiles' marks. */
+  sources: HubSource[];
   overview: TrafficOverview | undefined;
   people: FlowPeople | null | undefined;
   days: TrafficRange;
@@ -208,44 +212,43 @@ export function TrafficBoard({
   const unknown = signedUp?.metrics.find((m) => m.key === "unknown_share");
   const signupsTile = tiles.at(-1);
   if (signupsTile && !filtered && signedUp?.value && unknown?.value != null) {
-    signupsTile.footer =
+    signupsTile.compareText =
       unknown.value >= 1
         ? "None credited to a click"
         : `${fmtPercent(1 - unknown.value)} credited to a click`;
   }
+  const marks = marksOf(sources, "posthog_traffic");
+  for (const tile of tiles) tile.source = marks;
 
   const showMode =
     selected === "visits" && !filters.channel && !filters.country;
   return (
-    // The wrapper holds the tiles' height while they load (hub-traffic.css).
-    <div className="o-hub-traffic-board">
-      <KpiBoard
-        label="Traffic"
-        compareText={`vs previous ${days} days`}
-        tiles={tiles}
-        selected={selected}
-        onSelect={setSelected}
+    <KpiBoard
+      label="Traffic"
+      compareText={`vs prior ${days}d`}
+      tiles={tiles}
+      selected={selected}
+      onSelect={setSelected}
+    >
+      {/* The chart's legend is not drawn while it loads: hold its line. */}
+      {overview ? null : <div className="o-hub-traffic-legend-ghost" />}
+      {/* Always there, so switching tiles moves nothing. */}
+      <div
+        className="o-hub-traffic-mode"
+        data-hidden={showMode ? undefined : ""}
       >
-        {/* The chart's legend is not drawn while it loads: hold its line. */}
-        {overview ? null : <div className="o-hub-traffic-legend-ghost" />}
-        {/* Always there, so switching tiles moves nothing. */}
-        <div
-          className="o-hub-traffic-mode"
-          data-hidden={showMode ? undefined : ""}
-        >
-          <Seg
-            size="sm"
-            label="Channel mix as"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: "count", label: "Visits" },
-              { value: "share", label: "Share" },
-            ]}
-          />
-        </div>
-      </KpiBoard>
-    </div>
+        <Seg
+          size="sm"
+          label="Channel mix as"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "count", label: "Visits" },
+            { value: "share", label: "Share" },
+          ]}
+        />
+      </div>
+    </KpiBoard>
   );
 }
 
@@ -340,7 +343,7 @@ function buildTiles(
         label: "AI visits",
         value: ai.current,
         delta: { ...ai, better: "up", partial },
-        footer:
+        compareText:
           all.current > 0
             ? `${fmtPercent(ai.current / all.current)} of visits`
             : undefined,

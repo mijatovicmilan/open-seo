@@ -1,0 +1,508 @@
+/* Seenly growth hub, Crawlers and Index screens (fork feature, see
+   FORK-CHANGES.md). Built on the hub charts (hub-viz.css); only what those
+   screens add lives here. */
+
+/* ═══════════════ Source chips under the title ═══════════════ */
+/* Every hub screen's (SourceChips.tsx). One line of chips; when they would
+   not fit (more than four, or the row is narrower than they need), one
+   "N sources" chip stands for them all. Flow's period may wrap above the
+   chips on a phone; the chips never wrap or truncate. */
+/* The head's text column takes the room the actions leave, so the row can
+   measure it. */
+.o-page-head-text:has(.o-hubsrc-row) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.o-page-head-text > p:has(> .o-hubsrc-row) {
+  max-width: none;
+}
+.o-hubsrc-row {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 24px;
+}
+.o-hubsrc-period {
+  display: inline-flex;
+  align-items: center;
+  min-height: 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-hubsrc-hit {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.o-hubsrc-hit:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-hubsrc-each {
+  display: inline-flex;
+  gap: 6px;
+}
+.o-hubsrc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.o-hubsrc-hit:hover .o-hubsrc {
+  background: var(--o-hover);
+}
+.o-hubsrc-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--o-ink-3);
+}
+[data-tone="ok"] > .o-hubsrc-dot {
+  background: var(--o-good);
+}
+[data-tone="warn"] > .o-hubsrc-dot {
+  background: var(--o-warn);
+}
+[data-tone="bad"] > .o-hubsrc-dot {
+  background: var(--o-bad);
+}
+.o-hubsrc-name {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-hubsrc-when {
+  color: var(--o-ink-3);
+}
+.o-hubsrc-all {
+  display: none;
+}
+.o-hubsrc-row[data-n="many"] .o-hubsrc-each {
+  display: none;
+}
+.o-hubsrc-row[data-n="many"] .o-hubsrc-all {
+  display: inline-flex;
+}
+/* The widths the chips need, about 230px each with the gaps. */
+@container (max-width: 480px) {
+  .o-hubsrc-row:not([data-n="1"]) .o-hubsrc-each {
+    display: none;
+  }
+  .o-hubsrc-row:not([data-n="1"]) .o-hubsrc-all {
+    display: inline-flex;
+  }
+}
+@container (max-width: 720px) {
+  .o-hubsrc-row:is([data-n="3"], [data-n="4"]) .o-hubsrc-each {
+    display: none;
+  }
+  .o-hubsrc-row:is([data-n="3"], [data-n="4"]) .o-hubsrc-all {
+    display: inline-flex;
+  }
+}
+@container (max-width: 960px) {
+  .o-hubsrc-row[data-n="4"] .o-hubsrc-each {
+    display: none;
+  }
+  .o-hubsrc-row[data-n="4"] .o-hubsrc-all {
+    display: inline-flex;
+  }
+}
+.o-hubsrc-pop ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-hubsrc-pop li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.o-hubsrc-pop li > .o-hubsrc-dot {
+  transform: translateY(-1px);
+}
+.o-hubsrc-pop li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-hubsrc-pop b {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-hubsrc-pop li > span > span {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+
+/* ═══════════════ Toolbar above the board ═══════════════ */
+.o-hubc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 32px;
+}
+.o-hubc-bar > .o-viz-chips {
+  margin: 0;
+}
+.o-hubc-bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-left: auto;
+}
+.o-hubc-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Only the requests tiles are split; the control keeps its place. */
+.o-hubc-group[data-off] {
+  visibility: hidden;
+}
+.o-hubc-bar-label {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+@media (max-width: 640px) {
+  .o-hubc-bar-end {
+    width: 100%;
+    margin-left: 0;
+  }
+  .o-hubc-group[data-off] {
+    display: none;
+  }
+}
+
+/* ═══════════════ KPI board additions ═══════════════ */
+/* A rate's change in points takes the change row's place. */
+.o-viz-tile:has(.o-hubc-change) > .o-viz-tile-change {
+  display: none;
+}
+.o-viz-tile-foot:has(.o-hubc-change) {
+  margin-top: 0;
+  padding-top: 0;
+}
+.o-hubc-change {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-hubc-foot {
+  margin: 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* ═══════════════ Panels ═══════════════ */
+.o-hubc-chart {
+  padding: 0 var(--o-pad) 16px;
+}
+.o-hubc-note {
+  margin: 4px 0 0;
+  padding: 0 var(--o-pad) 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-hubc-note a {
+  color: var(--o-accent-text);
+  font-weight: 500;
+}
+.o-hubc-note a:hover {
+  text-decoration: underline;
+}
+
+/* AI reads vs AI visits: a rank list with three numbers. */
+.o-hubc-ops-head,
+.o-hubc-ops > li {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 64px 88px;
+  align-items: center;
+  column-gap: 12px;
+  margin: 0 calc(var(--o-pad) - 8px);
+  padding: 0 8px;
+}
+.o-hubc-ops-head {
+  height: 28px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-hubc-ops-head > :not(:first-child),
+.o-hubc-ops > li > .o-tnum {
+  text-align: right;
+}
+.o-hubc-ops {
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+}
+.o-hubc-ops > li {
+  height: 32px;
+  border-radius: var(--o-r-sm);
+  font-size: var(--o-t-sm);
+}
+.o-hubc-ops > li + li {
+  margin-top: 2px;
+}
+.o-hubc-ops > li[data-on] {
+  background: var(--o-sel);
+  box-shadow: inset 2px 0 0 var(--o-accent-line);
+}
+.o-hubc-ops .o-ghost {
+  height: 8px;
+}
+.o-hubc-ops-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-hubc-ops-ratio {
+  font-weight: 500;
+}
+@media (max-width: 480px) {
+  .o-hubc-ops-head,
+  .o-hubc-ops > li {
+    grid-template-columns: minmax(0, 1fr) 52px 48px 72px;
+    column-gap: 8px;
+  }
+}
+
+/* Bots table */
+.o-hubc-verified {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--o-accent);
+}
+.o-hubc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--c) 16%, transparent);
+  color: var(--o-ink);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-hubc-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--c);
+}
+.o-hubc-req {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+.o-hubc-spark {
+  width: 64px;
+  height: 20px;
+}
+
+/* Most crawled pages */
+.o-hubc-err {
+  color: var(--o-bad);
+  font-variant-numeric: tabular-nums;
+}
+.o-hubc-readers {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+@media (max-width: 640px) {
+  .o-hubc-readers {
+    display: none;
+  }
+}
+
+/* ═══════════════ Index ═══════════════ */
+.o-hubi-src {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.o-hubi-src[data-src="website"] {
+  background: color-mix(in oklab, var(--o-accent) 16%, transparent);
+  color: var(--o-accent-text);
+}
+.o-hubi-src[data-src="google"] {
+  background: color-mix(in oklab, var(--o-ink-3) 18%, transparent);
+  color: var(--o-ink-2);
+}
+.o-hubi-reason p {
+  margin: 0 0 8px;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-hubi-reason .o-hubi-reason-src {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-hubi-paths {
+  max-height: min(50vh, 420px);
+  margin: 12px 0 8px;
+  padding: 4px 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--o-line);
+  border-bottom: 1px solid var(--o-line);
+  list-style: none;
+}
+.o-hubi-paths a {
+  display: block;
+  padding: 6px 0;
+  overflow: hidden;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-hubi-paths a:hover {
+  color: var(--o-accent-text);
+  text-decoration: underline;
+}
+.o-hubi-path {
+  display: block;
+  overflow: hidden;
+  color: var(--o-ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-hubi-path:hover {
+  color: var(--o-accent-text);
+  text-decoration: underline;
+}
+.o-hubi-period {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-hubi-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--o-ink-3) 16%, transparent);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+
+/* ═══════════════ No layout shift while loading ═══════════════ */
+/* Tiles keep the height of a tile with a footer; the chart's ghost keeps
+   its legend's room. */
+.o-hubc-board .o-viz-tile {
+  min-height: 132px;
+}
+.o-hubc-board .o-viz-chart-ghost {
+  margin-bottom: 24px;
+}
+.o-hubc-chart .o-viz-chart-ghost {
+  margin-bottom: 44px;
+}
+@media (max-width: 640px) {
+  .o-hubc-board .o-viz-chart-ghost {
+    margin-bottom: 64px;
+  }
+}
+.o-hubc-ops-body {
+  min-height: calc(28px + 7 * 34px + 12px);
+}
+.o-hubc-ops-head:empty {
+  visibility: hidden;
+}
+
+/* A board where only some tiles draw on the chart (Index): those carry a
+   small chart mark in their corner, the rest are plain numbers. */
+.o-hubc-board[data-marks] .o-viz-tile:has(> .o-viz-tile-hit)::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  width: 14px;
+  height: 14px;
+  background: var(--o-ink-3);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 12.5 6 7.5l3 3 5.5-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+.o-hubc-board[data-marks] .o-viz-tile[data-on]::after {
+  background: var(--o-accent);
+}
+
+/* Index pages on a phone: the Google state under the path (the column
+ * hides under 480px, IndexPagesPanel's NARROW), the path wrapping whole. */
+.o-hubi-grid {
+  container-type: inline-size;
+}
+.o-hubi-sub {
+  display: none;
+}
+@container (max-width: 479.98px) {
+  .o-hubi-grid .o-row {
+    height: auto;
+    min-height: var(--o-row);
+  }
+  .o-hubi-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    padding: 8px 0;
+  }
+  .o-hubi-path {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .o-hubi-sub {
+    display: flex;
+    max-width: 100%;
+  }
+}

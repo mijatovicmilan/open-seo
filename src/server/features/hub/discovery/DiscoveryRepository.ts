@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lt, lte, ne, or, sum } from "drizzle-orm";
+import { and, asc, eq, gte, lt, lte, ne, or, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
 import {
   gscDailyPages,
@@ -58,6 +58,12 @@ async function inspections(projectId: string, path: string) {
       coverageState: hubUrlInspections.coverageState,
       indexingState: hubUrlInspections.indexingState,
       pageFetchState: hubUrlInspections.pageFetchState,
+      robotsTxtState: hubUrlInspections.robotsTxtState,
+      crawledAs: hubUrlInspections.crawledAs,
+      lastCrawlTime: hubUrlInspections.lastCrawlTime,
+      googleCanonical: hubUrlInspections.googleCanonical,
+      userCanonical: hubUrlInspections.userCanonical,
+      inspectionLink: hubUrlInspections.inspectionLink,
     })
     .from(hubUrlInspections)
     .where(
@@ -131,9 +137,19 @@ async function trafficDays(
 }
 
 /** Search Console clicks and impressions per page URL and day (Pacific
- *  days), every page. */
-async function searchDays(projectId: string, from: string, to: string) {
+ *  days), every page; with `path`, at least that page's URLs. Callers
+ *  still match each URL to its path (pathOnSite): the filter only keeps
+ *  one page's drawer from reading every page. It looks for the path's last
+ *  segment in any letter case, and is skipped for the root and for
+ *  segments with percent escapes, which Search Console may send decoded. */
+async function searchDays(
+  projectId: string,
+  from: string,
+  to: string,
+  path?: string,
+) {
   const t = gscDailyPages;
+  const segment = path?.split("/").at(-1) ?? "";
   return db
     .select({
       page: t.page,
@@ -142,7 +158,16 @@ async function searchDays(projectId: string, from: string, to: string) {
       impressions: t.impressions,
     })
     .from(t)
-    .where(and(eq(t.projectId, projectId), gte(t.date, from), lte(t.date, to)));
+    .where(
+      and(
+        eq(t.projectId, projectId),
+        gte(t.date, from),
+        lte(t.date, to),
+        segment && !segment.includes("%")
+          ? sql`lower(${t.page}) like ${`%${segment.toLowerCase()}%`}`
+          : undefined,
+      ),
+    );
 }
 
 /** Clicks made on one page or in a session that landed on it, from `from`

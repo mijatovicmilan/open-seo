@@ -38,10 +38,15 @@ function change(
       ? null
       : { text: Math.abs(diff).toLocaleString("en-US"), improved: diff > 0 };
   }
+  // A whole percentage, as the hub's screens round it (Flow, Overview).
   const pct = ((current - previous) / previous) * 100;
+  const whole = Math.round(Math.abs(pct));
   return Math.abs(pct) < 0.05
     ? null
-    : { text: `${Math.abs(pct).toFixed(1)}%`, improved: pct > 0 };
+    : {
+        text: whole < 1 ? "<1%" : `${whole.toLocaleString("en-US")}%`,
+        improved: pct > 0,
+      };
 }
 
 const KEYS: MetricKey[] = ["clicks", "impressions", "ctr", "position"];

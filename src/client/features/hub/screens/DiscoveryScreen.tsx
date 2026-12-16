@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { CompassIcon } from "@phosphor-icons/react";
+import { Seg } from "@/client/components/optic";
+import { DISCOVERY_RANGES } from "@/types/schemas/hub-discovery";
 import { HubScreen } from "../HubScreen";
 import { hubSourcesOptions } from "../hubQueries";
+import { SourceChips } from "../SourceChips";
 import { InboxPanel } from "../discovery/InboxPanel";
 import { PageDrawer } from "../discovery/PageDrawer";
 import { PagesPanel } from "../discovery/PagesPanel";
@@ -86,6 +89,8 @@ export function DiscoveryScreen({
   view: DiscoveryView;
   onView: (next: Partial<DiscoveryView>) => void;
 }) {
+  // The header reads the same (cached) pages query as the table.
+  const pages = useQuery(discoveryPagesOptions(projectId, view.days));
   return (
     <HubScreen
       projectId={projectId}
@@ -93,6 +98,23 @@ export function DiscoveryScreen({
       title="Discovery"
       description="Who comes to each page, from where and why, with what changed."
       icon={CompassIcon}
+      freshness={
+        pages.isError && !pages.data ? undefined : (
+          <SourceChips sources={pages.data?.freshness.sources} />
+        )
+      }
+      actions={
+        <Seg
+          size="sm"
+          label="Range"
+          value={view.days}
+          onChange={(days) => onView({ days })}
+          options={DISCOVERY_RANGES.map((value) => ({
+            value,
+            label: `${value} days`,
+          }))}
+        />
+      }
     >
       {() => (
         <DiscoveryContent projectId={projectId} view={view} onView={onView} />

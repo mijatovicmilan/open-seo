@@ -15,7 +15,11 @@ export const getTrafficOverview = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(trafficOverviewSchema)
   .handler(async ({ data, context }) =>
-    TrafficService.getOverview(context.projectId, data.days),
+    TrafficService.getOverview(
+      context.projectId,
+      data.days,
+      data.country ?? null,
+    ),
   );
 
 /** The Attribution card in Settings → Integrations: what the site and the

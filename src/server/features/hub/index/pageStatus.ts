@@ -68,7 +68,18 @@ export function notMeantToRank(
   return UTILITY_PATH.test(path) ? "utility" : null;
 }
 
-type Reason = { key: string; match: RegExp; label: string; fix: string };
+/** Who can clear a reason: the site (a fix in its pages, server, sitemap
+ *  or robots.txt) or Google (a choice it makes, nudged by better pages and
+ *  links), as Search Console's report names its Source column. */
+export type ReasonSource = "website" | "google";
+
+type Reason = {
+  key: string;
+  match: RegExp;
+  label: string;
+  fix: string;
+  source: ReasonSource;
+};
 
 // Search Console's coverage states, most specific first, each with the
 // fix that usually works. Matched case-insensitively.
@@ -78,72 +89,84 @@ const REASONS: readonly Reason[] = [
     match: /crawled.*currently not indexed/i,
     label: "Crawled, not indexed",
     fix: "Google read the page and chose not to index it. Make it more useful and distinct from your other pages, link to it from pages that rank, then request indexing.",
+    source: "google",
   },
   {
     key: "discovered_not_indexed",
     match: /discovered.*currently not indexed/i,
     label: "Discovered, not crawled yet",
     fix: "Google knows the URL but has not fetched it. Link to it from crawled pages and keep it in the sitemap; this often clears with time.",
+    source: "google",
   },
   {
     key: "unknown_to_google",
     match: /unknown to google/i,
     label: "Unknown to Google",
     fix: "Google has never seen the URL. Add it to the sitemap, link to it from another page, and request indexing in Search Console.",
+    source: "website",
   },
   {
     key: "duplicate_google_canonical",
     match: /google chose different canonical/i,
     label: "Google picked another canonical",
     fix: "Google prefers another URL with similar content. Make this page distinct, or point its canonical at the URL Google chose.",
+    source: "google",
   },
   {
     key: "duplicate_no_canonical",
     match: /duplicate without user-selected canonical/i,
     label: "Duplicate without a canonical",
     fix: "Add a rel=canonical pointing at the version you want indexed.",
+    source: "website",
   },
   {
     key: "soft_404",
     match: /soft 404/i,
     label: "Soft 404",
     fix: "The page looks empty or like an error page. Give it real content, or answer 404 or 410 if it is gone.",
+    source: "website",
   },
   {
     key: "not_found",
     match: /not found \(404\)|404/i,
     label: "Not found (404)",
     fix: "Restore the page, or redirect it to its replacement and take it out of the sitemap.",
+    source: "website",
   },
   {
     key: "server_error",
     match: /server error|5xx/i,
     label: "Server error",
     fix: "The server failed when Google fetched the page. Fix the error, then request indexing.",
+    source: "website",
   },
   {
     key: "redirect_error",
     match: /redirect error/i,
     label: "Redirect error",
     fix: "The redirect loops, is too long or points at a bad URL. Make it a single redirect to a live page.",
+    source: "website",
   },
   {
     key: "robots_blocked",
     match: /blocked by robots\.txt/i,
     label: "Blocked by robots.txt",
     fix: "Allow the page in robots.txt if it should rank; otherwise take it out of the sitemap.",
+    source: "website",
   },
   {
     key: "access_denied",
     match: /\(401\)|\(403\)|unauthorized|forbidden|4xx/i,
     label: "Access denied",
     fix: "Google was refused access. Make the page public, or take it out of the sitemap.",
+    source: "website",
   },
   {
     key: "indexed_blocked",
     match: /indexed, though blocked/i,
     label: "Indexed, though blocked",
     fix: "Robots.txt blocks a page Google indexed anyway. Unblock it, or let Google crawl it and add noindex.",
+    source: "website",
   },
 ];
 
@@ -151,18 +174,20 @@ const OTHER: Omit<Reason, "match"> = {
   key: "other",
   label: "Other",
   fix: "Open the inspection in Search Console for Google's details.",
+  source: "google",
 };
 
 /** The reason a page that should rank is not indexed, with its fix. */
-export function notIndexedReason(coverageState: string | null): {
-  key: string;
-  label: string;
-  fix: string;
-} {
+export function notIndexedReason(
+  coverageState: string | null,
+): Omit<Reason, "match"> {
   const found = REASONS.find((reason) =>
     reason.match.test(coverageState ?? ""),
   );
-  if (found) return { key: found.key, label: found.label, fix: found.fix };
+  if (found) {
+    const { match: _match, ...reason } = found;
+    return reason;
+  }
   return coverageState ? { ...OTHER, label: coverageState } : OTHER;
 }
 
@@ -171,4 +196,5 @@ export const IN_SITEMAP_BY_MISTAKE = {
   key: "listed_not_meant_to_rank",
   label: "In the sitemap, not meant to rank",
   fix: "The sitemap should list only pages you want indexed. Take redirects, noindex pages and alternates out of it.",
+  source: "website",
 } as const;

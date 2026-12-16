@@ -11,7 +11,7 @@ const TOP_PAGES = 10;
 
 export type FlowPageCounts = {
   crawls: number;
-  /** Google and Bing, each over its own days. */
+  /** Google's, up to its newest final day, as Discovery's table counts. */
   impressions: number;
   visits: number;
   clicks: number;

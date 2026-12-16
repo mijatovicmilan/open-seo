@@ -24,6 +24,18 @@
 @import "./optic/hub.css";
 /* Fork addition (FORK-CHANGES.md): the Cmd+K search. */
 @import "./optic/search.css";
+/* Fork addition (FORK-CHANGES.md): the growth hub's charts and panels. */
+@import "./optic/hub-viz.css";
+/* Fork addition (FORK-CHANGES.md): the hub Traffic screen. */
+@import "./optic/hub-traffic.css";
+/* Fork addition (FORK-CHANGES.md): the hub's Discovery screen. */
+@import "./optic/hub-discovery.css";
+/* Fork addition (FORK-CHANGES.md): the hub overview and the Flow screen. */
+@import "./optic/hub-overview.css";
+/* Fork addition (FORK-CHANGES.md): Stores, Revenue and Quality parts. */
+@import "./optic/hub-business.css";
+/* Fork addition (FORK-CHANGES.md): the hub Crawlers and Index screens. */
+@import "./optic/hub-crawlers.css";
 
 /* shadcn components here are built on Base UI. The shadcn variables below are
    the source of truth for theme colors. */

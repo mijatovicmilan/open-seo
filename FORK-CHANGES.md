@@ -173,13 +173,20 @@ upstream's version and re-apply the marked lines (each carries a
     rate-limit stop keeps what was read). Requests to the site's host (apex and www) classify through
     the registry; unknown bots that look like AI keep their own name under
     the `probably_ai` operator, everything else unknown is "Other bot",
-    browsers are dropped. The screen shows 7 or 28 days (the Free plan's
-    31-day limit): totals, AI and search share, errors, status classes,
-    requests per day by kind, bots by operator and role, and paths per
-    bot, with the first day that has data while older days still load.
-    Uptime monitors (operator `monitoring`) count in no total, chart, bot
-    row, path, Discovery column or insight; the Bots panel names them in
-    a note.
+    browsers are dropped. The screen (`crawlerOverview.ts`, styles in
+    `optic/hub-crawlers.css`) shows 7 or 28 days (the Free plan's 31-day
+    limit): a KPI board (requests, AI crawlers, search engines, pages
+    crawled with sitemap coverage, error rate and verified share in
+    points) whose requests charts stack by kind, operator or bot (top 5 +
+    Other, `?by=`); changes only when the period before is stored in
+    full; responses by status class per day (count or share); AI reads vs
+    AI visits per operator (AI crawls against `hub_traffic_daily` AI
+    Assistant sessions by operator id); bots with a sparkline, verified
+    mark, error share and last seen, a click filtering the whole screen
+    to the bot (`?f=bot:…`); the most crawled pages, errors and paths as
+    ranked lists. Uptime monitors (operator `monitoring`) count in no
+    total, chart, bot row, path, Discovery column or insight; the Bots
+    panel names them in a note.
   - **Index**: `gsc_ai` copies Search Console's generativeAi scope (web,
     webMultimodal, discover) daily, site totals for 16 months and per-page
     rows; `url_inspection` queues every live site page, 20 inspections an
@@ -188,14 +195,30 @@ upstream's version and re-apply the marked lines (each carries a
     (added to the Bing client) and derives indexed / crawled, no proof /
     unknown with Bing's page impressions; `bing_ai` takes Bing AI
     Performance CSV uploads (pages, queries, time series), the first
-    upload switches it on.
+    upload switches it on. The screen: source chips under the title; a KPI
+    board (indexed on Google, not indexed, Bing proven, Google AI
+    impressions and Bing AI citations over 28 days); indexed against not
+    indexed per day, replayed from every kept inspection
+    (`indexHistory.ts`), once a week of checks exists; "Why pages aren't
+    indexed" with who can fix it (Website or Google), a trend per reason
+    and its pages opening their Discovery drawer; Google AI search by page
+    and surface; every page's state; Bing AI citations per day, cited
+    pages and grounding queries by intent and topic, and the uploads.
   - **Traffic** (`posthog_traffic`, on by default once PostHog is the
     analytics source): HogQL hourly, sessions per landing page, channel and
     source (AI assistants from the registry's referrers and `utm_source`),
     the first site event per `click_id` (any event name; the property is
     the standard) and the first `account_created` per `click_id`. First
-    run backfills 90 days, later runs re-read 3. Signups by entry channel
-    or by first or last page, with the Unknown share and why.
+    run backfills 90 days, later runs re-read 3. It also fills
+    `hub_traffic_dims_daily` with sessions by country, device, browser, OS,
+    entry referrer and `utm_source` (one HogQL read per 10 days, its own
+    backfill mark). The screen: KPI board (visits, visitors, AI visits,
+    clicks, signups) over the channel mix as stacked areas (counts or
+    shares), then Sources (channels, AI assistants, referrers, UTM), entry
+    pages, countries (list and map) and devices; a channel or country click
+    filters the screen (`?f=`), cards it does not narrow say so. Signups by
+    entry channel or by first or last page and CTA clicks by placement,
+    with the Unknown share and why behind (i).
   - **Stores**: App Store Connect Analytics Reports (ES256 key, one ongoing
     report request per app, which Apple lets only an Admin key create once;
     detailed Discovery and Engagement plus App Downloads, re-read over 14
@@ -233,10 +256,15 @@ upstream's version and re-apply the marked lines (each carries a
     (Index, Crawlers, GSC history and AI search, Traffic with first/last
     page signup credit, Stores campaigns), each column headed by its source
     and shown only when that source is connected; 7/28/90-day range,
-    filters, path search, and freshness as the stalest source that ever
-    synced (a source whose last run failed says so). The page
-    drawer (`?page=`, `?change=` in the URL) has a daily timeline and a
-    change read for an annotated day: 14 and 28 days before and after
+    counts that filter the table (indexed, shown in Google, visited,
+    signups) and problem chips, path search, clicks, impressions and
+    visits against the period before, and one freshness chip per source.
+    The page drawer (`?page=`, `?change=` in the URL) follows URL
+    Inspection's order: verdict (reason, who can fix it, canonicals,
+    sitemap, last Google crawl, Bing), search by day against the period
+    before with releases marked, crawls by kind and bot, AI reads and
+    visits by assistant, top queries, the flow strip, the inbox insights
+    naming the page, a daily log and a change read for an annotated day: 14 and 28 days before and after
     against same-section pages, with a placebo test and a confidence. The
     `insights` connector (core, daily) runs seven rules into
     `hub_insights` by stable key (value, effort, dismiss reason added;
@@ -261,14 +289,25 @@ upstream's version and re-apply the marked lines (each carries a
     pages by visits with their own numbers (landing-page credit,
     `flowPages.ts`). Screen `p/$projectId/flow` (`FlowScreen.tsx` with
     `src/client/features/hub/flow/`, menu entry after Discovery): the
-    funnel (four steps a row, eight on wide screens, stacked on phones;
-    styles in `optic/hub.css`), a channel switch (All, AI, Google, Bing,
-    Direct, Other) that recomputes the steps split by channel on the client
-    (`flowView.ts`), the biggest drop-off (the smallest share moving on) in
-    one sentence, the top pages opening their Discovery drawer, and the open
-    step's numbers, days counted, sources and notes; `?days=`, `?channel=`
-    and `?step=` in the URL. The header names every source the flow reads
-    and the stalest one. The Discovery drawer opens with the page's flow
+    stages as horizontal bars (`FlowStages.tsx`, `stageModel.ts`; styles in
+    `optic/hub-overview.css`), each with its number, change, the share that
+    moved on into it ("→ 38% ↓ 62%") and a faint ghost for what dropped
+    from the stage before in the same unit; a line with the unit's name
+    (pages, impressions, visits, people) where the unit changes, its (i)
+    saying the share across it is a ratio, not tracked users. Paying
+    converts from Signed up; Store's share is its own page views to
+    downloads. A stage without its source stays in place, hatched, with
+    its fix, and "—" for the shares around it. A channel switch (All, AI,
+    Google, Bing, Direct, Other) recomputes the stages on the client
+    (`flowView.ts`); the biggest drop ("Biggest drop: Shown → Visited")
+    leads the panel. Clicking a stage opens its drawer (`StageDrawer.tsx`):
+    the number and the share moving on, what dropped (the site's pages that
+    stopped at the stage, from Discovery's joined rows: read but not
+    indexed, indexed with no impressions, shown with no visits, visited
+    with no clicks), every number, days counted, sources and notes. The
+    top pages open their Discovery drawer. `?days=`, `?channel=` and
+    `?step=` (the open drawer) in the URL. The header gives the range and
+    the stalest source. The Discovery drawer opens with the page's flow
     as a strip (`PageFlowStrip.tsx`; a page not meant to rank shows why,
     such as "Utility page", and a partly covered range says "partial").
     The Traffic screen reads the same flow (`flowOptions`) for its clicks
@@ -276,28 +315,44 @@ upstream's version and re-apply the marked lines (each carries a
     the same there.
   - **Dashboard overview** (`src/client/features/hub/overview/`, at the
     top of the dashboard's Overview tab, last 28 days against the 28
-    before like its Search panel): eight headline numbers (sessions with
-    the AI share, Google and Bing search clicks with impressions, Google AI
-    search impressions, crawler requests with the AI share, signups, store
-    downloads, new subscriptions with revenue marked as test data for a
-    sandbox, and new Sentry issues from `getNewErrors` for the site, the
-    API and the app), each with its change, its source, or why it is
-    missing and the fix; a footnote names the sources whose data starts
-    inside the previous range (their changes are grey). Then the flow's
-    eight steps with the Flow screen's tags and its biggest-drop-off
-    sentence, linking to `/p/$projectId/flow`. The overview reads the Flow
-    screen's own query (`flowOptions`, 28 days, so one cache) and its change
-    rule (`flowView.changeOf`: the difference when the earlier number is
-    under 20, otherwise a whole-number percentage; grey on a partly covered
-    range). Reasons and fix links wrap instead of hiding in tooltips. Then where visitors come from (channels with their
-    change, AI assistants first and by name, the daily mix, top landing
-    pages), the inbox's three best open insights with their actions
-    (shown is seen, as in Discovery), and data health: what is missing to
-    see the whole flow, each with where to fix it, then every source as
-    failing, needs setup, stale (no successful run for 2 hours, 6 hours or
-    2 days by cadence; Refresh now right there), waiting, connected, or not
-    connected with what it would add. The Sources list uses the same
+    before like its Search panel): one KPI board (`viz/KpiBoard`) with
+    six tiles: visits, Google and Bing search clicks (impressions and
+    Search Console's newest day under it), AI reads (requests from AI
+    crawlers), signups, Google-indexed sitemap pages and new subscriptions
+    (marked Sandbox for a billing sandbox). Numbers come from the Flow
+    screen's query (`flowOptions`, 28 days, its change rule); sparklines
+    and the selected tile's area chart, with the 28 days before as a grey
+    line and today dashed, come from `getOverviewSeries`
+    (`src/server/features/hub/flow/overviewSeries.ts`: each source's days
+    as the Flow counts them). A tile without a number shows a short fix
+    link, its reason behind the (i). Under it two by two breakdown cards:
+    channels with their change (and AI assistants by name), top landing
+    pages (and those AI assistants sent), countries and devices (PostHog
+    visits from `getHubBreakdowns` once stored, Search Console clicks or
+    impressions otherwise; a Map tab). Then the flow as one strip (each
+    stage's number and the share into it, the biggest drop, a link to
+    Flow), the inbox's three best open insights with their actions (shown
+    is seen, as in Discovery), and data health: what is missing, one line
+    each with its fix, then every source as a status dot, its name and
+    when it synced (Sentry's row adds its new errors from `getNewErrors`),
+    with Refresh now on a stale one and the long words in a title or (i).
+    The Sources list uses the same
     words (`hubStatus.ts`).
+  - **Hub charts** (`src/client/features/hub/viz/`, API in its `README.md`,
+    styles and chart tokens `--o-chart-1..8`, `--o-chart-prev`,
+    `--o-seq-1..5` in `optic/hub-viz.css`): the KPI board (tiles and the
+    selected tile's trend in one panel), the area/line trend chart
+    (previous period grey, unfinished days dashed, annotations), rank lists
+    with share bars, countries with flags and a lazy world map (`d3-geo`,
+    `topojson-client`, `world-atlas` 110m), breakdown cards, source states
+    and click-to-filter in the URL (`?f=country:RS`). The dashboard's trend
+    cards use its `Sparkline`. **Breakdowns**: `hub_traffic_dims_daily`
+    (PostHog sessions by country, device, browser and OS per day) and
+    `hub_store_territory_daily` (store metrics per territory per day), with
+    writers in `breakdowns/BreakdownsRepository.ts`; `getHubBreakdowns`
+    (`src/serverFunctions/hub-breakdowns.ts`) reads them and Search
+    Console's stored country and device segments for a range and the one
+    before. Country codes for both sides are in `src/shared/countryCodes.ts`.
 
 Our own files:
 
@@ -340,6 +395,8 @@ Our own files:
   `src/serverFunctions/hub.ts` and `hub-*.ts`, `src/types/schemas/hub.ts`
   and `hub-*.ts`,
   `src/client/features/hub/`, `src/client/styles/optic/hub.css`,
+  `src/client/styles/optic/hub-viz.css`, `hub-discovery.css`, `hub-overview.css`,
+  `src/shared/countryCodes.ts`,
   `src/routes/_app/p/$projectId/discovery.tsx`, `flow.tsx`, `crawlers.tsx`,
   `indexing.tsx`, `traffic.tsx`, `stores.tsx`, `revenue.tsx`, `quality.tsx`
 - Bing: `src/db/bing.schema.ts` (+ `src/db/pg/` mirror),
@@ -351,13 +408,14 @@ Our own files:
   `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`,
   `0080_fork_dataforseo_settings.sql`, `0081_fork_gsc_settled_through.sql`,
   `0082_fork_gsc_newest_hour.sql`, `0084_fork_bing_webmaster.sql`,
-  `0085_fork_bing_daily.sql`, `0092_fork_growth_hub.sql` and
+  `0085_fork_bing_daily.sql`, `0092_fork_growth_hub.sql`,
+  `0093_fork_hub_breakdowns.sql` and
   `drizzle/pg/0026_fork_outreach_gsc.sql`
   … `0029_fork_analytics_source.sql`, `0056_fork_dataforseo_usage.sql`,
   `0057_fork_outreach_smtp_login.sql`, `0058_fork_dataforseo_settings.sql`,
   `0059_fork_gsc_settled_through.sql`, `0060_fork_gsc_newest_hour.sql`,
   `0062_fork_bing_webmaster.sql`, `0063_fork_bing_daily.sql`,
-  `0070_fork_growth_hub.sql`, with their
+  `0070_fork_growth_hub.sql`, `0071_fork_hub_breakdowns.sql`, with their
   snapshots (`drizzle/sqlite/meta/0077–0087_snapshot.json`,
   `drizzle/pg/meta/0055–0065_snapshot.json`)
 
@@ -454,7 +512,8 @@ migrations by file name; installs already have ours applied as
 `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`, `0080_fork_dataforseo_settings.sql`,
 `0081_fork_gsc_settled_through.sql`, `0082_fork_gsc_newest_hour.sql`,
 `0084_fork_bing_webmaster.sql`, `0085_fork_bing_daily.sql` and
-`0092_fork_growth_hub.sql`, added after the last merge). So:
+`0092_fork_growth_hub.sql` and `0093_fork_hub_breakdowns.sql`, added after
+the last merge). So:
 
 1. Never rename our SQL files. Upstream files that share a number (upstream's
    own `0048_…` and later) still apply, because the names differ.
@@ -473,7 +532,9 @@ migrations by file name; installs already have ours applied as
 
 Last merge: upstream `e00d5d6a` (v0.1.35) on 2026-12-15 (D1 upstream through
 0080, ours idx 81–91; PG upstream through 0058, ours idx 59–69). Added since:
-`0092_fork_growth_hub` (D1 idx 92) and `0070_fork_growth_hub` (PG idx 70).
+`0092_fork_growth_hub` (D1 idx 92) and `0070_fork_growth_hub` (PG idx 70),
+`0093_fork_hub_breakdowns` (D1 idx 93) and `0071_fork_hub_breakdowns` (PG idx
+71).
 
 ## Running it
 

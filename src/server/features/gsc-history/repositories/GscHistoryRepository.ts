@@ -635,6 +635,47 @@ async function listCountries(projectId: string, range: Range, limit: number) {
   }));
 }
 
+/** Site-wide clicks and impressions per country or per device over a
+ *  range (the hub's breakdown cards). Countries are alpha-3 as Search
+ *  Console sends them, devices lower case. */
+async function aggregateSegments(
+  projectId: string,
+  range: Range,
+  by: "country" | "device",
+) {
+  const t = gscDailySegments;
+  const key = by === "country" ? t.country : t.device;
+  const rows = await db
+    .select({
+      key,
+      clicks: sql`sum(${t.clicks})`,
+      impressions: sql`sum(${t.impressions})`,
+    })
+    .from(t)
+    .where(
+      and(
+        eq(t.projectId, projectId),
+        gte(t.date, range.start),
+        lte(t.date, range.end),
+      ),
+    )
+    .groupBy(key);
+  return rows.map((row) => ({
+    key: row.key,
+    clicks: num(row.clicks),
+    impressions: num(row.impressions),
+  }));
+}
+
+/** The newest day with country and device rows; null before the first. */
+async function newestSegmentDay(projectId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ newest: max(gscDailySegments.date) })
+    .from(gscDailySegments)
+    .where(eq(gscDailySegments.projectId, projectId));
+  return row?.newest ?? null;
+}
+
 /** Per-page sums over a date range, highest impressions first. */
 async function aggregatePages(
   projectId: string,
@@ -915,6 +956,8 @@ export const GscHistoryRepository = {
   listFilteredDays,
   aggregateQueryPagesForSegment,
   listCountries,
+  aggregateSegments,
+  newestSegmentDay,
   writeSegments,
   listDaysMissingSegments,
   countDaysMissingSegments,

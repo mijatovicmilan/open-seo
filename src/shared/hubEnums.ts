@@ -40,3 +40,14 @@ export const BOT_ROLES = [
   "search_engine",
   "undeclared",
 ] as const;
+// What hub_traffic_dims_daily breaks visits down by. referrer is the
+// session's entry referring domain ("" for direct), utm_source its entry
+// utm_source; both only feed the Traffic screen's Sources and UTM tabs.
+export const HUB_TRAFFIC_DIMENSIONS = [
+  "country",
+  "device",
+  "browser",
+  "os",
+  "referrer",
+  "utm_source",
+] as const;

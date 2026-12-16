@@ -231,6 +231,15 @@ const CONNECTION_DESCRIPTION: Record<string, string> = {
   bing: "Bing search clicks and impressions, and its index state.",
 };
 
+/** How many rows sourceHealth will list, known before the flow lands, so
+ *  the panel's ghost holds the final height. */
+export function sourceRowCount(sources: HubSource[]): number {
+  return (
+    sources.filter((source) => source.available).length +
+    Object.keys(CONNECTION_DESCRIPTION).length
+  );
+}
+
 /** Every source with its status, problems first. Search Console and Bing
  *  come from the flow (they are app connections, not hub connectors). */
 export function sourceHealth(

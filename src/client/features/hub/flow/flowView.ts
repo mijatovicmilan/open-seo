@@ -180,7 +180,8 @@ export function changeOf(
       direction: "flat",
       text: "Same",
       tone: "flat",
-      title: `Same as the range before (${was}).${partialNote}`,
+      // No change to explain, so no caveat about the range before.
+      title: `Same as the range before (${was}).`,
     };
   }
   const direction = diff > 0 ? "up" : "down";

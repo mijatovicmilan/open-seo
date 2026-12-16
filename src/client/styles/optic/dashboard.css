@@ -345,6 +345,17 @@
 .o-area-dashboard .o-dash-ghost-chart.o-short {
   min-height: 120px;
 }
+/* Fork addition (FORK-CHANGES.md): the Search card while it loads, at the
+ * height of its loaded metric cards and chart (they wrap to two rows on
+ * narrower screens). */
+.o-area-dashboard .o-dash-search-hold {
+  min-height: 499px;
+}
+@media (max-width: 1000px) {
+  .o-area-dashboard .o-dash-search-hold {
+    min-height: 720px;
+  }
+}
 /* Page skeleton cards, at the heights of the cards they stand for. */
 .o-area-dashboard .o-dash-skel[data-card="steps"] {
   min-height: 314px;

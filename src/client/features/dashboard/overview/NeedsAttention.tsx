@@ -35,6 +35,22 @@ type Item = {
 
 const PER_KIND = 2;
 
+/** "/guides/a/" → "/guides/a", as the hub screens write paths. */
+function shortPath(url: string): string {
+  const path = pathOf(url);
+  return path.length > 1 ? path.replace(/\/+$/, "") : path;
+}
+
+type PageChange = Insights["changes"]["falling"][number];
+
+/** What fell: clicks, or impressions when clicks did not move (0 → 0
+ *  clicks is no fall). */
+function fallText(row: PageChange): string {
+  return row.prevClicks !== row.clicks
+    ? `${formatCount(row.prevClicks)} → ${formatCount(row.clicks)} clicks`
+    : `${formatCount(row.prevImpressions)} → ${formatCount(row.impressions)} impr.`;
+}
+
 export function NeedsAttention({
   projectId,
   insights,
@@ -57,18 +73,24 @@ export function NeedsAttention({
       key: `ctr:${row.query}:${row.page}`,
       tag: "Low CTR",
       tone: "warning" as const,
-      text: `${pathOf(row.page)} for "${row.query}": ${formatCtr(row.ctr)} at #${formatPosition(row.position)}, ${formatCtr(row.expectedCtr)} expected`,
+      text: `${shortPath(row.page)} for "${row.query}": ${formatCtr(row.ctr)} at #${formatPosition(row.position)}, ${formatCtr(row.expectedCtr)} expected`,
       action: "Improve the title",
       target: { search: { page: row.page } },
     })),
-    ...(insights?.changes.falling.slice(0, PER_KIND) ?? []).map((row) => ({
-      key: `fall:${row.page}`,
-      tag: "Falling",
-      tone: "danger" as const,
-      text: `${pathOf(row.page)}: ${formatCount(row.prevClicks)} → ${formatCount(row.clicks)} clicks`,
-      action: "See why",
-      target: { search: { page: row.page } },
-    })),
+    ...(insights?.changes.falling ?? [])
+      .filter(
+        (row) =>
+          row.clicks < row.prevClicks || row.impressions < row.prevImpressions,
+      )
+      .slice(0, PER_KIND)
+      .map((row) => ({
+        key: `fall:${row.page}`,
+        tag: "Falling",
+        tone: "danger" as const,
+        text: `${shortPath(row.page)}: ${fallText(row)}`,
+        action: "See why",
+        target: { search: { page: row.page } },
+      })),
     ...(rank.config
       ? rankDrops(rank)
           .slice(0, PER_KIND)
@@ -85,7 +107,7 @@ export function NeedsAttention({
       key: `new:${row.page}`,
       tag: "New page",
       tone: "success" as const,
-      text: `${pathOf(row.page)}: ${formatCount(row.impressions)} impr., ${formatCount(row.clicks)} clicks since it appeared`,
+      text: `${shortPath(row.page)}: ${formatCount(row.impressions)} impr., ${formatCount(row.clicks)} clicks since it appeared`,
       action: "Open",
       target: { search: { page: row.page } },
     })),

@@ -22,9 +22,10 @@ import {
 // Seenly growth hub, area F (Quality): every annotation of the last six
 // months, newest first: releases, new errors, error spikes, Core Web
 // Vitals changes, and whatever other sources mark. When the site has a
-// backend API or a mobile app, only the scope the Errors switch picked.
+// backend API or a mobile app, only the scope the Errors switch picked,
+// named once in the head; a mark's page, when it has one, leads its detail.
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 8;
 
 const COLUMNS: GridColumn<QualityAnnotation>[] = [
   {
@@ -58,28 +59,13 @@ const COLUMNS: GridColumn<QualityAnnotation>[] = [
         <span className="truncate" title={note.title}>
           {note.title}
         </span>
-        {note.detail ? (
+        {note.detail || note.path ? (
           <span className="truncate text-xs text-(--o-ink-3)">
-            {note.detail}
+            {[note.path, note.detail].filter(Boolean).join(" · ")}
           </span>
         ) : null}
       </span>
     ),
-  },
-  {
-    id: "path",
-    header: "Page",
-    width: "minmax(80px, 180px)",
-    hideBelow: 720,
-    cell: (note) => {
-      const where =
-        note.scope === "web" ? "Whole site" : SCOPE_LABEL[note.scope];
-      return (
-        <span className="truncate" title={note.path ?? where}>
-          {note.path ?? <span className="text-(--o-ink-3)">{where}</span>}
-        </span>
-      );
-    },
   },
 ];
 

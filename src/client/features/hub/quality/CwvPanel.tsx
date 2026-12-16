@@ -6,58 +6,42 @@ import {
   DataGrid,
   Panel,
   PanelHead,
-  SectionMessage,
   Seg,
   type GridColumn,
 } from "@/client/components/optic";
 import {
-  TimeSeriesChart,
-  type ChartPoint,
-} from "@/client/features/charts/TimeSeriesChart";
-import {
   CWV_LABEL,
   CWV_RATING_LABEL,
-  CWV_THRESHOLDS,
   cwvRating,
   formatCwv,
   type CruxMetric,
 } from "@/types/schemas/hub-quality";
 import type { HubSource } from "../hubQueries";
-import { notesByPoint } from "./annotations";
+import { fmtDay } from "../viz/format";
+import { SourceState } from "../viz/SourceState";
+import { kindLabel, notesByPoint } from "./annotations";
+import { CWV_HELP, CwvBullet, CwvTrend, RATING_COLOR } from "./CwvParts";
 import type { QualityOverview } from "./qualityQueries";
-import { shortDay } from "./qualityQueries";
 import { RunState } from "./SourceStates";
 
 // Seenly growth hub, area F (Quality): Core Web Vitals from the Chrome UX
-// Report. The origin's latest 28 days per metric, its history week by week
-// with the site's annotations, and the pages that have their own numbers.
+// Report. For phones, desktops or both: each metric's latest 28 days as a
+// bullet against Google's thresholds, the chosen metric week by week over
+// the same bands with the site's marks, and the pages that have their own
+// numbers.
 
 type FormFactor = QualityOverview["origin"][number]["formFactor"];
 
 const FORM_FACTORS: { value: FormFactor; label: string }[] = [
-  { value: "ALL", label: "All devices" },
-  { value: "PHONE", label: "Phones" },
-  { value: "DESKTOP", label: "Desktops" },
+  { value: "ALL", label: "All" },
+  { value: "PHONE", label: "Mobile" },
+  { value: "DESKTOP", label: "Desktop" },
 ];
-const METRICS: readonly CruxMetric[] = ["lcp", "inp", "cls", "fcp", "ttfb"];
-const CHART_METRICS: readonly CruxMetric[] = ["lcp", "inp", "cls"];
-const RATING_COLOR = {
-  good: "var(--o-good)",
-  ni: "var(--o-warn)",
-  poor: "var(--o-bad)",
-} as const;
-const HELP: Record<CruxMetric, string> = {
-  lcp: "Largest Contentful Paint: when the main content has loaded.",
-  inp: "Interaction to Next Paint: how quickly the page answers taps and clicks.",
-  cls: "Cumulative Layout Shift: how much the page jumps while it loads.",
-  fcp: "First Contentful Paint: when the first text or image appears.",
-  ttfb: "Time to First Byte: how fast the server starts answering.",
-};
+const CORE: readonly CruxMetric[] = ["lcp", "inp", "cls"];
+const OTHER: readonly CruxMetric[] = ["fcp", "ttfb"];
 
 function Rated({ metric, p75 }: { metric: CruxMetric; p75: number | null }) {
-  if (p75 === null || p75 === undefined) {
-    return <span className="text-(--o-ink-3)">–</span>;
-  }
+  if (p75 === null) return <span className="text-(--o-ink-3)">–</span>;
   const rating = cwvRating(metric, p75);
   return (
     <span
@@ -76,19 +60,20 @@ const PAGE_COLUMNS: GridColumn<PageRow>[] = [
   {
     id: "path",
     header: "Page",
-    width: "minmax(200px, 1fr)",
+    width: "minmax(120px, 1fr)",
     cell: (row) => (
       <span className="truncate" title={row.path}>
         {row.path}
       </span>
     ),
   },
-  ...CHART_METRICS.map(
+  ...CORE.map(
     (metric): GridColumn<PageRow> => ({
       id: metric,
       header: CWV_LABEL[metric],
-      help: HELP[metric],
-      width: "112px",
+      help: CWV_HELP[metric],
+      width: "88px",
+      hideBelow: metric === "cls" ? 440 : undefined,
       align: "end",
       cell: (row) => <Rated metric={metric} p75={row.p75[metric] ?? null} />,
     }),
@@ -96,14 +81,14 @@ const PAGE_COLUMNS: GridColumn<PageRow>[] = [
   {
     id: "period",
     header: "28 days to",
-    width: "112px",
+    width: "104px",
     align: "end",
     hideBelow: 560,
-    cell: (row) => shortDay(row.periodEnd),
+    cell: (row) => fmtDay(row.periodEnd),
   },
 ];
 
-export function CwvPanel({
+export function CwvSection({
   projectId,
   source,
   data,
@@ -114,10 +99,14 @@ export function CwvPanel({
 }) {
   const [formFactor, setFormFactor] = useState<FormFactor>("ALL");
   const [metric, setMetric] = useState<CruxMetric>("lcp");
+  const hasData = data.origin.length > 0;
+  const shown = data.origin.some((row) => row.formFactor === formFactor)
+    ? formFactor
+    : "ALL";
 
   const rows = useMemo(
-    () => data.origin.filter((row) => row.formFactor === formFactor),
-    [data.origin, formFactor],
+    () => data.origin.filter((row) => row.formFactor === shown),
+    [data.origin, shown],
   );
   const latestEnd = rows.reduce(
     (latest, row) => (row.periodEnd > latest ? row.periodEnd : latest),
@@ -125,10 +114,10 @@ export function CwvPanel({
   );
   const latest = rows.filter((row) => row.periodEnd === latestEnd);
 
-  const points = useMemo((): ChartPoint[] => {
+  const points = useMemo(() => {
     const keys = sortBy(
       [...new Set(rows.map((row) => row.periodEnd))],
-      (key) => key,
+      (k) => k,
     );
     // The site's marks only: an app release says nothing about the site.
     const notes = notesByPoint(
@@ -139,143 +128,118 @@ export function CwvPanel({
     );
     return keys.map((key) => ({
       key,
-      label: `28 days to ${shortDay(key)}`,
-      tick: shortDay(key),
-      values: {
-        p75:
-          rows.find((row) => row.periodEnd === key && row.metric === metric)
-            ?.p75 ?? null,
-      },
-      notes: notes.get(key),
+      p75:
+        rows.find((row) => row.periodEnd === key && row.metric === metric)
+          ?.p75 ?? null,
+      notes: (notes.get(key) ?? []).map(
+        (note) => `${kindLabel(note)}: ${note.title}`,
+      ),
     }));
   }, [rows, metric, data.annotations]);
 
-  const hasData = data.origin.length > 0;
-  const state = (
-    <RunState
-      projectId={projectId}
-      source={source}
-      icon={GaugeIcon}
-      hasData={hasData}
+  const head = (
+    <PanelHead
+      id="q-cwv"
+      title="Core Web Vitals"
+      actions={
+        hasData ? (
+          <Seg
+            label="Devices"
+            size="sm"
+            value={shown}
+            onChange={setFormFactor}
+            options={FORM_FACTORS.map((option) => ({
+              ...option,
+              disabled: !data.origin.some(
+                (row) => row.formFactor === option.value,
+              ),
+            }))}
+          />
+        ) : null
+      }
     />
   );
 
-  return (
-    <Panel labelledBy="q-cwv">
-      <PanelHead
-        id="q-cwv"
-        title="Core Web Vitals"
-        actions={
-          hasData ? (
-            <Seg
-              label="Devices"
-              size="sm"
-              value={formFactor}
-              onChange={setFormFactor}
-              options={FORM_FACTORS.map((option) => ({
-                ...option,
-                disabled: !data.origin.some(
-                  (row) => row.formFactor === option.value,
-                ),
-              }))}
-            />
-          ) : null
-        }
-      />
-      {hasData ? (
-        <>
-          <div className="o-ov-top pt-0">
-            <dl className="o-metrics mt-0">
-              {METRICS.map((name) => {
-                const row = latest.find((entry) => entry.metric === name);
-                return (
-                  <div key={name} className="o-metric" title={HELP[name]}>
-                    <dt>{CWV_LABEL[name]}</dt>
-                    <dd>
-                      {row?.p75 == null ? (
-                        <span className="o-v o-nil">–</span>
-                      ) : (
-                        <>
-                          <span className="o-v">
-                            {formatCwv(name, row.p75)}
-                          </span>
-                          <span
-                            className="o-band-word"
-                            style={cssVars({
-                              "--c": RATING_COLOR[cwvRating(name, row.p75)],
-                            })}
-                          >
-                            {CWV_RATING_LABEL[cwvRating(name, row.p75)]}
-                          </span>
-                        </>
-                      )}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-            <p className="mt-3 text-xs text-(--o-ink-3)">
-              75th percentile of real Chrome visits in the 28 days to{" "}
-              {latestEnd ? shortDay(latestEnd) : "–"}.
-            </p>
+  if (!hasData) {
+    return (
+      <Panel labelledBy="q-cwv">
+        {head}
+        {source.lastRun?.status === "ok" ? (
+          <div className="o-msg-divider">
+            <SourceState
+              kind="tooLittleData"
+              source="Chrome UX Report"
+              title="Not enough Chrome visitors yet"
+            >
+              Chrome publishes field data once a site has enough visits over 28
+              days; Seenly checks daily and fills this in then.
+            </SourceState>
           </div>
-          <div className="o-trend-wrap">
-            <div className="o-sub-head">
-              <span className="o-sub-title">Week by week</span>
+        ) : (
+          <RunState
+            projectId={projectId}
+            source={source}
+            icon={GaugeIcon}
+            hasData={false}
+          />
+        )}
+      </Panel>
+    );
+  }
+
+  const bullet = (name: CruxMetric) => {
+    const row = latest.find((entry) => entry.metric === name);
+    return (
+      <CwvBullet
+        key={name}
+        metric={name}
+        p75={row?.p75 ?? null}
+        good={row?.good ?? null}
+      />
+    );
+  };
+  return (
+    <>
+      <Panel labelledBy="q-cwv">
+        {head}
+        <div className="o-cwv">
+          <div className="o-cwv-bullets">
+            {CORE.map(bullet)}
+            <div className="o-cwv-other">{OTHER.map(bullet)}</div>
+          </div>
+          <div className="o-cwv-trend">
+            <div className="o-cwv-trend-head">
+              <span>Week by week</span>
               <Seg
                 label="Metric"
                 size="sm"
                 value={metric}
                 onChange={setMetric}
-                options={CHART_METRICS.map((name) => ({
+                options={CORE.map((name) => ({
                   value: name,
                   label: CWV_LABEL[name],
                 }))}
               />
             </div>
-            <TimeSeriesChart
-              points={points}
-              series={[
-                {
-                  key: "p75",
-                  color: "var(--chart-1)",
-                  metric: {
-                    name: `${CWV_LABEL[metric]} p75`,
-                    format: (value) => formatCwv(metric, value),
-                    integer: false,
-                    minTop: CWV_THRESHOLDS[metric][0],
-                  },
-                },
-              ]}
-            />
+            <CwvTrend metric={metric} points={points} />
           </div>
-          {data.pages.length > 0 ? (
-            <DataGrid
-              label="Pages with their own Core Web Vitals"
-              columns={PAGE_COLUMNS}
-              rows={data.pages}
-              getRowId={(row) => row.path}
-            />
-          ) : (
-            <p className="o-res-foot">
-              No single page has enough Chrome visitors for its own numbers yet;
-              these cover the whole site.
-            </p>
-          )}
-        </>
-      ) : source.lastRun?.status === "ok" ? (
-        <SectionMessage
-          icon={GaugeIcon}
-          divider
-          title="No Chrome field data yet"
-        >
-          Chrome publishes Core Web Vitals only for sites with enough Chrome
-          visitors over 28 days, and this site is not there yet. Seenly checks
-          every day and fills this in once there is data.
-        </SectionMessage>
-      ) : (
-        state
-      )}
-    </Panel>
+        </div>
+        <p className="o-biz-foot o-cwv-note">
+          75th percentile of real Chrome visits in the 28 days to{" "}
+          {latestEnd ? fmtDay(latestEnd) : "–"}.
+        </p>
+      </Panel>
+      {data.pages.length > 0 ? (
+        <Panel labelledBy="q-cwv-pages">
+          <PanelHead id="q-cwv-pages" title="Pages with their own numbers" />
+          <DataGrid
+            label="Pages with their own Core Web Vitals"
+            columns={PAGE_COLUMNS}
+            rows={data.pages}
+            getRowId={(row) => row.path}
+          />
+        </Panel>
+      ) : null}
+    </>
   );
 }

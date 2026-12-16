@@ -7,19 +7,13 @@ import {
   fmtInt,
   Pager,
   Panel,
-  PanelHead,
   SectionMessage,
-  Seg,
   type GridSort,
 } from "@/client/components/optic";
-import { ChoiceMenu } from "@/client/features/charts/ChoiceMenu";
 import { LoadError } from "@/client/features/settings/optic/layout";
-import { formatRelativeTime } from "@/client/lib/relative-time";
 import {
   DISCOVERY_FILTER_LABELS,
-  DISCOVERY_FILTERS,
-  DISCOVERY_RANGES,
-  matchesFilter,
+  type DiscoveryViewFilter,
 } from "@/types/schemas/hub-discovery";
 import type { DiscoveryPagesData, DiscoveryView } from "./discoveryQueries";
 import {
@@ -28,47 +22,20 @@ import {
   SORT_VALUE,
   type Sources,
 } from "./pageColumns";
+import { IssueChips, matchesView, PageSummary } from "./PageSummary";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): one row
-// per page, every column headed by the source it comes from, and only the
-// columns whose source is connected (`pageColumns.tsx`). Clicking a row
-// opens its drawer.
+// per page, its columns from the connected sources (`pageColumns.tsx`).
+// The counts on top filter the table; clicking a row opens its drawer.
 
 const PAGE_SIZE = 50;
 
-// One line with a fixed basis, so the text wraps (or not) exactly as its
-// ghost did and the table under it stays put.
-const FRESHNESS =
-  "h-5 min-w-0 grow basis-72 truncate text-xs leading-5 text-(--o-ink-2) sm:text-right";
-
-function Freshness({ data }: { data: DiscoveryPagesData }) {
-  const { stalest, sources } = data.freshness;
-  const failing = sources.filter((source) => source.failing);
-  if (!stalest && failing.length === 0) return <span className={FRESHNESS} />;
-  return (
-    <span
-      className={FRESHNESS}
-      title={sources
-        .map((source) =>
-          [
-            `${source.label}: ${source.lastSuccessAt ? `synced ${formatRelativeTime(source.lastSuccessAt)}` : "not synced yet"}`,
-            source.failing ? "last run failed" : null,
-          ]
-            .filter(Boolean)
-            .join(", "),
-        )
-        .join("\n")}
-    >
-      {stalest?.lastSuccessAt
-        ? `Oldest source: ${stalest.label}, synced ${formatRelativeTime(stalest.lastSuccessAt)}${stalest.dataThrough ? ` · data through ${stalest.dataThrough}` : ""}`
-        : null}
-      {stalest && failing.length > 0 ? " · " : null}
-      {failing.length > 0
-        ? `${failing.map((source) => source.label).join(", ")}: last run failed`
-        : null}
-    </span>
-  );
-}
+const VIEW_LABELS: Record<DiscoveryViewFilter, string> = {
+  ...DISCOVERY_FILTER_LABELS,
+  indexed: "Indexed by Google",
+  impressions: "Shown in Google",
+  visited: "Visited",
+};
 
 export function PagesPanel({
   data,
@@ -93,16 +60,20 @@ export function PagesPanel({
     dir: "desc",
   });
   const [page, setPage] = useState(1);
-  const columns = columnsFor(
-    data?.sources ?? loadingSources,
-    crawlersSince(data),
-  );
+  const sources = data?.sources ?? loadingSources;
+  const columns = columnsFor({
+    sources,
+    crawlersFrom: crawlersSince(data),
+    previous: data?.previous ?? null,
+    days: view.days,
+    rows: data?.pages ?? null,
+  });
   const query = view.q.trim().toLowerCase();
 
   const shown = useMemo(() => {
     const rows = (data?.pages ?? []).filter(
       (row) =>
-        matchesFilter(row, view.filter) &&
+        matchesView(row, view.filter) &&
         (!query || row.path.toLowerCase().includes(query)),
     );
     const value = SORT_VALUE[sortBy.field] ?? SORT_VALUE.visits;
@@ -129,50 +100,29 @@ export function PagesPanel({
       ? data.pages.filter((row) => row.path.toLowerCase().includes(query))
           .length
       : 0;
-  const filterLabel = DISCOVERY_FILTER_LABELS[view.filter];
+  const filterLabel = VIEW_LABELS[view.filter];
+  const setFilter = (filter: DiscoveryViewFilter) => {
+    setPage(1);
+    onView({ filter });
+  };
 
   return (
-    <Panel labelledBy="discovery-pages">
-      <PanelHead
-        id="discovery-pages"
-        title="Pages"
-        count={data ? fmtInt(shown.length) : undefined}
-        actions={
-          <Seg
-            size="sm"
-            label="Range"
-            value={view.days}
-            onChange={(days) => {
-              setPage(1);
-              onView({ days });
-            }}
-            options={DISCOVERY_RANGES.map((value) => ({
-              value,
-              label: `${value} days`,
-            }))}
-          />
-        }
+    <Panel labelledBy="discovery-pages" className="o-disc-pages">
+      <h2 id="discovery-pages" className="o-sr">
+        Pages
+      </h2>
+      <PageSummary
+        data={data}
+        sources={sources}
+        filter={view.filter}
+        onFilter={setFilter}
       />
-      <div className="flex flex-wrap items-center gap-2 px-(--o-pad) pb-3">
-        <ChoiceMenu
-          label="Show"
-          value={view.filter}
-          narrowed={view.filter !== "all"}
-          onChange={(filter) => {
-            setPage(1);
-            onView({ filter });
-          }}
-          options={DISCOVERY_FILTERS.map((filter) => ({
-            value: filter,
-            label: DISCOVERY_FILTER_LABELS[filter],
-            hint: data ? fmtInt(data.counts[filter] ?? 0) : undefined,
-          }))}
-        />
-        <label className="o-field w-56 max-w-full">
+      <div className="o-disc-bar">
+        <label className="o-field o-disc-search">
           <MagnifyingGlassIcon aria-hidden />
           <input
             type="search"
-            placeholder="Search by path"
+            placeholder="Search pages"
             aria-label="Search pages by path"
             value={view.q}
             onChange={(event) => {
@@ -181,16 +131,14 @@ export function PagesPanel({
             }}
           />
         </label>
-        {data ? (
-          <Freshness data={data} />
-        ) : (
-          <span
-            className={`${FRESHNESS} flex items-center sm:justify-end`}
-            aria-hidden
-          >
-            <span className="o-ghost w-72 max-w-full" />
-          </span>
-        )}
+        <IssueChips data={data} filter={view.filter} onFilter={setFilter} />
+        <span className="o-disc-bar-count o-tnum">
+          {data
+            ? filtered || query
+              ? `${fmtInt(shown.length)} of ${fmtInt(data.pages.length)}`
+              : `${fmtInt(data.pages.length)} pages`
+            : null}
+        </span>
       </div>
       {error && !data ? (
         <LoadError
@@ -209,8 +157,8 @@ export function PagesPanel({
         />
       ) : data.pages.length === 0 ? (
         <SectionMessage icon={FilesIcon} divider title="No pages yet">
-          The sitemap connector lists the site's pages once a day, and visits
-          add the pages people land on. Both fill this in as they sync.
+          The sitemap lists the site's pages once a day, and visits add the
+          pages people land on.
         </SectionMessage>
       ) : shown.length === 0 ? (
         hiddenByFilter > 0 ? (
@@ -219,12 +167,12 @@ export function PagesPanel({
             divider
             title={`The filter hides ${fmtInt(hiddenByFilter)} ${hiddenByFilter === 1 ? "page" : "pages"} matching "${view.q.trim()}"`}
             actions={
-              <Btn size="sm" onClick={() => onView({ filter: "all" })}>
+              <Btn size="sm" onClick={() => setFilter("all")}>
                 Clear the filter
               </Btn>
             }
           >
-            Show is set to "{filterLabel}".
+            Showing "{filterLabel}".
           </SectionMessage>
         ) : (
           <SectionMessage
@@ -238,7 +186,7 @@ export function PagesPanel({
             actions={
               <Btn
                 size="sm"
-                onClick={() => onView(query ? { q: "" } : { filter: "all" })}
+                onClick={() => (query ? onView({ q: "" }) : setFilter("all"))}
               >
                 {query ? "Clear the search" : "Show all pages"}
               </Btn>
@@ -263,13 +211,14 @@ export function PagesPanel({
             currentRowId={view.page}
             onRowOpen={(row) => onView({ page: row.path, change: null })}
           />
-          <footer className="o-res-foot">
-            <span className="o-tnum">
-              {fmtInt(shown.length)} of {fmtInt(data.pages.length)} pages · last{" "}
-              {view.days} days
-            </span>
-            <Pager page={current} pageCount={pageCount} onPage={setPage} />
-          </footer>
+          {pageCount > 1 ? (
+            <footer className="o-res-foot">
+              <span className="o-tnum">
+                {fmtInt(shown.length)} pages · last {view.days} days
+              </span>
+              <Pager page={current} pageCount={pageCount} onPage={setPage} />
+            </footer>
+          ) : null}
         </>
       )}
     </Panel>

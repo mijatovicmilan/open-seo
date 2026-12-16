@@ -14,20 +14,22 @@ import {
   Panel,
   PanelHead,
   SectionMessage,
-  type GridColumn,
 } from "@/client/components/optic";
 import { LoadError } from "@/client/features/settings/optic/layout";
 import { hubSourcesOptions } from "@/client/features/hub/hubQueries";
 import { deleteBingAiExport } from "@/serverFunctions/hub-index";
+import { BreakdownCard } from "../viz/BreakdownCard";
+import { RankList } from "../viz/RankList";
+import { TrendChart } from "../viz/TrendChart";
 import { BingAiUploadDialog } from "./BingAiUploadDialog";
 import { bingAiOptions, shortDate, type BingAiOverview } from "./indexQueries";
 
 // Seenly growth hub, Index (fork feature, see FORK-CHANGES.md): Bing's AI
 // Performance (Copilot and Bing's AI answers citing the site), from the
-// CSV exports the owner uploads here.
+// CSV exports the owner uploads here: citations per day, the cited pages,
+// the grounding queries with their intents and topics, and the uploads.
 
 type Upload = BingAiOverview["imports"][number];
-type CitedPage = BingAiOverview["pages"]["rows"][number];
 type Query = BingAiOverview["queries"]["rows"][number];
 
 const KIND = { pages: "Cited pages", queries: "Queries", timeseries: "Daily" };
@@ -39,58 +41,15 @@ function period(upload: Pick<Upload, "periodStart" | "periodEnd"> | null) {
   return start === end ? start : `${start} – ${end}`;
 }
 
-const pageColumns: GridColumn<CitedPage>[] = [
-  {
-    id: "path",
-    header: "Page",
-    width: "minmax(160px, 1fr)",
-    cell: (row) => (
-      <span
-        className="block truncate font-medium text-(--o-ink)"
-        title={row.path}
-      >
-        {row.path}
-      </span>
-    ),
-  },
-  {
-    id: "citations",
-    header: "Citations",
-    width: "88px",
-    align: "end",
-    cell: (row) => fmtInt(row.citations),
-  },
-];
-
-const queryColumns: GridColumn<Query>[] = [
-  {
-    id: "query",
-    header: "Grounding query",
-    width: "minmax(160px, 1fr)",
-    cell: (row) => (
-      <span
-        className="block truncate font-medium text-(--o-ink)"
-        title={row.query}
-      >
-        {row.query}
-      </span>
-    ),
-  },
-  {
-    id: "intent",
-    header: "Intent",
-    width: "120px",
-    hideBelow: 640,
-    cell: (row) => row.intent ?? <span className="o-nil">–</span>,
-  },
-  {
-    id: "citations",
-    header: "Citations",
-    width: "88px",
-    align: "end",
-    cell: (row) => fmtInt(row.citations),
-  },
-];
+/** Citations summed per intent or topic of the grounding queries. */
+function byLabel(rows: Query[], pick: (row: Query) => string | null) {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    const label = pick(row);
+    if (label) totals.set(label, (totals.get(label) ?? 0) + row.citations);
+  }
+  return [...totals].map(([label, value]) => ({ key: label, label, value }));
+}
 
 export function BingAiPanel({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
@@ -126,144 +85,201 @@ export function BingAiPanel({ projectId }: { projectId: string }) {
       </Btn>
     ) : null;
 
-  const daily = data?.daily ?? [];
-  const lastDays = daily.slice(-28);
-  const citations = lastDays.reduce((sum, day) => sum + day.citations, 0);
+  const daily = (data?.daily ?? []).slice(-90);
+  const queries = data?.queries.rows ?? [];
 
   return (
-    <Panel>
-      <PanelHead
-        title="Bing AI Performance"
-        actions={data && data.imports.length > 0 ? uploadButton(false) : null}
-      />
-      {query.isError && !data ? (
-        <div className="px-5 pb-5">
-          <LoadError
-            error={query.error}
-            fallback="Bing AI Performance could not be loaded."
-            onRetry={() => void query.refetch()}
-            retrying={query.isFetching}
-          />
-        </div>
-      ) : !data ? (
-        <DataGrid
-          label="Loading"
-          columns={pageColumns}
-          rows={[]}
-          getRowId={() => ""}
-          loading={3}
+    <>
+      <Panel labelledBy="bing-ai-title">
+        <PanelHead
+          id="bing-ai-title"
+          title="Bing AI Performance"
+          actions={data && data.imports.length > 0 ? uploadButton(false) : null}
         />
-      ) : data.imports.length === 0 ? (
-        <SectionMessage
-          divider
-          icon={SparkleIcon}
-          title="See how often Copilot cites the site"
-          actions={uploadButton(true)}
-        >
-          Bing has no API for AI Performance. Export its cited pages, grounding
-          queries and daily chart as CSV in Bing Webmaster Tools and upload them
-          here; each upload adds its period.
-        </SectionMessage>
-      ) : (
-        <>
-          <dl className="o-metrics mt-0! px-5 pb-4">
-            <div className="o-metric">
-              <dt>Citations</dt>
-              <dd>
-                <span className="o-v">
-                  {lastDays.length ? fmtInt(citations) : "–"}
-                </span>
-                <span className="o-u">
-                  {lastDays.length
-                    ? `${shortDate(lastDays[0].date)} – ${shortDate(lastDays.at(-1)?.date ?? null)}`
-                    : "no daily export yet"}
-                </span>
-              </dd>
-            </div>
-            <div className="o-metric">
-              <dt>Cited pages</dt>
-              <dd>
-                <span className="o-v">{fmtInt(data.pages.rows.length)}</span>
-                <span className="o-u">{period(data.pages.from)}</span>
-              </dd>
-            </div>
-          </dl>
-          {data.pages.rows.length > 0 ? (
-            <DataGrid
-              label="Pages Bing's AI cites"
-              columns={pageColumns}
-              rows={data.pages.rows.slice(0, 25)}
-              getRowId={(row) => row.path}
+        {query.isError && !data ? (
+          <div className="px-5 pb-5">
+            <LoadError
+              error={query.error}
+              fallback="Bing AI Performance could not be loaded."
+              onRetry={() => void query.refetch()}
+              retrying={query.isFetching}
             />
-          ) : null}
-          {data.queries.rows.length > 0 ? (
-            <>
-              <h3 className="px-5 pt-4 pb-2 text-xs text-(--o-ink-2)">
-                Grounding queries · {period(data.queries.from)}
-              </h3>
-              <DataGrid
-                label="Grounding queries"
-                columns={queryColumns}
-                rows={data.queries.rows.slice(0, 25)}
-                getRowId={(row) => row.query}
-              />
-            </>
-          ) : null}
-          <h3 className="px-5 pt-4 pb-2 text-xs text-(--o-ink-2)">Uploads</h3>
-          <DataGrid
-            label="Uploaded exports"
-            columns={[
-              {
-                id: "file",
-                header: "File",
-                width: "minmax(120px, 1fr)",
-                cell: (row: Upload) => (
-                  <span className="block truncate" title={row.fileName}>
-                    {row.fileName}
-                  </span>
-                ),
-              },
-              {
-                id: "kind",
-                header: "Export",
-                width: "104px",
-                cell: (row: Upload) => KIND[row.kind],
-              },
-              {
-                id: "period",
-                header: "Period",
-                width: "160px",
-                hideBelow: 720,
-                cell: (row: Upload) => period(row),
-              },
-              {
-                id: "rows",
-                header: "Rows",
-                width: "72px",
-                align: "end",
-                cell: (row: Upload) => fmtInt(row.rowCount),
-              },
-            ]}
-            rows={data.imports}
-            getRowId={(row) => row.id}
-            actionsWidth="44px"
-            rowActions={
-              canManage
-                ? (row) => (
-                    <Btn
-                      variant="quiet"
-                      size="sm"
-                      className="o-icon-btn"
-                      aria-label={`Delete ${row.fileName}`}
-                      icon={<TrashIcon aria-hidden />}
-                      onClick={() => setDeleting(row)}
+          </div>
+        ) : !data ? (
+          <div className="o-hubc-chart">
+            <TrendChart points={[]} series={[]} loading height={180} />
+          </div>
+        ) : data.imports.length === 0 ? (
+          <SectionMessage
+            divider
+            icon={SparkleIcon}
+            title="See how often Copilot cites the site"
+            actions={uploadButton(true)}
+          >
+            Bing has no API for AI Performance. Export its cited pages,
+            grounding queries and daily chart as CSV in Bing Webmaster Tools and
+            upload them here; each upload adds its period.
+          </SectionMessage>
+        ) : (
+          <div className="o-hubc-chart">
+            <TrendChart
+              height={180}
+              label="Bing AI citations per day"
+              series={[
+                {
+                  key: "citations",
+                  label: "Citations",
+                  color: "var(--o-chart-7)",
+                },
+              ]}
+              points={daily.map((day) => ({
+                date: day.date,
+                values: { citations: day.citations },
+              }))}
+              empty="Upload the daily chart export to see citations over time."
+            />
+          </div>
+        )}
+      </Panel>
+      {data && data.imports.length > 0 ? (
+        <>
+          <div className="o-viz-grid">
+            <BreakdownCard
+              title="Cited pages"
+              actions={
+                <span className="o-hubi-period">{period(data.pages.from)}</span>
+              }
+              tabs={[
+                {
+                  id: "pages",
+                  label: "Pages",
+                  content: (
+                    <RankList
+                      rows={data.pages.rows.map((row) => ({
+                        key: row.path,
+                        label: row.path,
+                        value: row.citations,
+                      }))}
+                      labelHead="Page"
+                      valueHead="Citations"
+                      title="Pages Bing's AI cites"
+                      empty="Upload the cited pages export."
                     />
-                  )
-                : undefined
-            }
-          />
+                  ),
+                },
+              ]}
+            />
+            <BreakdownCard
+              title="Grounding queries"
+              tabs={[
+                {
+                  id: "queries",
+                  label: "Queries",
+                  content: (
+                    <RankList
+                      rows={queries.map((row) => ({
+                        key: row.query,
+                        label: row.query,
+                        value: row.citations,
+                        sub: row.intent ? (
+                          <span className="o-hubi-chip">{row.intent}</span>
+                        ) : null,
+                      }))}
+                      labelHead={`Query · ${period(data.queries.from)}`}
+                      valueHead="Citations"
+                      title="Grounding queries"
+                      empty="Upload the grounding queries export."
+                    />
+                  ),
+                },
+                {
+                  id: "intents",
+                  label: "Intents",
+                  content: (
+                    <RankList
+                      rows={byLabel(queries, (row) => row.intent)}
+                      labelHead="Intent"
+                      valueHead="Citations"
+                      empty="The queries export names no intents."
+                    />
+                  ),
+                },
+                {
+                  id: "topics",
+                  label: "Topics",
+                  content: (
+                    <RankList
+                      rows={byLabel(queries, (row) => row.topic)}
+                      labelHead="Topic"
+                      valueHead="Citations"
+                      empty="The queries export names no topics."
+                    />
+                  ),
+                },
+              ]}
+            />
+          </div>
+          <Panel labelledBy="bing-ai-uploads">
+            <PanelHead
+              id="bing-ai-uploads"
+              title="Bing AI uploads"
+              count={fmtInt(data.imports.length)}
+            />
+            <DataGrid
+              label="Uploaded exports"
+              columns={[
+                {
+                  id: "file",
+                  header: "File",
+                  width: "minmax(120px, 1fr)",
+                  cell: (row: Upload) => (
+                    <span className="block truncate" title={row.fileName}>
+                      {row.fileName}
+                    </span>
+                  ),
+                },
+                {
+                  id: "kind",
+                  header: "Export",
+                  width: "104px",
+                  cell: (row: Upload) => KIND[row.kind],
+                },
+                {
+                  id: "period",
+                  header: "Period",
+                  width: "160px",
+                  hideBelow: 720,
+                  cell: (row: Upload) => period(row),
+                },
+                {
+                  id: "rows",
+                  header: "Rows",
+                  width: "72px",
+                  align: "end",
+                  cell: (row: Upload) => fmtInt(row.rowCount),
+                },
+              ]}
+              rows={data.imports}
+              getRowId={(row) => row.id}
+              actionsWidth="44px"
+              rowActions={
+                canManage
+                  ? (row) => (
+                      <Btn
+                        variant="quiet"
+                        size="sm"
+                        className="o-icon-btn"
+                        aria-label={`Delete ${row.fileName}`}
+                        icon={<TrashIcon aria-hidden />}
+                        onClick={() => setDeleting(row)}
+                      />
+                    )
+                  : undefined
+              }
+            />
+          </Panel>
         </>
-      )}
+      ) : null}
       {uploading ? (
         <BingAiUploadDialog
           projectId={projectId}
@@ -283,6 +299,6 @@ export function BingAiPanel({ projectId }: { projectId: string }) {
           back.
         </ConfirmAction>
       ) : null}
-    </Panel>
+    </>
   );
 }

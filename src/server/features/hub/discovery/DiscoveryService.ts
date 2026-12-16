@@ -5,6 +5,7 @@ import { HubRepository } from "../repositories/HubRepository";
 import { HubSetupError } from "../types";
 import { loadPage } from "./discoveryPage";
 import { loadPages } from "./discoveryPages";
+import { loadPrevious } from "./discoveryPrevious";
 import { insightState, rank, type InsightState } from "./insightLifecycle";
 import type { InsightEvidence } from "./insightRules";
 import { InsightsRepository, type InsightRow } from "./InsightsRepository";
@@ -43,7 +44,11 @@ async function projectOf(projectId: string) {
 }
 
 async function getPages(projectId: string, days: DiscoveryRange) {
-  return loadPages(await projectOf(projectId), days, new Date());
+  const project = await projectOf(projectId);
+  const data = await loadPages(project, days, new Date());
+  // Each page's totals in the period before, for the table's changes.
+  const paths = data.pages.map((page) => page.path);
+  return { ...data, previous: await loadPrevious(project, data.range, paths) };
 }
 
 async function getPage(input: {

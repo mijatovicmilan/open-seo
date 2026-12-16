@@ -1,36 +1,25 @@
-import { Link } from "@tanstack/react-router";
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  PlugsIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
-import {
-  btnClass,
   cssVars,
   DataGrid,
   fmtInt,
-  Panel,
-  PanelHead,
-  SectionMessage,
   type GridColumn,
 } from "@/client/components/optic";
 import { formatRelativeTime } from "@/client/lib/relative-time";
 import type { FlowStepId } from "@/types/schemas/hub-flow";
 import { shortDay } from "../discovery/discoveryQueries";
-import { needHref } from "../hubQueries";
 import { formatMoney } from "../revenue/revenueSummary";
+import { flowChannel } from "../viz/channels";
 import type { Flow, FlowStep } from "./flowQueries";
 import { CHANGE_RULE, changeOf, pct, type ViewStep } from "./flowView";
 
 // Seenly growth hub, Flow (fork feature, see FORK-CHANGES.md): the open
-// step's details under the funnel: every number behind it against the
-// range before, the days each source counted, its sources with their
-// freshness, and its notes (fallbacks, partial ranges, what is left out).
+// stage's details in its drawer: every number behind it against the range
+// before, the days each source counted, its sources with their freshness,
+// and its notes (fallbacks, partial ranges, what is left out).
 
 type Metric = FlowStep["metrics"][number];
 
-export const STEP_DETAILS_ID = "hub-flow-step";
 type RangeKey = keyof Flow["ranges"]["current"];
 
 const nil = <span className="o-nil">–</span>;
@@ -49,12 +38,21 @@ const COLUMNS: GridColumn<Metric>[] = [
     id: "label",
     header: "Number",
     width: "minmax(160px, 1fr)",
-    cell: (metric) => <span className="truncate">{metric.label}</span>,
+    cell: (metric) => {
+      const channel = flowChannel(metric.key);
+      if (!channel) return <span className="truncate">{metric.label}</span>;
+      return (
+        <span className="flex min-w-0 items-center gap-2">
+          <i className="o-dot" style={cssVars({ "--c": channel.color })} />
+          <span className="truncate">{channel.label}</span>
+        </span>
+      );
+    },
   },
   {
     id: "value",
     header: "This range",
-    width: "112px",
+    width: "96px",
     align: "end",
     cell: (metric) => (
       <span className="o-tnum text-(--o-ink)">
@@ -65,7 +63,7 @@ const COLUMNS: GridColumn<Metric>[] = [
   {
     id: "previous",
     header: "Before",
-    width: "96px",
+    width: "88px",
     align: "end",
     hideBelow: 420,
     cell: (metric) => (
@@ -75,7 +73,8 @@ const COLUMNS: GridColumn<Metric>[] = [
   {
     id: "change",
     header: "Change",
-    width: "80px",
+    // Fits "↑1,093%".
+    width: "96px",
     align: "end",
     help: `Against the range before: ${CHANGE_RULE}.`,
     cell: (metric) => {
@@ -136,7 +135,7 @@ const SOURCE_COLOR = (source: FlowStep["sources"][number]) =>
         ? "var(--o-good)"
         : "var(--o-warn)";
 
-function Facts({ step, flow }: { step: ViewStep; flow: Flow }) {
+export function StepFacts({ step, flow }: { step: ViewStep; flow: Flow }) {
   const days =
     step.id === "indexed" ? ["Today's state"] : daysCounted(flow, step.id);
   return (
@@ -190,70 +189,21 @@ function Facts({ step, flow }: { step: ViewStep; flow: Flow }) {
   );
 }
 
-export function StepDetails({
-  projectId,
-  flow,
-  step,
-  index,
-}: {
-  projectId: string;
-  /** undefined while the first answer loads. */
-  flow: Flow | undefined;
-  step: ViewStep | undefined;
-  index: number;
-}) {
-  if (!flow || !step) {
-    return (
-      <Panel>
-        <PanelHead
-          title={<span className="o-ghost" style={{ width: 160 }} />}
-        />
-        <DataGrid
-          label="Step numbers"
-          columns={COLUMNS}
-          rows={[]}
-          getRowId={(metric) => metric.key}
-          loading={4}
-        />
-      </Panel>
-    );
-  }
-  const { empty } = step;
+/** A channel with nothing in either range adds a row of zeros. */
+const counted = (metric: Metric) =>
+  !flowChannel(metric.key) || Boolean(metric.value) || Boolean(metric.previous);
+
+/** Every number behind the stage against the range before; channels
+ *  with nothing in either range are left out. */
+export function StepNumbers({ step }: { step: ViewStep }) {
+  const rows = step.metrics.filter(counted);
+  if (rows.length === 0) return null;
   return (
-    <Panel labelledBy={STEP_DETAILS_ID}>
-      <PanelHead
-        id={STEP_DETAILS_ID}
-        title={`${index + 1}. ${step.label}`}
-        count={step.split ? null : "all channels"}
-      />
-      {empty ? (
-        <SectionMessage
-          divider
-          compact
-          icon={empty.href ? PlugsIcon : WarningCircleIcon}
-          title={empty.reason}
-          actions={
-            empty.href ? (
-              <Link
-                to={needHref(projectId, empty.href)}
-                className={btnClass("secondary", "sm")}
-              >
-                {empty.fix}
-              </Link>
-            ) : null
-          }
-        >
-          {empty.href ? null : empty.fix}
-        </SectionMessage>
-      ) : step.metrics.length > 0 ? (
-        <DataGrid
-          label={`${step.label} numbers`}
-          columns={COLUMNS}
-          rows={step.metrics}
-          getRowId={(metric) => metric.key}
-        />
-      ) : null}
-      <Facts step={step} flow={flow} />
-    </Panel>
+    <DataGrid
+      label={`${step.label} numbers`}
+      columns={COLUMNS}
+      rows={rows}
+      getRowId={(metric) => metric.key}
+    />
   );
 }

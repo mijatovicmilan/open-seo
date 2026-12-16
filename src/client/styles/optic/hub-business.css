@@ -1,0 +1,383 @@
+/* Seenly growth hub (fork feature, see FORK-CHANGES.md): the Stores,
+   Revenue and Quality screens' own parts. Charts, tiles and lists are the
+   shared ones in hub-viz.css; this file holds the toolbar under the page
+   title, the store and trial funnels, the Core Web Vitals bullets and the
+   Sentry level pills. */
+
+/* ═══════════════ Toolbar: compare text left, controls right ═══════════════ */
+.o-biz-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  min-height: 32px;
+}
+.o-biz-bar-note {
+  margin-right: auto;
+  padding-left: var(--o-pad);
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+/* A rank row's page views give way to its label on phones. */
+@media (max-width: 560px) {
+  .o-biz-views {
+    display: none;
+  }
+}
+.o-biz-foot {
+  margin: 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* ═══════════════ Funnels (stores, trial → paid) ═══════════════ */
+.o-biz-funnels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-biz-funnels[data-n="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.o-biz-funnel {
+  min-width: 0;
+  padding: 16px var(--o-pad) 20px;
+}
+.o-biz-funnel + .o-biz-funnel {
+  box-shadow: -1px 0 0 var(--o-line);
+}
+@media (max-width: 760px) {
+  .o-biz-funnels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-biz-funnel + .o-biz-funnel {
+    box-shadow: 0 -1px 0 var(--o-line);
+  }
+}
+.o-biz-funnel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin-bottom: 12px;
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+}
+.o-biz-funnel-head > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-2);
+}
+.o-biz-funnel-head .o-grow {
+  flex: 1;
+}
+.o-biz-funnel-rate {
+  color: var(--o-ink);
+  font-size: var(--o-t-md);
+}
+.o-biz-funnel-head .o-dash-info {
+  width: 20px;
+  height: 20px;
+  margin: -2px -4px -2px -4px;
+}
+.o-biz-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-biz-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.o-biz-stage-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 20px;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-biz-stage-label {
+  overflow: hidden;
+  color: var(--o-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-biz-stage-value {
+  font-weight: 600;
+}
+.o-biz-stage-track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--o-chart-grid);
+}
+.o-biz-stage-bar {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--c, var(--o-chart-1));
+}
+.o-biz-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  margin-top: 6px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-biz-step::before {
+  content: "↓";
+  color: var(--o-ink-3);
+}
+
+/* ═══════════════ A source's state, one line per source ═══════════════ */
+.o-biz-waiting {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.o-biz-waiting > span {
+  display: contents;
+}
+.o-biz-waiting b {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+@media (max-width: 560px) {
+  .o-biz-waiting {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .o-biz-waiting > span > span {
+    margin-bottom: 6px;
+  }
+}
+
+/* ═══════════════ Revenue: gains and losses, trial → paid ═══════════════ */
+.o-biz-pad {
+  padding: 4px var(--o-pad) 16px;
+}
+.o-biz-trial-rate {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 16px;
+}
+.o-biz-trial-rate > span {
+  font-size: var(--o-t-xl);
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+.o-biz-trial-rate small {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+.o-biz-step-gap {
+  display: block;
+  height: 8px;
+}
+.o-biz-mini {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-biz-mini dt {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-biz-mini dd {
+  margin: 2px 0 0;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+/* ═══════════════ Quality: Core Web Vitals bullets and trend ═══════════════ */
+.o-cwv {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-cwv-bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px var(--o-pad);
+}
+.o-cwv-trend {
+  min-width: 0;
+  padding: 16px var(--o-pad) 12px;
+  box-shadow: -1px 0 0 var(--o-line);
+}
+@media (max-width: 900px) {
+  .o-cwv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-cwv-trend {
+    box-shadow: 0 -1px 0 var(--o-line);
+  }
+}
+.o-cwv-trend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-cwv-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.o-cwv-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+}
+.o-cwv-name {
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+}
+.o-cwv-head .o-dash-info {
+  width: 20px;
+  height: 20px;
+}
+.o-cwv-head .o-dash-info svg {
+  width: 13px;
+  height: 13px;
+}
+.o-cwv-rating {
+  margin-left: auto;
+  margin-right: 8px;
+  color: var(--c);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-cwv-value {
+  min-width: 56px;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  text-align: right;
+}
+/* The zones in faint tints of their colour; the measure as a dark bar and
+   the p75 as a tick across it. */
+.o-cwv-bullet {
+  position: relative;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--o-good) 26%, transparent) 0 var(--g),
+    color-mix(in oklab, var(--o-warn) 26%, transparent) var(--g) var(--p),
+    color-mix(in oklab, var(--o-bad) 26%, transparent) var(--p) 100%
+  );
+}
+.o-cwv-measure {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--o-ink);
+  opacity: 0.85;
+}
+.o-cwv-marker {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 20px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--o-ink);
+}
+.o-cwv-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-cwv-other {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+  padding-top: 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-cwv-other .o-cwv-value {
+  font-size: var(--o-t-sm);
+}
+.o-cwv-other .o-cwv-rating,
+.o-cwv-other .o-cwv-limits {
+  display: none;
+}
+.o-cwv-other .o-cwv-value {
+  margin-left: auto;
+}
+.o-cwv-note {
+  padding: 12px var(--o-pad) 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* ═══════════════ Quality: Sentry ═══════════════ */
+/* The KPI board's tiles under a card head: a hairline on top, square
+   corners. */
+.o-q-board .o-viz-tiles {
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-q-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-q-level::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.o-biz-empty {
+  margin: 0;
+  padding: 16px var(--o-pad) 20px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* Loading tiles hold a loaded tile's height (label, number, change), so
+   the chart under them does not move when the numbers land. */
+.o-biz-kpi .o-viz-tile {
+  min-height: 106px;
+}

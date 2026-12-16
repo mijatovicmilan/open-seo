@@ -61,6 +61,12 @@ export const flowSchema = z.object({
   path: z.string().trim().min(1).max(2_000).optional(),
 });
 
+/** The dashboard overview's headline numbers day by day. */
+export const overviewSeriesSchema = z.object({
+  projectId: z.string().min(1),
+  days: rangeSchema,
+});
+
 /** The Flow screen's URL: the range, the channel and the open step. */
 export const flowSearchSchema = z.object({
   days: rangeSchema.optional().catch(undefined),

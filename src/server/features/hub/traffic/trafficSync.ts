@@ -6,8 +6,10 @@ import { runHogql, type PosthogCredential } from "@/server/lib/posthogClient";
 import { normalizePath } from "@/shared/hubPath";
 import { HubSetupError, type HubRunContext, type HubRunResult } from "../types";
 import { NO_CLICK_PREFIX } from "./attribution";
+import { BreakdownsRepository } from "../breakdowns/BreakdownsRepository";
 import {
   CLICKS_QUERY,
+  DIMS_QUERY,
   HOGQL_ROW_CAP,
   SESSIONS_QUERY,
   SIGNUPS_QUERY,
@@ -17,6 +19,7 @@ import {
   type CtaClickRow,
   type SignupRow,
 } from "./TrafficRepository";
+import { foldDimRows } from "./trafficDims";
 import { classifyVisit, foldTrafficRows, onProjectHost } from "./trafficRows";
 import { addDays } from "../hubDb";
 import { zonedDay } from "./zonedDays";
@@ -26,16 +29,26 @@ import { formatCount } from "@/shared/format";
 // posthog_traffic connector's run. Reads the project's PostHog analytics
 // source over HogQL (never writes to PostHog): sessions per landing page
 // and channel, the first site event per click_id (the click) and the first
-// account_created per click_id. The first run reads 90 days; later runs
+// account_created per click_id, and sessions by country, device, browser,
+// OS, referrer and utm_source. The first run reads 90 days; later runs
 // re-read the last 3 days (sessions that span midnight, late events) and
-// whatever a pause left out.
+// whatever a pause left out. The breakdowns keep their own mark, so a
+// project synced before they existed gets its 90 days of them too.
 
 const BACKFILL_DAYS = 90;
 const REREAD_DAYS = 3;
 /** Days per HogQL read, so a busy site stays under the row cap. */
 const WINDOW_DAYS = 30;
+/** The breakdowns cost a row per distinct value a day (a hundred countries
+ *  and referrers on a busy site), so they read fewer days at once. */
+const DIMS_WINDOW_DAYS = 10;
 
-const stateSchema = z.object({ through: z.string().optional() }).catch({});
+const stateSchema = z
+  .object({
+    through: z.string().optional(),
+    dimsThrough: z.string().optional(),
+  })
+  .catch({});
 
 const text = z.string().nullable();
 const num = z.coerce.number();
@@ -61,14 +74,15 @@ const clickRow = z.tuple([
   z.string(),
 ]);
 const signupRow = z.tuple([z.string(), z.string(), z.string()]);
+const dimRow = z.tuple([z.string(), text, z.string(), text, num, num]);
 
 type Window = { start: string; end: string };
 
-/** `start`..`end` (inclusive days) in windows of WINDOW_DAYS. */
-function windows(start: string, end: string): Window[] {
+/** `start`..`end` (inclusive days) in windows of `size` days. */
+function windows(start: string, end: string, size = WINDOW_DAYS): Window[] {
   const out: Window[] = [];
-  for (let from = start; from <= end; from = addDays(from, WINDOW_DAYS)) {
-    const to = addDays(from, WINDOW_DAYS - 1);
+  for (let from = start; from <= end; from = addDays(from, size)) {
+    const to = addDays(from, size - 1);
     out.push({ start: from, end: to < end ? to : end });
   }
   return out;
@@ -166,9 +180,12 @@ export async function syncPosthogTraffic(
   }
   const today = zonedDay(ctx.now, source.timeZone);
   const earliest = addDays(today, -(BACKFILL_DAYS - 1));
-  const through = stateSchema.parse(ctx.state).through;
-  const reread = through ? addDays(through, -(REREAD_DAYS - 1)) : earliest;
-  const start = reread > earliest ? reread : earliest;
+  const state = stateSchema.parse(ctx.state);
+  const startAfter = (mark: string | undefined) => {
+    const reread = mark ? addDays(mark, -(REREAD_DAYS - 1)) : earliest;
+    return reread > earliest ? reread : earliest;
+  };
+  const start = startAfter(state.through);
 
   let sessions = 0;
   let rowsWritten = 0;
@@ -228,12 +245,56 @@ export async function syncPosthogTraffic(
     clicks += ctaClicks.length;
     signups += accounts.length;
   }
-  await ctx.saveState({ through: today });
+
+  // The breakdowns are extra: a read that hits the row cap or fails keeps
+  // the visits stored above, and the next run reads the dims again from
+  // the last window that was stored.
+  let dimsThrough = state.dimsThrough;
+  let dimsSkipped = false;
+  try {
+    for (const window of windows(
+      startAfter(state.dimsThrough),
+      today,
+      DIMS_WINDOW_DAYS,
+    )) {
+      const rows = await read(
+        {
+          credential: source.credential,
+          posthogProjectId: source.posthogProjectId,
+          window,
+          query: DIMS_QUERY,
+        },
+        dimRow,
+      );
+      const dims = foldDimRows(
+        rows.map(([date, host, dimension, value, s, v]) => ({
+          date,
+          host,
+          dimension,
+          value,
+          sessions: s,
+          visitors: v,
+        })),
+        project.domain,
+      );
+      await BreakdownsRepository.replaceTrafficDims(project.id, dims, window);
+      rowsWritten += dims.length;
+      dimsThrough = window.end;
+    }
+  } catch (error) {
+    if (error instanceof HubSetupError) throw error;
+    dimsSkipped = true;
+    console.warn(
+      `[hub] posthog_traffic breakdowns skipped for project ${project.id}:`,
+      error,
+    );
+  }
+  await ctx.saveState({ through: today, dimsThrough });
 
   const days = (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1;
   return {
     rowsWritten,
     dataThrough: newest,
-    message: `${formatCount(sessions)} sessions over ${formatCount(days)} days, ${formatCount(clicks)} clicks with a click_id, ${formatCount(signups)} signups`,
+    message: `${formatCount(sessions)} sessions over ${formatCount(days)} days, ${formatCount(clicks)} clicks with a click_id, ${formatCount(signups)} signups${dimsSkipped ? "; country, device and browser breakdowns skipped this run" : ""}`,
   };
 }

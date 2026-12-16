@@ -18,6 +18,13 @@ import {
 } from "./changeRead";
 import { DiscoveryRepository } from "./DiscoveryRepository";
 import {
+  aiReferrals,
+  crawlKinds,
+  searchSeries,
+  searchUrls,
+  topQueries,
+} from "./discoveryPageDetail";
+import {
   AI_KINDS,
   annotationSource,
   loadPages,
@@ -155,6 +162,12 @@ export async function loadPage(input: {
   const end = later(utcDay(now), all.range.visits.end);
   const start = addDays(end, -(days - 1));
 
+  // The search chart compares its range with the one before it.
+  const searchRange = all.range.search;
+  const searchPrevious = searchRange
+    ? addDays(searchRange.start, -days)
+    : start;
+  const searchFrom = searchPrevious < start ? searchPrevious : start;
   const fromInstant = zonedDayStart(start, zone);
   const toInstant = zonedDayStart(addDays(end, 1), zone);
   const [crawls, inspections, aiDays, visits, clicks, signups, notes, search] =
@@ -176,8 +189,13 @@ export async function loadPage(input: {
         ANNOTATION_LIMIT,
         "web",
       ),
-      DiscoveryRepository.searchDays(project.id, start, end),
+      DiscoveryRepository.searchDays(project.id, searchFrom, end, path),
     ]);
+  const queries = await topQueries(
+    project.id,
+    searchUrls(search, path, site),
+    searchRange,
+  );
 
   const byDay = new Map<string, TimelineDay>();
   for (let day = start; day <= end; day = addDays(day, 1)) {
@@ -263,9 +281,29 @@ export async function loadPage(input: {
       })
     : [];
 
+  const crawlRange = { start, end };
   return {
     path,
     row: pageRow,
+    /** Google's latest URL Inspection answer for the page. */
+    inspection: inspections.at(-1) ?? null,
+    search: {
+      through: all.sources.search ? all.searchThrough : null,
+      days: searchSeries({
+        rows: search,
+        path,
+        site,
+        range: searchRange,
+        days,
+      }),
+    },
+    crawlKinds: crawlKinds(crawls, crawlRange),
+    aiReferrals: aiReferrals(visits, crawlRange),
+    queries,
+    annotations: pageNotes.map((note) => ({
+      date: note.date,
+      label: note.path ? note.title : `${note.title} (site-wide)`,
+    })),
     range: all.range,
     sources: all.sources,
     freshness: all.freshness,

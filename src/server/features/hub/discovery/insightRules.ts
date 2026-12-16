@@ -175,17 +175,12 @@ function aiUnvisited(input: RuleInput): InsightCandidate | null {
   const days = input.crawlDays;
   // The busiest pages' bots first.
   const bots = unique(read.flatMap((page) => page.aiBots)).slice(0, 3);
-  // Three inline, a hundred in the evidence, all in Discovery's filter.
-  const inline = read
-    .slice(0, 3)
-    .map((p) => `${p.path} (${formatCount(p.aiCrawls)})`);
-  const more = read.length - inline.length;
   return {
     key: "ai_unvisited",
     kind: "ai_unvisited",
     path: null,
     title: `${read.length === 1 ? "1 page" : `${formatCount(read.length)} pages`} AI bots read got no visits from AI`,
-    body: `${bots.length > 0 ? listNames(bots) : "AI bots"} read ${read.length === 1 ? "it" : "each"} at least ${AI_READ_MIN_CRAWLS} times in ${days} days, but no visit in 90 days came from an AI assistant. Most read: ${inline.join(", ")}${more > 0 ? ` and ${formatCount(more)} more` : ""}. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
+    body: `${bots.length > 0 ? listNames(bots) : "AI bots"} read ${read.length === 1 ? "it" : "each"} at least ${AI_READ_MIN_CRAWLS} times in ${days} days, but no visit in 90 days came from an AI assistant. Put a direct answer near the top, keep facts in plain text, and give readers a reason to click through.`,
     severity: "info",
     value: Math.min(60, 15 + top.aiCrawls),
     effort: 2,

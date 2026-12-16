@@ -1,5 +1,6 @@
 import { index, integer, primaryKey, pgTable, text } from "drizzle-orm/pg-core";
 import { projects } from "./app.schema";
+import { HUB_TRAFFIC_DIMENSIONS } from "@/shared/hubEnums";
 
 // Postgres mirror. Column notes: see ../hub-traffic.schema.ts.
 // ============================================================================
@@ -78,5 +79,28 @@ export const hubSignups = pgTable(
   (table) => [
     primaryKey({ columns: [table.projectId, table.clickId] }),
     index("hub_signups_created_idx").on(table.projectId, table.createdAt),
+  ],
+);
+
+// Sessions and visitors per day by one dimension at a time (PostHog's
+// $geoip_country_code as ISO-2, $device_type, $browser, $os), for the
+// breakdown cards. value "" means PostHog could not tell. Days in the
+// PostHog project's zone, like hub_traffic_daily.
+export const hubTrafficDimsDaily = pgTable(
+  "hub_traffic_dims_daily",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    dimension: text("dimension", { enum: HUB_TRAFFIC_DIMENSIONS }).notNull(),
+    value: text("value").notNull(),
+    sessions: integer("sessions").notNull(),
+    visitors: integer("visitors").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.projectId, table.date, table.dimension, table.value],
+    }),
   ],
 );

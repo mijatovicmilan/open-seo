@@ -1,8 +1,11 @@
 import Papa from "papaparse";
+import type { StoreTerritoryRow } from "../breakdowns/BreakdownsRepository";
 import {
   addToRow,
+  addToTerritory,
   cleanDimension,
   countOf,
+  territoryCode,
   type StoreDailyRow,
 } from "./storeRows";
 
@@ -11,7 +14,19 @@ import {
 // (stats/store_performance/store_performance_<package>_<yyyyMM>_traffic_source.csv).
 // Columns: Date, Package name, Traffic source, Search term, UTM source, UTM
 // campaign, Store listing acquisitions, Store listing visitors, Store
-// listing conversion rate. Play writes these files as UTF-16.
+// listing conversion rate. Its sibling by country
+// (..._<yyyyMM>_country.csv) has Country / region in place of the source
+// columns. Play writes these files as UTF-16.
+
+export type PlayReportKind = "traffic_source" | "country";
+
+function parseCsv(csv: string) {
+  return Papa.parse<Record<string, string>>(csv, {
+    header: true,
+    skipEmptyLines: true,
+    transformHeader: (name) => name.trim().toLowerCase(),
+  }).data;
+}
 
 /** The file's text: UTF-16 (either byte order, by its BOM) or UTF-8. */
 export function decodeReportBytes(bytes: Uint8Array): string {
@@ -38,12 +53,7 @@ export function addPlayTrafficReport(
   rows: Map<string, StoreDailyRow>,
   csv: string,
 ): void {
-  const parsed = Papa.parse<Record<string, string>>(csv, {
-    header: true,
-    skipEmptyLines: true,
-    transformHeader: (name) => name.trim().toLowerCase(),
-  });
-  for (const row of parsed.data) {
+  for (const row of parseCsv(csv)) {
     const date = (row["date"] ?? "").trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
     addToRow(
@@ -63,10 +73,36 @@ export function addPlayTrafficReport(
   }
 }
 
-/** "store_performance_<package>_202612_traffic_source.csv" → "202612". */
-export function reportMonth(name: string, packageName: string): string | null {
+/** Folds one monthly country file into `territories`. */
+export function addPlayCountryReport(
+  territories: Map<string, StoreTerritoryRow>,
+  csv: string,
+): void {
+  for (const row of parseCsv(csv)) {
+    const date = (row["date"] ?? "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    // "Country / region" (older files: "Country").
+    const country = Object.entries(row).find(([name]) =>
+      name.startsWith("country"),
+    )?.[1];
+    addToTerritory(territories, date, territoryCode(country), {
+      pageViews: countOf(row["store listing visitors"]),
+      downloads: countOf(row["store listing acquisitions"]),
+    });
+  }
+}
+
+/** "store_performance_<package>_202612_country.csv" → 202612, country. */
+export function reportFile(
+  name: string,
+  packageName: string,
+): { month: string; kind: PlayReportKind } | null {
   const prefix = `stats/store_performance/store_performance_${packageName}_`;
   if (!name.startsWith(prefix)) return null;
-  const match = /^(\d{6})_traffic_source\.csv$/.exec(name.slice(prefix.length));
-  return match?.[1] ?? null;
+  const match = /^(\d{6})_(traffic_source|country)\.csv$/.exec(
+    name.slice(prefix.length),
+  );
+  const [, month, kind] = match ?? [];
+  if (!month || (kind !== "traffic_source" && kind !== "country")) return null;
+  return { month, kind };
 }

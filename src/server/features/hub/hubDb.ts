@@ -27,3 +27,17 @@ export function utcDaysBefore(date: Date, days: number): string {
 export function addDays(day: string, days: number): string {
   return utcDay(new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000));
 }
+
+/** The last Search Console day the hub counts: the newest stored day, cut
+ *  at Google's newest final day (three days ago before the first sync), as
+ *  Search Insights does. Flow, Discovery and the breakdowns all end here,
+ *  so their search numbers agree. */
+export function settledSearchEnd(
+  newest: string | null,
+  settledThrough: string | null | undefined,
+  now: Date,
+): string | null {
+  if (!newest) return null;
+  const cut = settledThrough ?? addDays(utcDay(now), -3);
+  return newest < cut ? newest : cut;
+}

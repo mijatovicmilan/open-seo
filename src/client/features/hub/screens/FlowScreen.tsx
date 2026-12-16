@@ -2,26 +2,26 @@ import { useQuery } from "@tanstack/react-query";
 import { FunnelSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Panel, SectionMessage } from "@/client/components/optic";
 import { LoadError } from "@/client/features/settings/optic/layout";
-import { formatRelativeTime } from "@/client/lib/relative-time";
-import { listNames } from "@/shared/hubFormat";
 import type {
   FlowRange,
   FlowStepId,
   FlowViewChannel,
 } from "@/types/schemas/hub-flow";
 import { HubScreen } from "../HubScreen";
-import { FlowFunnel } from "../flow/FlowFunnel";
+import { SourceChips, type ChipSource } from "../SourceChips";
 import { FlowPagesPanel } from "../flow/FlowPagesPanel";
 import { flowOptions, type Flow } from "../flow/flowQueries";
+import { FlowStages } from "../flow/FlowStages";
 import { biggestDropOff, viewSteps } from "../flow/flowView";
-import { STEP_DETAILS_ID, StepDetails } from "../flow/StepDetails";
+import { StageDrawer } from "../flow/StageDrawer";
+import { shortDay } from "../discovery/discoveryQueries";
 
 // Seenly growth hub: the Flow screen, the site's path from being found to
-// paying. The funnel first (each step's number, change, the share that
-// moves on and its sources), with the biggest drop-off in a sentence; the
-// top pages with their own flow, each opening its Discovery drawer; then
-// the open step's details, last because their height depends on the step.
-// Range, channel and open step live in the URL.
+// paying. The stages as bars (each stage's number, change, the share that
+// moved on and what dropped), with the biggest drop in a sentence above;
+// the top pages with their own flow, each opening its Discovery drawer; a
+// stage opens its own drawer. Range, channel and open stage live in the
+// URL.
 
 type FlowView = {
   days: FlowRange;
@@ -69,59 +69,46 @@ function FlowContent({
   const flow = result?.value;
   const steps = flow ? viewSteps(flow.steps, view.channel) : undefined;
   const drop = steps ? biggestDropOff(steps) : null;
-  const selected = view.step ?? drop?.id ?? "found";
-  const index = steps ? steps.findIndex((step) => step.id === selected) : 0;
   return (
     <div className="space-y-4">
-      <FlowFunnel
+      <FlowStages
+        projectId={projectId}
+        steps={steps}
+        drop={drop}
+        days={view.days}
+        channel={view.channel}
+        onView={onView}
+      />
+      <FlowPagesPanel projectId={projectId} flow={flow} days={view.days} />
+      <StageDrawer
         projectId={projectId}
         flow={flow}
         steps={steps}
-        drop={drop}
-        selected={selected}
+        open={view.step}
         days={view.days}
-        channel={view.channel}
-        onView={(next) => {
-          onView(next);
-          // The details sit under the pages, so bring them into view.
-          if (next.step) {
-            requestAnimationFrame(() =>
-              document
-                .getElementById(STEP_DETAILS_ID)
-                ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-            );
-          }
-        }}
-      />
-      <FlowPagesPanel projectId={projectId} flow={flow} days={view.days} />
-      <StepDetails
-        projectId={projectId}
-        flow={flow}
-        step={steps?.[index]}
-        index={index}
+        onClose={() => onView({ step: null })}
       />
     </div>
   );
 }
 
-/** The sources the flow reads, and when the stalest of them synced. */
-function flowFreshness(flow: Flow | undefined): string | null {
-  if (!flow) return null;
-  const sources = new Map<string, Flow["steps"][number]["sources"][number]>();
+/** The compared ranges, short ("Nov 19–Dec 16 vs Oct 22–Nov 18"),
+ *  and every connected source the steps read, once each. */
+function flowHeader(flow: Flow) {
+  const sources = new Map<string, ChipSource>();
   for (const step of flow.steps) {
     for (const source of step.sources) {
-      if (source.connected && source.lastSuccessAt) {
-        sources.set(source.id, source);
-      }
+      if (source.connected) sources.set(source.id, source);
     }
   }
-  const list = [...sources.values()];
-  if (list.length === 0) return null;
-  const stalest = list.reduce((a, b) =>
-    (a.lastSuccessAt ?? "") <= (b.lastSuccessAt ?? "") ? a : b,
-  );
-  const named = listNames(list.map((source) => source.label));
-  return `From ${named}. Stalest: ${stalest.label}, synced ${formatRelativeTime(stalest.lastSuccessAt ?? "")}.`;
+  const { current, previous } = flow.ranges;
+  const now = current.visits ?? current.crawls;
+  const before = previous.visits ?? previous.crawls;
+  const period =
+    now && before
+      ? `${shortDay(now.start)}–${shortDay(now.end)} vs ${shortDay(before.start)}–${shortDay(before.end)}`
+      : `Last ${flow.days} days`;
+  return { period, sources: [...sources.values()] };
 }
 
 export function FlowScreen({
@@ -136,7 +123,7 @@ export function FlowScreen({
   // The same query as the funnel's, so it reads the answer on screen.
   const query = useQuery(flowOptions(projectId, view.days));
   const flow = query.data?.ok ? query.data.value : undefined;
-  const freshness = flowFreshness(flow);
+  const header = flow ? flowHeader(flow) : null;
   return (
     <HubScreen
       projectId={projectId}
@@ -145,13 +132,17 @@ export function FlowScreen({
       description="The path from being found to paying, step by step."
       icon={FunnelSimpleIcon}
       freshness={
-        // A ghost holds the lines while the flow loads.
-        freshness || query.isPending ? (
-          <span className="block min-h-8 text-xs leading-4 text-(--o-ink-2) max-md:min-h-16">
-            {freshness ?? (
-              <span className="o-ghost" style={{ width: "min(420px, 80%)" }} />
-            )}
-          </span>
+        // The ghost holds the line while the flow loads; a flow that could
+        // not load leaves the area's chips.
+        header || query.isPending ? (
+          <SourceChips
+            period={
+              header?.period ?? (
+                <span className="o-ghost" style={{ width: 210 }} />
+              )
+            }
+            sources={header?.sources}
+          />
         ) : undefined
       }
     >

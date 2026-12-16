@@ -1,4 +1,3 @@
-import type { ChartNote } from "@/client/features/charts/TimeSeriesChart";
 import type { QualityAnnotation } from "./qualityQueries";
 
 // Seenly growth hub, area F (Quality): how hub annotations look on the
@@ -23,18 +22,6 @@ export function kindLabel(note: QualityAnnotation): string {
   return KIND_LABEL[note.kind] ?? note.source;
 }
 
-export function toChartNote(note: QualityAnnotation): ChartNote {
-  return {
-    kind: note.kind,
-    label: kindLabel(note),
-    color: SEVERITY_COLOR[note.severity] ?? "var(--o-ink-3)",
-    text: note.title,
-    date: note.date,
-    url: note.url,
-    id: note.id,
-  };
-}
-
 /** Site-wide annotations on the point (sorted keys, YYYY-MM-DD) whose
  *  bucket holds their day: the first key on or after it, within `span`
  *  days before that key. */
@@ -43,8 +30,8 @@ export function notesByPoint(
   annotations: readonly QualityAnnotation[],
   span: number,
   include: (note: QualityAnnotation) => boolean = () => true,
-): Map<string, ChartNote[]> {
-  const out = new Map<string, ChartNote[]>();
+): Map<string, QualityAnnotation[]> {
+  const out = new Map<string, QualityAnnotation[]>();
   for (const note of annotations) {
     if (note.path !== null || !include(note)) continue;
     const key = keys.find((candidate) => candidate >= note.date);
@@ -52,7 +39,7 @@ export function notesByPoint(
     const start = new Date(`${key}T00:00:00Z`);
     start.setUTCDate(start.getUTCDate() - span + 1);
     if (note.date < start.toISOString().slice(0, 10)) continue;
-    out.set(key, [...(out.get(key) ?? []), toChartNote(note)]);
+    out.set(key, [...(out.get(key) ?? []), note]);
   }
   return out;
 }

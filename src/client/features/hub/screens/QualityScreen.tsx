@@ -6,8 +6,8 @@ import { HUB_SENTRY_SCOPES } from "@/shared/hubEnums";
 import { GhostRows, LoadError } from "@/client/features/settings/optic/layout";
 import { HubScreen } from "../HubScreen";
 import { hubSourcesOptions, type HubSource } from "../hubQueries";
-import { CwvPanel } from "../quality/CwvPanel";
-import { ErrorsPanel } from "../quality/ErrorsPanel";
+import { CwvSection } from "../quality/CwvPanel";
+import { ErrorsSection } from "../quality/ErrorsPanel";
 import {
   qualityOverviewOptions,
   type QualityScope,
@@ -17,14 +17,16 @@ import { TimelinePanel } from "../quality/TimelinePanel";
 
 // Seenly growth hub, area F (Quality): Core Web Vitals from the Chrome UX
 // Report, Sentry errors and releases, and the timeline of everything the
-// hub marks on its charts. A source not connected yet shows how to connect
-// it in its own place; the frame shows the Connect state while neither is.
+// hub marks on its charts, each a card titled in its own head. A source
+// not connected yet shows how to connect it in its own place; the frame
+// shows the Connect state while neither is.
 
-function GhostPanel({ title }: { title: string }) {
+/** A section's card with its title while the data loads. */
+function GhostSection({ title }: { title: string }) {
   return (
     <Panel>
       <PanelHead title={title} />
-      <GhostRows rows={4} />
+      <GhostRows rows={2} />
     </Panel>
   );
 }
@@ -42,8 +44,8 @@ function QualityContent({
   const sentry = connected.find((source) => source.id === "sentry");
   const all = sources.data?.sources ?? [];
   // Site, backend API or mobile app: the errors and the timeline follow
-  // the switch.
-  const [scope, setScope] = useState<QualityScope>("web");
+  // the switch. Until it is used, the first scope with issues.
+  const [scope, setScope] = useState<QualityScope | null>(null);
 
   if (overview.isError && !overview.data) {
     return (
@@ -67,7 +69,10 @@ function QualityContent({
       data?.annotations.some((note) => note.scope === each),
   );
   const switchable = scopes.length > 1;
-  const shownScope = scopes.includes(scope) ? scope : "web";
+  const busiest =
+    scopes.find((each) => data?.issues.some((issue) => issue.scope === each)) ??
+    "web";
+  const shownScope = scope && scopes.includes(scope) ? scope : busiest;
 
   return (
     <>
@@ -79,9 +84,9 @@ function QualityContent({
           title="See real visitors' Core Web Vitals"
         />
       ) : data ? (
-        <CwvPanel projectId={projectId} source={crux} data={data} />
+        <CwvSection projectId={projectId} source={crux} data={data} />
       ) : (
-        <GhostPanel title="Core Web Vitals" />
+        <GhostSection title="Core Web Vitals" />
       )}
       {!sentry ? (
         <ConnectPanel
@@ -91,7 +96,7 @@ function QualityContent({
           title="Trace drops to errors and releases"
         />
       ) : data ? (
-        <ErrorsPanel
+        <ErrorsSection
           projectId={projectId}
           source={sentry}
           data={data}
@@ -100,7 +105,7 @@ function QualityContent({
           onScope={setScope}
         />
       ) : (
-        <GhostPanel title="Errors" />
+        <GhostSection title="Errors" />
       )}
       {data ? (
         <TimelinePanel
@@ -110,7 +115,10 @@ function QualityContent({
           scope={switchable ? shownScope : undefined}
         />
       ) : (
-        <GhostPanel title="Timeline" />
+        <Panel>
+          <PanelHead title="Timeline" />
+          <GhostRows rows={4} />
+        </Panel>
       )}
     </>
   );

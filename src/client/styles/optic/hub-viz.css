@@ -1,0 +1,618 @@
+/* Fork addition (FORK-CHANGES.md): the growth hub's charts and their
+   panels (src/client/features/hub/viz/). Tokens first, then the KPI board,
+   the trend chart, rank lists, the world map, filter chips and source
+   states. Dark mode is tuned first; light-dark() keeps one rule per part. */
+
+/* ═══════════════ Tokens ═══════════════ */
+:root[data-finish="optic"] {
+  /* Categorical series, in this fixed order (never cycled): blue, orange,
+     aqua, yellow, magenta, green, violet, red. Validated for colour-blind
+     separation between neighbours on both surfaces; a ninth series folds
+     into "Other" (--o-chart-other). */
+  --o-chart-1: light-dark(#257de0, #338ced);
+  --o-chart-2: light-dark(#f47230, #e76624);
+  --o-chart-3: light-dark(#00b894, #00a888);
+  --o-chart-4: light-dark(#f2a600, #d28e05);
+  --o-chart-5: light-dark(#ee7fac, #e24d8b);
+  --o-chart-6: light-dark(#008a17, #0aac23);
+  --o-chart-7: light-dark(#6a4ce2, #9887ef);
+  --o-chart-8: light-dark(#ec4647, #eb6263);
+  --o-chart-other: light-dark(#9aa2ac, #5f6a76);
+  /* The previous period: a grey line, never a second colour. */
+  --o-chart-prev: light-dark(rgba(20, 36, 52, 0.34), rgba(255, 255, 255, 0.3));
+  /* Good, warning and bad states reuse Optic's semantic inks. */
+  --o-chart-good: var(--o-good);
+  --o-chart-warn: var(--o-warn);
+  --o-chart-bad: var(--o-bad);
+  /* Gridlines and the hover cursor. */
+  --o-chart-grid: var(--o-line);
+  --o-chart-cursor: var(--o-line-2);
+  /* The map: one hue, five steps from low to high. In dark mode the
+     lightest step carries the highest value. */
+  --o-seq-1: light-dark(#cce3fd, #0e3d7e);
+  --o-seq-2: light-dark(#9dc8f7, #1b64be);
+  --o-seq-3: light-dark(#519ced, #338ced);
+  --o-seq-4: light-dark(#2370cd, #84b9f3);
+  --o-seq-5: light-dark(#0f4a96, #cce3fd);
+  --o-seq-none: light-dark(rgba(20, 36, 52, 0.07), rgba(255, 255, 255, 0.06));
+  /* The soft bar behind a rank-list row: faint, so where it ends inside
+     the label never reads as a cut. */
+  --o-viz-bar: light-dark(rgba(37, 125, 224, 0.07), rgba(51, 140, 237, 0.09));
+  --o-viz-bar-on: light-dark(
+    rgba(37, 125, 224, 0.18),
+    rgba(51, 140, 237, 0.24)
+  );
+}
+
+/* ═══════════════ Delta ═══════════════ */
+.o-viz-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-viz-delta svg {
+  width: 12px;
+  height: 12px;
+}
+.o-viz-delta.o-up {
+  color: var(--o-good);
+}
+.o-viz-delta.o-down {
+  color: var(--o-bad);
+}
+.o-viz-delta.o-flat {
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+
+/* ═══════════════ KPI board ═══════════════ */
+.o-viz-board {
+  container-type: inline-size;
+}
+.o-viz-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  border-radius: var(--o-r-panel) var(--o-r-panel) 0 0;
+  list-style: none;
+}
+/* Hairlines on every tile's left and top edge; the list clips the ones on
+   the outer edge, so any number of columns divides cleanly. */
+.o-viz-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px var(--o-pad) 14px;
+  box-shadow:
+    -1px 0 0 var(--o-line),
+    0 -1px 0 var(--o-line);
+}
+/* The whole tile is the button; links inside it sit above. */
+.o-viz-tile-hit {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.o-viz-tile-hit:hover {
+  background: var(--o-hover);
+}
+.o-viz-tile-hit:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-viz-tile[data-on] .o-viz-tile-hit {
+  background: var(--o-sel);
+  box-shadow: inset 0 -2px 0 var(--o-accent-line);
+}
+.o-viz-tile > :not(.o-viz-tile-hit) {
+  position: relative;
+  pointer-events: none;
+}
+.o-viz-tile a,
+.o-viz-tile button:not(.o-viz-tile-hit) {
+  pointer-events: auto;
+}
+.o-viz-tile-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 16px;
+}
+.o-viz-tile-label > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A tile that draws the chart: a faint mark in its corner. */
+.o-viz-tile-charted {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--o-ink-3);
+}
+.o-viz-tile[data-on] .o-viz-tile-charted {
+  color: var(--o-accent);
+}
+.o-viz-tile .o-dash-info {
+  width: 20px;
+  height: 20px;
+  margin: -2px 0;
+}
+.o-viz-tile .o-dash-info svg {
+  width: 13px;
+  height: 13px;
+}
+.o-viz-tile-value {
+  font-size: var(--o-t-xl);
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-viz-tile-value.o-nil {
+  color: var(--o-ink-3);
+}
+.o-viz-tile-change {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-3);
+  white-space: nowrap;
+}
+.o-viz-tile-change > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-viz-tile-spark {
+  height: 24px;
+  margin-top: 4px;
+}
+.o-viz-tile-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  overflow: hidden;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-viz-tile-msg {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-viz-tile-msg a {
+  color: var(--o-accent-text);
+  font-weight: 500;
+}
+.o-viz-tile-msg a:hover {
+  text-decoration: underline;
+}
+.o-viz-tile .o-ghost + .o-ghost {
+  margin-top: 12px;
+}
+.o-viz-board-chart {
+  padding: 16px var(--o-pad) 12px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-viz-board-extra {
+  padding: 0 var(--o-pad) 16px;
+}
+/* When the tiles wrap, the last row is filled: a lone or short last row's
+ * final tile spans what is left, so no empty cell sits beside it. */
+@container (max-width: 900px) {
+  .o-viz-tiles[data-n="5"],
+  .o-viz-tiles[data-n="6"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .o-viz-tiles[data-n="5"] > .o-viz-tile:last-child {
+    grid-column: span 2;
+  }
+}
+@container (max-width: 600px) {
+  .o-viz-tiles[data-n] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .o-viz-tiles[data-n] > .o-viz-tile:last-child {
+    grid-column: auto;
+  }
+  .o-viz-tiles[data-n] > .o-viz-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ═══════════════ Trend chart ═══════════════ */
+.o-viz-chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  /* The svg's measured width must not hold its box open when it shrinks. */
+  contain: inline-size;
+}
+.o-viz-chart .recharts-wrapper *:focus {
+  outline: none;
+}
+.o-viz-chart:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 4px;
+  border-radius: var(--o-r-xs);
+}
+.o-viz-chart-ghost,
+.o-viz-chart-empty {
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(25% - 1px),
+    var(--o-chart-grid) calc(25% - 1px) 25%
+  );
+}
+.o-viz-chart-ghost {
+  animation: o-pulse 1.4s ease-in-out infinite;
+}
+.o-viz-chart-empty p {
+  max-width: 360px;
+  padding: 6px 12px;
+  border-radius: var(--o-r-sm);
+  background: var(--o-slab-solid);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  text-align: center;
+}
+.o-viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-viz-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.o-viz-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+}
+.o-viz-swatch.o-line,
+.o-viz-swatch.o-dash {
+  width: 14px;
+}
+.o-viz-swatch.o-line {
+  height: 2px;
+  border-radius: 1px;
+}
+.o-viz-swatch.o-dash {
+  height: 0;
+  border-top: 2px dashed var(--c);
+  background: none;
+}
+.o-viz-tip {
+  min-width: 180px;
+  max-width: 280px;
+  padding: 10px 12px;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-float-face);
+  box-shadow:
+    inset 0 1px 0 var(--o-edge-hi),
+    inset 0 0 0 1px var(--o-line-2),
+    0 12px 32px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(28px);
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  font-size: var(--o-t-xs);
+  line-height: 20px;
+  pointer-events: none;
+}
+.o-viz-tip-head {
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+.o-viz-tip-head small {
+  margin-left: 6px;
+  color: var(--o-ink-3);
+  font-size: inherit;
+  font-weight: 400;
+}
+.o-viz-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.o-viz-tip-row > span:first-child {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--o-ink-2);
+}
+.o-viz-tip-row b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.o-viz-tip-row .o-muted {
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.o-viz-tip-sep {
+  margin-top: 4px;
+  padding-top: 4px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-viz-tip-note {
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Rank list ═══════════════ */
+.o-viz-rank {
+  padding: 0 0 8px;
+}
+.o-viz-rank-head,
+.o-viz-rank-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 12px;
+  margin: 0 calc(var(--o-pad) - 8px);
+  padding: 0 8px;
+}
+.o-viz-rank-head {
+  height: 28px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-viz-rank-head > :nth-child(2) {
+  grid-column: 3;
+  text-align: right;
+}
+.o-viz-rank-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-viz-rank-row {
+  position: relative;
+  isolation: isolate;
+  width: calc(100% - 2 * (var(--o-pad) - 8px));
+  height: 32px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  font-size: var(--o-t-sm);
+  text-align: left;
+}
+.o-viz-rank-rows > li + li {
+  margin-top: 2px;
+}
+button.o-viz-rank-row {
+  cursor: pointer;
+}
+button.o-viz-rank-row:hover {
+  background: var(--o-hover);
+}
+button.o-viz-rank-row:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-viz-rank-row[aria-pressed="true"] {
+  background: var(--o-sel);
+  box-shadow: inset 2px 0 0 var(--o-accent-line);
+}
+.o-viz-rank-bar {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  z-index: -1;
+  width: var(--w);
+  min-width: 2px;
+  border-radius: var(--o-r-sm);
+  background: var(--o-viz-bar);
+}
+.o-viz-rank-row[aria-pressed="true"] .o-viz-rank-bar {
+  background: var(--o-viz-bar-on);
+}
+.o-viz-rank-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.o-viz-rank-label > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-viz-rank-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-2);
+}
+.o-viz-rank-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.o-viz-rank-sub {
+  min-width: 48px;
+  color: var(--o-ink-3);
+  text-align: right;
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-viz-rank-value {
+  min-width: 96px;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* The share keeps its room, so nothing moves when it shows. */
+.o-viz-rank-share {
+  min-width: 36px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  text-align: right;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.o-viz-rank-row:hover .o-viz-rank-share,
+.o-viz-rank-row:focus-visible .o-viz-rank-share {
+  opacity: 1;
+}
+.o-viz-rank-more {
+  margin: 6px calc(var(--o-pad) - 10px) 0;
+}
+.o-viz-rank-empty {
+  padding: 12px var(--o-pad) 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-viz-rank .o-ghost {
+  height: 8px;
+}
+.o-viz-all {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(70vh, 640px);
+}
+.o-viz-all .o-input {
+  flex: none;
+}
+.o-viz-all-list {
+  overflow-y: auto;
+  margin: 0 -12px;
+}
+.o-viz-all-list .o-viz-rank-head,
+.o-viz-all-list .o-viz-rank-row {
+  --o-pad: 12px;
+}
+
+/* ═══════════════ Breakdown card ═══════════════ */
+.o-viz-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-viz-card-body {
+  flex: 1;
+  min-height: 0;
+}
+.o-viz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--o-gap);
+}
+@media (max-width: 1100px) {
+  .o-viz-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ═══════════════ Flags and the map ═══════════════ */
+.o-viz-flag {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--o-line-2);
+}
+.o-viz-map {
+  position: relative;
+  padding: 4px var(--o-pad) 12px;
+}
+.o-viz-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.o-viz-map path {
+  stroke: var(--o-slab-solid);
+  stroke-width: 0.5;
+  transition: opacity 0.12s;
+}
+.o-viz-map path[data-on] {
+  stroke: var(--o-ink);
+  stroke-width: 1;
+}
+.o-viz-map .o-viz-tip {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, calc(-100% - 10px));
+  white-space: nowrap;
+  min-width: 0;
+}
+.o-viz-map-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.o-viz-map-legend > span:nth-child(2) {
+  display: flex;
+  gap: 2px;
+}
+.o-viz-map-legend i {
+  width: 20px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+/* ═══════════════ Filter chips ═══════════════ */
+.o-viz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.o-viz-chips .o-chip {
+  gap: 6px;
+}
+.o-viz-chips .o-chip .o-k::after {
+  content: " is";
+  color: var(--o-ink-3);
+}

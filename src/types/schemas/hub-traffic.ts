@@ -17,6 +17,11 @@ const rangeSchema = z.union([z.literal(7), z.literal(28), z.literal(90)]);
 export const trafficOverviewSchema = z.object({
   projectId: z.string().min(1),
   days: rangeSchema,
+  /** ISO-2: add that country's visits per day (the country filter). */
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
 });
 
 export const attributionStatusSchema = z.object({

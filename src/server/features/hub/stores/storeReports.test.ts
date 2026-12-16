@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { addAppStoreReport } from "./appStoreReport";
-import { addPlayTrafficReport, decodeReportBytes } from "./googlePlayReport";
+import type { StoreTerritoryRow } from "../breakdowns/BreakdownsRepository";
+import {
+  addPlayCountryReport,
+  addPlayTrafficReport,
+  decodeReportBytes,
+} from "./googlePlayReport";
 import type { StoreDailyRow } from "./storeRows";
 
 // Rows written with "|" for readability; Apple's files are tab-separated.
 const tsv = (...lines: string[]) => lines.join("\n").replaceAll("|", "\t");
 
 describe("App Store reports", () => {
-  it("sums impressions, page views and new downloads per day, source and campaign", () => {
+  it("sums impressions, page views and new downloads per day and source, and per day and territory", () => {
     const rows = new Map<string, StoreDailyRow>();
+    const territories = new Map<string, StoreTerritoryRow>();
     addAppStoreReport(
       rows,
+      territories,
       "engagement",
       tsv(
         "Date|Event|Source Type|Source Info|Campaign|Territory|Counts",
@@ -25,12 +32,13 @@ describe("App Store reports", () => {
     );
     addAppStoreReport(
       rows,
+      territories,
       "downloads",
       tsv(
-        "Date|Download Type|Source Type|Source Info|Campaign|Counts",
-        "2026-12-10|First-time download|Web referrer|weightracker.app|blog-post|2",
-        "2026-12-10|Redownload|Web referrer|weightracker.app|blog-post|1",
-        "2026-12-10|Auto-update|Web referrer|weightracker.app|blog-post|50",
+        "Date|Download Type|Source Type|Source Info|Campaign|Territory|Counts",
+        "2026-12-10|First-time download|Web referrer|weightracker.app|blog-post|US|2",
+        "2026-12-10|Redownload|Web referrer|weightracker.app|blog-post|US|1",
+        "2026-12-10|Auto-update|Web referrer|weightracker.app|blog-post|US|50",
       ),
       "2026-12-05",
     );
@@ -57,6 +65,22 @@ describe("App Store reports", () => {
         pageViews: 7,
         downloads: null,
         redownloads: null,
+      },
+    ]);
+    expect([...territories.values()]).toEqual([
+      {
+        date: "2026-12-10",
+        territory: "US",
+        impressions: 10,
+        pageViews: 11,
+        downloads: 2,
+      },
+      {
+        date: "2026-12-10",
+        territory: "DE",
+        impressions: 5,
+        pageViews: null,
+        downloads: null,
       },
     ]);
   });
@@ -88,6 +112,35 @@ describe("Google Play store performance", () => {
     ).toEqual([
       ["Google Play search", "", "", 15, 4],
       ["Third-party referrals", "weightracker.app", "blog-post", 4, 2],
+    ]);
+  });
+});
+
+describe("Google Play store performance by country", () => {
+  it("sums visitors and acquisitions per day and country", () => {
+    const csv = [
+      "Date,Package name,Country / region,Store listing acquisitions,Store listing visitors,Store listing conversion rate",
+      "2026-12-10,app.weightracker,RS,3,10,30%",
+      "2026-12-10,app.weightracker,DE,1,8,12.5%",
+      "2026-12-11,app.weightracker,RS,0,2,0%",
+      "2026-12-11,app.weightracker,Unknown,1,1,100%",
+    ].join("\r\n");
+
+    const territories = new Map<string, StoreTerritoryRow>();
+    addPlayCountryReport(territories, csv);
+
+    expect(
+      [...territories.values()].map((row) => [
+        row.date,
+        row.territory,
+        row.pageViews,
+        row.downloads,
+      ]),
+    ).toEqual([
+      ["2026-12-10", "RS", 10, 3],
+      ["2026-12-10", "DE", 8, 1],
+      ["2026-12-11", "RS", 2, 0],
+      ["2026-12-11", "", 1, 1],
     ]);
   });
 });

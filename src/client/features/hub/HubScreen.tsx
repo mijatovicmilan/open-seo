@@ -79,6 +79,7 @@ export function HubScreen({
   icon,
   connectText,
   freshness,
+  actions,
   children,
 }: {
   projectId: string;
@@ -92,6 +93,8 @@ export function HubScreen({
   /** The line under the title when the screen reads other sources than
    *  its area's connectors (Flow reads every step's). */
   freshness?: ReactNode;
+  /** Controls on the title row (the range). */
+  actions?: ReactNode;
   /** The screen's content, given only the area's connected sources. */
   children: (connected: HubSource[]) => ReactNode;
 }) {
@@ -109,12 +112,21 @@ export function HubScreen({
           title={title}
           description={
             freshness ??
-            (connected.length > 0 ? (
+            // While sources load, a one-line ghost holds the freshness
+            // line's place, so the head does not change height.
+            (query.isPending ? (
+              <span
+                className="o-ghost inline-block"
+                style={{ width: 220, height: 12 }}
+                aria-hidden
+              />
+            ) : connected.length > 0 ? (
               <HubFreshness sources={connected} />
             ) : (
               description
             ))
           }
+          actions={actions}
         />
       }
     >

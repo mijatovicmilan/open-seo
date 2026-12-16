@@ -1,8 +1,10 @@
 import type { HUB_STORES } from "@/shared/hubEnums";
+import type { StoreTerritoryRow } from "../breakdowns/BreakdownsRepository";
 
 // Seenly growth hub, Stores (fork feature, see FORK-CHANGES.md): one
 // hub_store_daily row before it gets its project id, and the sum that folds
-// a report's finer rows (territory, device, search term) into it.
+// a report's finer rows (territory, device, search term) into it; the same
+// for hub_store_territory_daily, by day and territory.
 
 export type StoreId = (typeof HUB_STORES)[number];
 
@@ -49,6 +51,37 @@ export function addToRow(
     row[metric] = (row[metric] ?? 0) + value;
   }
   rows.set(id, row);
+}
+
+/** Adds `metrics` to the day's row for `territory` (hub_store_territory_daily).
+ *  A metric stays null until some row reports it. */
+export function addToTerritory(
+  rows: Map<string, StoreTerritoryRow>,
+  date: string,
+  territory: string,
+  metrics: Partial<Omit<StoreMetrics, "redownloads">>,
+): void {
+  const id = `${date}\t${territory}`;
+  const row = rows.get(id) ?? {
+    date,
+    territory,
+    impressions: null,
+    pageViews: null,
+    downloads: null,
+  };
+  for (const metric of ["impressions", "pageViews", "downloads"] as const) {
+    const value = metrics[metric];
+    if (value === undefined || value === null) continue;
+    row[metric] = (row[metric] ?? 0) + value;
+  }
+  rows.set(id, row);
+}
+
+/** An ISO-2 territory code, upper case; "" when the store gives none or
+ *  something else. */
+export function territoryCode(value: string | undefined): string {
+  const code = (value ?? "").trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(code) ? code : "";
 }
 
 /** Stores leave an empty cell, "null" or "-" where they have no value. */

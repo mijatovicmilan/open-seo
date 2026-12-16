@@ -142,7 +142,7 @@ export function FlowPagesPanel({
     <Panel labelledBy="hub-flow-pages">
       <PanelHead
         id="hub-flow-pages"
-        title="Top pages by visits"
+        title="Top pages"
         count={pages && pages.length > 0 ? pages.length : null}
         actions={
           <Link

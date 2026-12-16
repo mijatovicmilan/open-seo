@@ -200,10 +200,12 @@ export function TrendChart({
   }
 
   const area = kind === "area";
+  // Series keys are labels ("AI Assistant"); an SVG id can't hold spaces.
+  const svgId = (key: string) => key.replace(/[^\w-]/g, "_");
   const shape = (s: TrendSeries, part: "solid" | "dash") => {
     const dash = part === "dash";
+    const key = `${s.key}-${part}`;
     const common = {
-      key: `${s.key}-${part}`,
       dataKey: `${s.key}__${part}`,
       type: "monotone" as const,
       stroke: s.color,
@@ -217,12 +219,13 @@ export function TrendChart({
       connectNulls: false,
       isAnimationActive: false,
     };
-    if (!area) return <Line {...common} />;
+    if (!area) return <Line key={key} {...common} />;
     return (
       <Area
+        key={key}
         {...common}
         stackId={isStacked ? part : undefined}
-        fill={`url(#${gradientId}-${s.key})`}
+        fill={`url(#${gradientId}-${svgId(s.key)})`}
         fillOpacity={dash ? 0.5 : 1}
       />
     );
@@ -248,7 +251,7 @@ export function TrendChart({
               {series.map((s) => (
                 <linearGradient
                   key={s.key}
-                  id={`${gradientId}-${s.key}`}
+                  id={`${gradientId}-${svgId(s.key)}`}
                   x1="0"
                   y1="0"
                   x2="0"

@@ -52,17 +52,25 @@ async function sync(
   };
 }
 
-/** The screen's rows: every provider, the last `days` UTC days. */
+/** The screen's rows: every provider, the last `days` UTC days and the
+ *  `days` before them (from `previousFrom`), for the changes. */
 async function listRecent(
   projectId: string,
   days: number,
   now = new Date(),
-): Promise<{ from: string; to: string; rows: RevenueRow[] }> {
+): Promise<{
+  previousFrom: string;
+  from: string;
+  to: string;
+  rows: RevenueRow[];
+}> {
   const from = utcDaysBefore(now, days - 1);
+  const previousFrom = utcDaysBefore(now, 2 * days - 1);
   return {
+    previousFrom,
     from,
     to: utcDay(now),
-    rows: await RevenueRepository.listSince(projectId, from),
+    rows: await RevenueRepository.listSince(projectId, previousFrom),
   };
 }
 

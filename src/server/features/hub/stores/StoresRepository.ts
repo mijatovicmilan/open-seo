@@ -1,12 +1,13 @@
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
-import { hubStoreDaily } from "@/db/schema";
+import { hubStoreDaily, hubStoreTerritoryDaily } from "@/db/schema";
 import { chunkForInsert } from "../hubDb";
 import type { StoreDailyRow, StoreId } from "./storeRows";
 
 // Seenly growth hub, Stores (fork feature, see FORK-CHANGES.md):
-// hub_store_daily. Scoped by project_id; callers authorize it.
+// hub_store_daily, and the read of hub_store_territory_daily (its writer is
+// BreakdownsRepository). Scoped by project_id; callers authorize it.
 
 /** Replaces one store's days from `fromDate` on with `rows`, atomically.
  *  A store's report for those days is complete in `rows`, so days it no
@@ -50,4 +51,47 @@ async function listRange(projectId: string, from: string, to: string) {
     .orderBy(asc(hubStoreDaily.date));
 }
 
-export const StoresRepository = { replaceFrom, listRange } as const;
+const countOrNull = (value: unknown) => (value == null ? null : Number(value));
+
+/** Per store and territory: page views and downloads from `from` to `to`,
+ *  and downloads in the span before it, from `previousFrom`. */
+async function sumTerritories(
+  projectId: string,
+  previousFrom: string,
+  from: string,
+  to: string,
+) {
+  const t = hubStoreTerritoryDaily;
+  const current = (column: typeof t.downloads | typeof t.pageViews) =>
+    sql`sum(case when ${t.date} >= ${from} then ${column} end)`;
+  const rows = await db
+    .select({
+      store: t.store,
+      territory: t.territory,
+      pageViews: current(t.pageViews),
+      downloads: current(t.downloads),
+      previousDownloads: sql`sum(case when ${t.date} < ${from} then ${t.downloads} end)`,
+    })
+    .from(t)
+    .where(
+      and(
+        eq(t.projectId, projectId),
+        gte(t.date, previousFrom),
+        lte(t.date, to),
+      ),
+    )
+    .groupBy(t.store, t.territory);
+  return rows.map((row) => ({
+    store: row.store,
+    code: row.territory,
+    pageViews: countOrNull(row.pageViews),
+    downloads: countOrNull(row.downloads),
+    previousDownloads: countOrNull(row.previousDownloads),
+  }));
+}
+
+export const StoresRepository = {
+  replaceFrom,
+  listRange,
+  sumTerritories,
+} as const;

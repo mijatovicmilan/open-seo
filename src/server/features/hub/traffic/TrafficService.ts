@@ -3,6 +3,8 @@ import { AnalyticsSourceRepository } from "@/server/features/posthog/repositorie
 import { operatorLabel } from "@/shared/trafficSources";
 import { AI_CHANNEL, type TrafficRange } from "@/types/schemas/hub-traffic";
 import { attributeSignups } from "./attribution";
+import { BreakdownsRepository } from "../breakdowns/BreakdownsRepository";
+import { TrafficDetailRepository } from "./TrafficDetailRepository";
 import { TrafficRepository } from "./TrafficRepository";
 import { addDays } from "../hubDb";
 import { zonedDay, zonedDayStart } from "./zonedDays";
@@ -17,40 +19,176 @@ const ATTRIBUTION_DAYS = 28;
 /** Pages listed on the screen, busiest first. */
 const PAGE_LIMIT = 500;
 
-async function getOverview(projectId: string, days: TrafficRange) {
+/** Per-day totals for `dates`, 0 where nothing was stored. */
+function perDay<T extends { date: string }>(
+  dates: string[],
+  rows: T[],
+  pick: (row: T) => number,
+) {
+  const byDate = new Map<string, number>();
+  for (const row of rows) {
+    byDate.set(row.date, (byDate.get(row.date) ?? 0) + pick(row));
+  }
+  return dates.map((date) => byDate.get(date) ?? 0);
+}
+
+type DayVisits = { date: string; sessions: number; visitors: number };
+
+/** Sessions and visitors on each of `dates`, 0 where nothing was stored. */
+function visitsPerDay(dates: string[], rows: DayVisits[]): DayVisits[] {
+  const sessions = perDay(dates, rows, (row) => row.sessions);
+  const visitors = perDay(dates, rows, (row) => row.visitors);
+  return dates.map((date, index) => ({
+    date,
+    sessions: sessions[index] ?? 0,
+    visitors: visitors[index] ?? 0,
+  }));
+}
+
+function daysFrom(start: string, end: string) {
+  const dates: string[] = [];
+  for (let day = start; day <= end; day = addDays(day, 1)) dates.push(day);
+  return dates;
+}
+
+type DimTotal = { dimension: string; value: string; sessions: number };
+
+/** One breakdown dimension's values with their current and previous
+ *  sessions, busiest first. */
+function dimRows(current: DimTotal[], previous: DimTotal[], dimension: string) {
+  const rows = new Map<
+    string,
+    { key: string; sessions: number; previous: number }
+  >();
+  const add = (row: DimTotal, field: "sessions" | "previous") => {
+    if (row.dimension !== dimension) return;
+    const entry = rows.get(row.value) ?? {
+      key: row.value,
+      sessions: 0,
+      previous: 0,
+    };
+    entry[field] += row.sessions;
+    rows.set(row.value, entry);
+  };
+  for (const row of current) add(row, "sessions");
+  for (const row of previous) add(row, "previous");
+  return sort(
+    [...rows.values()].filter((row) => row.sessions > 0),
+    (a, b) => b.sessions - a.sessions || a.key.localeCompare(b.key),
+  );
+}
+
+/** The Traffic screen for the `days` ending today, and the `days` before
+ *  them for the changes. `country` (ISO-2) adds that country's visits per
+ *  day; nothing else is stored per country. */
+async function getOverview(
+  projectId: string,
+  days: TrafficRange,
+  country: string | null = null,
+) {
   const analytics = await AnalyticsSourceRepository.get(projectId);
   const timeZone = analytics?.posthogTimeZone ?? "UTC";
   const end = zonedDay(new Date(), timeZone);
   const start = addDays(end, -(days - 1));
+  const prevEnd = addDays(start, -1);
+  const prevStart = addDays(prevEnd, -(days - 1));
   const from = zonedDayStart(start, timeZone);
   const to = zonedDayStart(addDays(end, 1), timeZone);
 
-  const [daily, pageRows, aiRows, clickRows, signupRows] = await Promise.all([
+  const [
+    daily,
+    prevDaily,
+    pageRows,
+    sourceRows,
+    clickRows,
+    signupRows,
+    placements,
+    visitorDays,
+    prevVisitorDays,
+    dimsNow,
+    dimsBefore,
+    countryDays,
+    prevCountryDays,
+    firstDate,
+  ] = await Promise.all([
     TrafficRepository.dailyByChannel(projectId, start, end),
+    TrafficRepository.dailyByChannel(projectId, prevStart, prevEnd),
     TrafficRepository.pagesByChannel(projectId, start, end),
-    TrafficRepository.sourcesInChannel(projectId, AI_CHANNEL, start, end),
+    TrafficDetailRepository.sourcesByChannel(projectId, start, end),
     TrafficRepository.clickCounts(projectId, from, to),
     TrafficRepository.signupsWithClicks(projectId, from, to),
+    TrafficDetailRepository.placementClicks(projectId, from, to),
+    // Device is one row per session, like every dimension: its visitors
+    // per day are the day's visitors.
+    TrafficDetailRepository.dimDaily(projectId, "device", null, start, end),
+    TrafficDetailRepository.dimDaily(
+      projectId,
+      "device",
+      null,
+      prevStart,
+      prevEnd,
+    ),
+    BreakdownsRepository.sumTrafficDims(projectId, { start, end }),
+    BreakdownsRepository.sumTrafficDims(projectId, {
+      start: prevStart,
+      end: prevEnd,
+    }),
+    country
+      ? TrafficDetailRepository.dimDaily(
+          projectId,
+          "country",
+          country,
+          start,
+          end,
+        )
+      : [],
+    country
+      ? TrafficDetailRepository.dimDaily(
+          projectId,
+          "country",
+          country,
+          prevStart,
+          prevEnd,
+        )
+      : [],
+    TrafficRepository.firstDate(projectId),
   ]);
 
-  const channelTotals = new Map<string, number>();
+  const dates = daysFrom(start, end);
+  const prevDates = daysFrom(prevStart, prevEnd);
+
+  const channelTotals = new Map<
+    string,
+    { sessions: number; previous: number }
+  >();
   const byDay = new Map<string, Record<string, number>>();
   for (const row of daily) {
-    channelTotals.set(
-      row.channel,
-      (channelTotals.get(row.channel) ?? 0) + row.sessions,
-    );
+    const total = channelTotals.get(row.channel) ?? {
+      sessions: 0,
+      previous: 0,
+    };
+    total.sessions += row.sessions;
+    channelTotals.set(row.channel, total);
     const day = byDay.get(row.date) ?? {};
     day[row.channel] = (day[row.channel] ?? 0) + row.sessions;
     byDay.set(row.date, day);
   }
+  const prevByDay = new Map<string, Record<string, number>>();
+  for (const row of prevDaily) {
+    const total = channelTotals.get(row.channel) ?? {
+      sessions: 0,
+      previous: 0,
+    };
+    total.previous += row.sessions;
+    channelTotals.set(row.channel, total);
+    const day = prevByDay.get(row.date) ?? {};
+    day[row.channel] = (day[row.channel] ?? 0) + row.sessions;
+    prevByDay.set(row.date, day);
+  }
   const channels = sort(
-    [...channelTotals].map(([channel, sessions]) => ({ channel, sessions })),
-    (a, b) => b.sessions - a.sessions,
+    [...channelTotals].map(([channel, totals]) => ({ channel, ...totals })),
+    (a, b) => b.sessions - a.sessions || b.previous - a.previous,
   );
-
-  const dates: string[] = [];
-  for (let day = start; day <= end; day = addDays(day, 1)) dates.push(day);
 
   const pages = new Map<
     string,
@@ -72,22 +210,67 @@ async function getOverview(projectId: string, days: TrafficRange) {
     (a, b) => b.sessions - a.sessions || a.path.localeCompare(b.path),
   );
 
+  const sources = sort(
+    sourceRows
+      .filter((row) => row.source)
+      .map((row) => ({ ...row, label: operatorLabel(row.source) })),
+    (a, b) => b.sessions - a.sessions,
+  );
+  const hasDims = visitorDays.length > 0;
+  const visitors = perDay(dates, visitorDays, (row) => row.visitors);
+  const prevVisitors = perDay(
+    prevDates,
+    prevVisitorDays,
+    (row) => row.visitors,
+  );
+
   return {
     start,
     end,
     timeZone,
+    previous: { start: prevStart, end: prevEnd },
+    /** The first stored day of visits: a previous range before it reads
+     *  as empty rather than as fewer visits. */
+    firstDate,
     channels,
-    daily: dates.map((date) => ({ date, sessions: byDay.get(date) ?? {} })),
+    daily: dates.map((date, index) => ({
+      date,
+      sessions: byDay.get(date) ?? {},
+      visitors: hasDims ? (visitors[index] ?? 0) : null,
+    })),
+    /** The previous range's days, in the same order as `daily`. */
+    previousDaily: prevDates.map((date, index) => ({
+      date,
+      sessions: prevByDay.get(date) ?? {},
+      visitors: hasDims ? (prevVisitors[index] ?? 0) : null,
+    })),
     aiSources: sort(
-      aiRows.map((row) => ({
-        source: row.source,
-        label: row.source ? operatorLabel(row.source) : "Other assistants",
-        sessions: row.sessions,
-      })),
+      sourceRows
+        .filter((row) => row.channel === AI_CHANNEL)
+        .map((row) => ({
+          source: row.source,
+          label: row.source ? operatorLabel(row.source) : "Other assistants",
+          sessions: row.sessions,
+        })),
       (a, b) => b.sessions - a.sessions,
     ),
+    /** Sessions per channel and known source (AI assistants, search
+     *  engines), for the Sources card. */
+    sources,
+    /** Entry referring domains ("" direct) and utm_source values, from
+     *  the breakdowns; empty until they have synced. */
+    referrers: dimRows(dimsNow, dimsBefore, "referrer"),
+    utmSources: dimRows(dimsNow, dimsBefore, "utm_source"),
     pages: allPages.slice(0, PAGE_LIMIT),
     pageCount: allPages.length,
+    placements: sort(placements, (a, b) => b.clicks - a.clicks),
+    country: country
+      ? {
+          code: country,
+          daily: visitsPerDay(dates, countryDays),
+          previousDaily: visitsPerDay(prevDates, prevCountryDays),
+        }
+      : null,
     signups: attributeSignups(signupRows, clickRows),
   };
 }

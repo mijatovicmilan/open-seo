@@ -31,6 +31,11 @@ import { FIRST, GhostList, Insight, type Action } from "./Insight";
 // shape is its usual size and the pages under it stay in view.
 
 type Tab = "open" | "snoozed" | "closed";
+const TAB_LABEL: Record<Tab, string> = {
+  open: "Open",
+  snoozed: "Snoozed",
+  closed: "Closed",
+};
 export function InboxPanel({
   projectId,
   onOpenPage,
@@ -103,7 +108,6 @@ export function InboxPanel({
       <PanelHead
         id="discovery-inbox"
         title="Inbox"
-        count={data ? fmtInt(lists.open.length) : undefined}
         actions={
           <Seg<Tab>
             size="sm"
@@ -113,15 +117,17 @@ export function InboxPanel({
               setTab(next);
               setAll(false);
             }}
-            options={[
-              { value: "open", label: "Open" },
-              {
-                value: "snoozed",
-                label:
-                  `Snoozed ${data ? fmtInt(lists.snoozed.length) : ""}`.trim(),
-              },
-              { value: "closed", label: "Closed" },
-            ]}
+            options={(["open", "snoozed", "closed"] as const).map((value) => ({
+              value,
+              label: (
+                <>
+                  {TAB_LABEL[value]}
+                  <span className="o-disc-tab-n o-tnum">
+                    {data ? fmtInt(lists[value].length) : ""}
+                  </span>
+                </>
+              ),
+            }))}
           />
         }
       />
@@ -150,10 +156,8 @@ export function InboxPanel({
             </Btn>
           }
         >
-          Once a day the inbox reads every connected source and files what needs
-          you: pages AI bots read but nobody visits from AI, pages Google does
-          not index, crawler errors, falling search clicks and pages that
-          convert but get little traffic.
+          Once a day the rules read every connected source and file what needs
+          you here: unindexed pages, crawler errors, falling clicks and more.
         </SectionMessage>
       ) : items.length === 0 ? (
         <SectionMessage

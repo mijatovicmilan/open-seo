@@ -1,13 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowClockwiseIcon, UsersThreeIcon } from "@phosphor-icons/react";
-import { Btn, Panel, SectionMessage } from "@/client/components/optic";
-import type { TrafficRange } from "@/types/schemas/hub-traffic";
+import { Btn, Panel, SectionMessage, Seg } from "@/client/components/optic";
+import { LoadError } from "@/client/features/settings/optic/layout";
+import { TRAFFIC_RANGES, type TrafficRange } from "@/types/schemas/hub-traffic";
 import { refreshHubConnector } from "@/serverFunctions/hub";
+import { hubBreakdownsOptions } from "../breakdownsQueries";
 import { HubScreen } from "../HubScreen";
 import { hubSourcesQueryKey, type HubSource } from "../hubQueries";
-import { PagesPanel } from "../traffic/PagesPanel";
 import { SignupsPanel } from "../traffic/SignupsPanel";
-import { TrafficOverviewPanel } from "../traffic/TrafficOverviewPanel";
+import { TrafficBoard } from "../traffic/TrafficBoard";
+import {
+  CountriesCard,
+  DevicesCard,
+  PagesCard,
+  SourcesCard,
+} from "../traffic/TrafficBreakdowns";
+import { countryLabel } from "../viz/CountryList";
+import { FilterChips, useHubFilters } from "../viz/useHubFilters";
 import { flowOptions } from "../flow/flowQueries";
 import { flowPeople, trafficOverviewOptions } from "../traffic/trafficQueries";
 
@@ -34,6 +43,9 @@ function FirstSync({
           queryKey: hubSourcesQueryKey(projectId),
         }),
         queryClient.invalidateQueries({ queryKey: ["hubTraffic", projectId] }),
+        queryClient.invalidateQueries({
+          queryKey: ["hubBreakdowns", projectId],
+        }),
       ]),
   });
   const failed =
@@ -64,47 +76,104 @@ function FirstSync({
   );
 }
 
+type Field = "channel" | "country";
+const FIELDS = ["channel", "country"] as const;
+
 function TrafficContent({
   projectId,
   source,
   days,
   onDays,
+  f,
+  onFilters,
 }: {
   projectId: string;
   source: HubSource;
   days: TrafficRange;
   onDays: (days: TrafficRange) => void;
+  f: string | undefined;
+  onFilters: (next: string | undefined) => void;
 }) {
-  const query = useQuery(trafficOverviewOptions(projectId, days));
+  const filters = useHubFilters(f, onFilters, FIELDS);
+  const channel = filters.get("channel");
+  const country = filters.get("country");
+  const query = useQuery(trafficOverviewOptions(projectId, days, country));
   const overview = query.data;
-  const loading = !overview && !query.isError;
+  // A placeholder from another country must not show as this one's.
+  const boardOverview =
+    overview && (!country || overview.country?.code === country)
+      ? overview
+      : undefined;
+  const breakdowns = useQuery(hubBreakdownsOptions(projectId, days));
   // Clicks and signups as Flow and the dashboard count them.
   const flow = useQuery(flowOptions(projectId, days));
   const people = flowPeople(flow.data, flow.isError);
+  const active = { channel, country };
+  const select = (field: Field, value: string) => filters.toggle(field, value);
 
   if (!source.lastSuccessAt) {
     return <FirstSync projectId={projectId} source={source} />;
   }
   return (
     <>
-      <TrafficOverviewPanel
-        projectId={projectId}
-        overview={overview}
-        people={people}
-        days={days}
-        onDays={onDays}
-        error={query.error}
-        onRetry={() => void query.refetch()}
-        retrying={query.isFetching}
-      />
-      {query.isError && !overview ? null : (
+      <div className="o-hub-traffic-bar">
+        <FilterChips
+          filters={filters.filters}
+          names={{ channel: "Channel", country: "Country" }}
+          format={(field, value) =>
+            field === "country" ? countryLabel(value) : value
+          }
+          onRemove={filters.remove}
+          onClear={filters.clear}
+        />
+        <Seg
+          label="Period"
+          size="sm"
+          value={days}
+          onChange={onDays}
+          options={TRAFFIC_RANGES.map((value) => ({
+            value,
+            label: `${value} days`,
+          }))}
+        />
+      </div>
+      {query.isError && !overview ? (
+        <Panel>
+          <LoadError
+            error={query.error}
+            fallback="Traffic could not be loaded."
+            onRetry={() => void query.refetch()}
+            retrying={query.isFetching}
+          />
+        </Panel>
+      ) : (
         <>
-          <PagesPanel overview={overview} loading={loading} />
+          <TrafficBoard
+            projectId={projectId}
+            overview={boardOverview}
+            people={people}
+            days={days}
+            filters={active}
+          />
+          <div className="o-viz-grid">
+            <SourcesCard
+              overview={overview}
+              filters={active}
+              onSelect={select}
+            />
+            <PagesCard overview={overview} filters={active} />
+            <CountriesCard
+              visits={breakdowns.data?.visits}
+              filters={active}
+              onSelect={select}
+            />
+            <DevicesCard visits={breakdowns.data?.visits} filters={active} />
+          </div>
           <SignupsPanel
             projectId={projectId}
             overview={overview}
             people={people}
-            loading={loading}
+            filters={active}
           />
         </>
       )}
@@ -116,10 +185,15 @@ export function TrafficScreen({
   projectId,
   days,
   onDays,
+  f,
+  onFilters,
 }: {
   projectId: string;
   days: TrafficRange;
   onDays: (days: TrafficRange) => void;
+  /** The URL's filters ("channel:Direct,country:RS"). */
+  f: string | undefined;
+  onFilters: (next: string | undefined) => void;
 }) {
   return (
     <HubScreen
@@ -139,6 +213,8 @@ export function TrafficScreen({
             source={source}
             days={days}
             onDays={onDays}
+            f={f}
+            onFilters={onFilters}
           />
         ) : null;
       }}

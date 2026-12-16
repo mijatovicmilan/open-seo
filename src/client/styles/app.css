@@ -26,6 +26,7 @@
 @import "./optic/search.css";
 /* Fork addition (FORK-CHANGES.md): the growth hub's charts and panels. */
 @import "./optic/hub-viz.css";
+@import "./optic/hub-crawlers.css";
 
 /* shadcn components here are built on Base UI. The shadcn variables below are
    the source of truth for theme colors. */

@@ -5,18 +5,31 @@ import {
 } from "@/serverFunctions/hub-crawlers";
 import type { CrawlerKind, CrawlerRange } from "@/types/schemas/hub-crawlers";
 
+export {
+  AI_KINDS,
+  isAssetPath as isAsset,
+  KIND_LABEL,
+} from "@/types/schemas/hub-crawlers";
+
 // Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): the
-// Crawlers screen's queries, and how each kind of bot is named and drawn.
+// Crawlers screen's queries, and how each kind of bot is drawn.
 
 export type CrawlerOverview = Awaited<ReturnType<typeof getCrawlerOverview>>;
 export type CrawlerBotRow = CrawlerOverview["bots"][number];
 export type CrawlerPages = Awaited<ReturnType<typeof getCrawlerPages>>;
 export type CrawlerPageRow = CrawlerPages["pages"][number];
 
-export function crawlerOverviewOptions(projectId: string, days: CrawlerRange) {
+export function crawlerOverviewOptions(
+  projectId: string,
+  days: CrawlerRange,
+  bot: string | null,
+) {
   return queryOptions({
-    queryKey: ["hubCrawlers", projectId, "overview", days],
-    queryFn: () => getCrawlerOverview({ data: { projectId, days } }),
+    queryKey: ["hubCrawlers", projectId, "overview", days, bot],
+    queryFn: () =>
+      getCrawlerOverview({
+        data: { projectId, days, ...(bot ? { bot } : {}) },
+      }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
@@ -38,43 +51,29 @@ export function crawlerPagesOptions(
   });
 }
 
-export const KIND_LABEL: Record<CrawlerKind, string> = {
-  search_engine: "Search engines",
-  ai_search: "AI search",
-  user_fetch: "AI user fetch",
-  training: "AI training",
-  probably_ai: "Probably AI",
-  other: "Other bots",
-};
-
+/** One colour per kind, on every chart and pill. */
 export const KIND_COLOR: Record<CrawlerKind, string> = {
-  search_engine: "var(--chart-1)",
-  ai_search: "var(--chart-3)",
-  user_fetch: "var(--chart-4)",
-  training: "var(--chart-2)",
-  probably_ai: "var(--chart-5)",
-  other: "color-mix(in oklab, var(--o-ink-3) 55%, transparent)",
+  search_engine: "var(--o-chart-1)",
+  ai_search: "var(--o-chart-3)",
+  user_fetch: "var(--o-chart-4)",
+  training: "var(--o-chart-2)",
+  probably_ai: "var(--o-chart-5)",
+  other: "var(--o-chart-other)",
 };
 
-/** AI of any kind, the unconfirmed ones included. */
-export const AI_KINDS: readonly CrawlerKind[] = [
-  "ai_search",
-  "user_fetch",
-  "training",
-  "probably_ai",
+/** Ranked operators and bots take the series colours in order. */
+export const RANK_COLORS = [
+  "var(--o-chart-1)",
+  "var(--o-chart-2)",
+  "var(--o-chart-3)",
+  "var(--o-chart-4)",
+  "var(--o-chart-5)",
 ];
 
-/** Stylesheets, scripts, images and fonts: fetched by crawlers that render
- *  pages, but not pages. */
-const ASSET =
-  /\.(css|m?js|map|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|mp4|webm)$/i;
-
-export function isAsset(path: string): boolean {
-  return ASSET.test(path);
-}
-
-export function share(part: number, total: number): string {
-  if (total <= 0) return "0%";
-  const percent = (part / total) * 100;
-  return percent > 0 && percent < 1 ? "<1%" : `${Math.round(percent)}%`;
+/** "Today", "Yesterday", "3 days ago" for a UTC day, against `today`. */
+export function daysAgo(day: string, today: string): string {
+  const diff = Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
+  if (diff <= 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return `${diff} days ago`;
 }

@@ -20,22 +20,57 @@ export const CRAWLER_KINDS = [
 ] as const;
 export type CrawlerKind = (typeof CRAWLER_KINDS)[number];
 
+export const KIND_LABEL: Record<CrawlerKind, string> = {
+  search_engine: "Search engines",
+  ai_search: "AI search",
+  user_fetch: "AI user fetch",
+  training: "AI training",
+  probably_ai: "Probably AI",
+  other: "Other bots",
+};
+
+/** AI of any kind, the unconfirmed ones included. */
+export const AI_KINDS: readonly CrawlerKind[] = [
+  "ai_search",
+  "user_fetch",
+  "training",
+  "probably_ai",
+];
+
+/** How the requests chart splits its series. */
+export const CRAWLER_GROUPINGS = ["kind", "operator", "bot"] as const;
+export type CrawlerGrouping = (typeof CRAWLER_GROUPINGS)[number];
+
+/** Stylesheets, scripts, images and fonts: fetched by crawlers that render
+ *  pages, but not pages. */
+const ASSET =
+  /\.(css|m?js|map|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|mp4|webm)$/i;
+
+export function isAssetPath(path: string): boolean {
+  return ASSET.test(path);
+}
+
 const rangeSchema = z.union([z.literal(7), z.literal(28)]);
+const botSchema = z.string().min(1).max(100);
 
 export const crawlerOverviewSchema = z.object({
   projectId: z.string().min(1),
   days: rangeSchema,
+  /** One bot's numbers and chart; every bot's when absent. The bot list
+   *  always has every bot. */
+  bot: botSchema.optional(),
 });
 
 export const crawlerPagesSchema = z.object({
   projectId: z.string().min(1),
   days: rangeSchema,
   /** One bot's pages; all bots' when absent. */
-  bot: z.string().min(1).max(100).optional(),
+  bot: botSchema.optional(),
 });
 
-/** The Crawlers screen's URL: the range and the bot whose pages show. */
+/** The Crawlers screen's URL: the range and the chart's grouping. The bot
+ *  filter is the hub's `f` param ("bot:GPTBot"), added by the route. */
 export const crawlersSearchSchema = z.object({
   days: rangeSchema.optional().catch(undefined),
-  bot: z.string().min(1).max(100).optional().catch(undefined),
+  by: z.enum(CRAWLER_GROUPINGS).optional().catch(undefined),
 });

@@ -15,7 +15,7 @@ export const getCrawlerOverview = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(crawlerOverviewSchema)
   .handler(async ({ data, context }) =>
-    CrawlersService.getOverview(context.projectId, data.days),
+    CrawlersService.getOverview(context.projectId, data.days, data.bot ?? null),
   );
 
 /** Pages crawlers read, with who read them; one bot's when `bot` is set. */

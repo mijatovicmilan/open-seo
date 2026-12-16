@@ -1,0 +1,252 @@
+/* Seenly growth hub, Crawlers and Index screens (fork feature, see
+   FORK-CHANGES.md). Built on the hub charts (hub-viz.css); only what those
+   screens add lives here. */
+
+/* ═══════════════ Source chips under the title ═══════════════ */
+.o-hubsrc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.o-hubsrc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 2px 0 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.o-hubsrc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--o-ink-3);
+}
+.o-hubsrc[data-tone="ok"] .o-hubsrc-dot {
+  background: var(--o-good);
+}
+.o-hubsrc[data-tone="warn"] .o-hubsrc-dot {
+  background: var(--o-warn);
+}
+.o-hubsrc[data-tone="bad"] .o-hubsrc-dot {
+  background: var(--o-bad);
+}
+.o-hubsrc-name {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-hubsrc-when {
+  color: var(--o-ink-3);
+}
+.o-hubsrc .o-dash-info {
+  width: 20px;
+  height: 20px;
+}
+.o-hubsrc .o-dash-info svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ═══════════════ Toolbar above the board ═══════════════ */
+.o-hubc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 32px;
+}
+.o-hubc-bar > .o-viz-chips {
+  margin: 0;
+}
+.o-hubc-bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-left: auto;
+}
+.o-hubc-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Only the requests tiles are split; the control keeps its place. */
+.o-hubc-group[data-off] {
+  visibility: hidden;
+}
+.o-hubc-bar-label {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+@media (max-width: 640px) {
+  .o-hubc-bar-end {
+    width: 100%;
+    margin-left: 0;
+  }
+  .o-hubc-group[data-off] {
+    display: none;
+  }
+}
+
+/* ═══════════════ KPI board additions ═══════════════ */
+/* A rate's change in points takes the change row's place. */
+.o-viz-tile:has(.o-hubc-change) > .o-viz-tile-change {
+  display: none;
+}
+.o-viz-tile-foot:has(.o-hubc-change) {
+  margin-top: 0;
+  padding-top: 0;
+}
+.o-hubc-change {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.o-hubc-foot {
+  margin: 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* ═══════════════ Panels ═══════════════ */
+.o-hubc-chart {
+  padding: 0 var(--o-pad) 16px;
+}
+.o-hubc-note {
+  margin: 4px 0 0;
+  padding: 0 var(--o-pad) 16px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-hubc-note a {
+  color: var(--o-accent-text);
+  font-weight: 500;
+}
+.o-hubc-note a:hover {
+  text-decoration: underline;
+}
+
+/* AI reads vs AI visits: a rank list with three numbers. */
+.o-hubc-ops-head,
+.o-hubc-ops > li {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 64px 88px;
+  align-items: center;
+  column-gap: 12px;
+  margin: 0 calc(var(--o-pad) - 8px);
+  padding: 0 8px;
+}
+.o-hubc-ops-head {
+  height: 28px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-hubc-ops-head > :not(:first-child),
+.o-hubc-ops > li > .o-tnum {
+  text-align: right;
+}
+.o-hubc-ops {
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+}
+.o-hubc-ops > li {
+  height: 32px;
+  border-radius: var(--o-r-sm);
+  font-size: var(--o-t-sm);
+}
+.o-hubc-ops > li + li {
+  margin-top: 2px;
+}
+.o-hubc-ops > li[data-on] {
+  background: var(--o-sel);
+  box-shadow: inset 2px 0 0 var(--o-accent-line);
+}
+.o-hubc-ops .o-ghost {
+  height: 8px;
+}
+.o-hubc-ops-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-hubc-ops-ratio {
+  font-weight: 500;
+}
+@media (max-width: 480px) {
+  .o-hubc-ops-head,
+  .o-hubc-ops > li {
+    grid-template-columns: minmax(0, 1fr) 52px 48px 72px;
+    column-gap: 8px;
+  }
+}
+
+/* Bots table */
+.o-hubc-verified {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--o-accent);
+}
+.o-hubc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--c) 16%, transparent);
+  color: var(--o-ink);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-hubc-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--c);
+}
+.o-hubc-req {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+.o-hubc-spark {
+  width: 64px;
+  height: 20px;
+}
+
+/* Most crawled pages */
+.o-hubc-err {
+  color: var(--o-bad);
+  font-variant-numeric: tabular-nums;
+}
+.o-hubc-readers {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+@media (max-width: 640px) {
+  .o-hubc-readers {
+    display: none;
+  }
+}

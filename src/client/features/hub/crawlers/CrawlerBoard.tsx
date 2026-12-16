@@ -223,8 +223,18 @@ export function CrawlerBoard({
       label: "AI crawlers",
       value: totals.ai,
       delta: delta((t) => t.ai, "up"),
-      footer: `${fmtShare(totals.ai, totals.requests)} of requests`,
-      info: "AI training, AI search and AI user fetches, plus bots that only look like AI.",
+      footer:
+        totals.probablyAi > 0 ? (
+          <span
+            title={`${fmtShare(totals.ai, totals.requests)} of requests. Not counted: ${fmtCount(totals.probablyAi)} requests from bots that only look like AI.`}
+          >
+            {fmtShare(totals.ai, totals.requests)} ·{" "}
+            {fmtCount(totals.probablyAi)} probably AI
+          </span>
+        ) : (
+          `${fmtShare(totals.ai, totals.requests)} of requests`
+        ),
+      info: "AI training, AI search and AI user fetches: the AI reads the overview counts. Bots that only look like AI are counted apart, as probably AI.",
       color: KIND_COLOR.ai_search,
       trend: grouped("ai", (t) => t.ai),
     },

@@ -8,7 +8,8 @@ import type { CrawlerOverview } from "./crawlerQueries";
 
 // Seenly growth hub, Crawlers (fork feature, see FORK-CHANGES.md): what
 // crawlers got back per day, by status class, and how many AI crawls each
-// AI operator made for every visit its assistant sent.
+// AI operator made for every visit its assistant sent. The operators' reads
+// add up to the AI crawlers tile: past the first rows they share one.
 
 const STATUS_SERIES = [
   { key: "2xx", label: "2xx OK", color: "var(--o-chart-good)" },
@@ -76,8 +77,23 @@ export function AiReadsPanel({
   trafficConnected: boolean;
   selectedOperator: string | null;
 }) {
-  const rows = data?.aiOperators ?? [];
+  const all = data?.aiOperators ?? [];
+  const cut = all.length > ROWS ? ROWS - 1 : all.length;
+  const rest = all.slice(cut);
+  const rows =
+    rest.length > 0
+      ? [
+          ...all.slice(0, cut),
+          {
+            operator: "",
+            label: `${rest.length} more`,
+            crawls: rest.reduce((sum, row) => sum + row.crawls, 0),
+            visits: rest.reduce((sum, row) => sum + row.visits, 0),
+          },
+        ]
+      : all;
   const max = Math.max(1, ...rows.map((row) => row.crawls));
+  const probablyAi = data?.totals.probablyAi ?? 0;
   return (
     <Panel className="o-viz-card" labelledBy="crawler-ai-reads">
       <PanelHead
@@ -88,7 +104,9 @@ export function AiReadsPanel({
             <p>
               AI crawls (training, AI search and user fetches) per operator,
               next to the visits its assistant sent: ChatGPT for OpenAI,
-              Perplexity, Claude and the rest, from PostHog.
+              Perplexity, Claude and the rest, from PostHog. The reads add up
+              to the AI crawlers tile; bots that only look like AI have no
+              known operator and are left out.
             </p>
             <p>
               Reads per visit is what each operator takes for every visit it
@@ -119,10 +137,19 @@ export function AiReadsPanel({
             <span>Reads / visit</span>
           </div>
           <ul className="o-hubc-ops">
-            {rows.slice(0, ROWS).map((row) => (
+            {rows.map((row) => (
               <li
-                key={row.operator}
-                data-on={row.operator === selectedOperator ? "" : undefined}
+                key={row.operator || "rest"}
+                data-on={
+                  row.operator && row.operator === selectedOperator
+                    ? ""
+                    : undefined
+                }
+                title={
+                  row.operator
+                    ? undefined
+                    : rest.map((entry) => entry.label).join(", ")
+                }
               >
                 <span
                   className="o-viz-rank-bar"
@@ -146,6 +173,12 @@ export function AiReadsPanel({
               </li>
             ))}
           </ul>
+          {probablyAi > 0 ? (
+            <p className="o-hubc-note">
+              Left out: {fmtCount(probablyAi)} requests from bots that only
+              look like AI.
+            </p>
+          ) : null}
           {!trafficConnected ? (
             <p className="o-hubc-note">
               <Link

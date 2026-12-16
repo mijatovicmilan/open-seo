@@ -190,7 +190,6 @@ export async function syncPosthogTraffic(
   let sessions = 0;
   let rowsWritten = 0;
   let clicks = 0;
-  let signups = 0;
   let newest: string | null = null;
   for (const window of windows(start, today)) {
     const input = {
@@ -203,10 +202,6 @@ export async function syncPosthogTraffic(
       sessionRow,
     );
     const clickRows = await read({ ...input, query: CLICKS_QUERY }, clickRow);
-    const signupRows = await read(
-      { ...input, query: SIGNUPS_QUERY },
-      signupRow,
-    );
 
     const traffic = foldTrafficRows(
       sessionRows.map(
@@ -226,7 +221,6 @@ export async function syncPosthogTraffic(
     const ctaClicks = clickRows
       .map((row) => toClick(row, project.domain))
       .filter((row) => row !== null);
-    const accounts = signupRows.map(toSignup).filter((row) => row !== null);
 
     await TrafficRepository.replaceTraffic(
       project.id,
@@ -235,16 +229,31 @@ export async function syncPosthogTraffic(
       traffic,
     );
     await TrafficRepository.upsertClicks(project.id, ctaClicks);
-    await TrafficRepository.upsertSignups(project.id, accounts);
 
     for (const row of traffic) {
       sessions += row.sessions;
       if (!newest || row.date > newest) newest = row.date;
     }
-    rowsWritten += traffic.length + ctaClicks.length + accounts.length;
+    rowsWritten += traffic.length + ctaClicks.length;
     clicks += ctaClicks.length;
-    signups += accounts.length;
   }
+
+  // Signups are few, so every run reads the whole backfill range in one
+  // window: a product that sends its accounts late (a backfill with their
+  // real dates) still lands, and each account keeps its first date.
+  const signupRows = await read(
+    {
+      credential: source.credential,
+      posthogProjectId: source.posthogProjectId,
+      window: { start: earliest, end: today },
+      query: SIGNUPS_QUERY,
+    },
+    signupRow,
+  );
+  const accounts = signupRows.map(toSignup).filter((row) => row !== null);
+  await TrafficRepository.upsertSignups(project.id, accounts);
+  rowsWritten += accounts.length;
+  const signups = accounts.length;
 
   // The breakdowns are extra: a read that hits the row cap or fails keeps
   // the visits stored above, and the next run reads the dims again from
@@ -295,6 +304,6 @@ export async function syncPosthogTraffic(
   return {
     rowsWritten,
     dataThrough: newest,
-    message: `${formatCount(sessions)} sessions over ${formatCount(days)} days, ${formatCount(clicks)} clicks with a click_id, ${formatCount(signups)} signups${dimsSkipped ? "; country, device and browser breakdowns skipped this run" : ""}`,
+    message: `${formatCount(sessions)} sessions over ${formatCount(days)} days, ${formatCount(clicks)} clicks with a click_id, ${formatCount(signups)} signups in ${BACKFILL_DAYS} days${dimsSkipped ? "; country, device and browser breakdowns skipped this run" : ""}`,
   };
 }

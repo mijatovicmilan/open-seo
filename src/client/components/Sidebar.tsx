@@ -22,6 +22,8 @@ import {
   connectNavGroup,
   getProjectNavGroups,
 } from "@/client/navigation/items";
+// Fork addition (FORK-CHANGES.md): folding nav groups.
+import { SidebarNavGroup } from "@/client/components/SidebarNavGroup";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import { DataforseoBalanceLink } from "@/client/features/dataforseo-usage/DataforseoBalanceLink";
 import {
@@ -41,9 +43,6 @@ import {
   Sidebar as UiSidebar,
   SidebarContent,
   SidebarFooter as UiSidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -182,28 +181,28 @@ export function Sidebar({
             aria-label="Main navigation"
             aria-busy={navPlaceholder || undefined}
           >
+            {/* Fork addition (FORK-CHANGES.md): groups fold. */}
             {navGroups.map((group) => (
-              <SidebarGroup key={group.label} className="py-1">
-                <SidebarGroupLabel className="h-7 uppercase tracking-wider">
-                  {group.label}
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {group.items.map((item) => {
-                      const { icon, label, ...linkProps } = item;
-                      return (
-                        <SidebarNavLink
-                          key={linkProps.to}
-                          icon={icon}
-                          label={label}
-                          linkProps={linkProps}
-                          placeholder={navPlaceholder}
-                        />
-                      );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
+              <SidebarNavGroup
+                key={group.label}
+                label={group.label}
+                items={group.items}
+              >
+                <SidebarMenu>
+                  {group.items.map((item) => {
+                    const { icon, label, ...linkProps } = item;
+                    return (
+                      <SidebarNavLink
+                        key={linkProps.to}
+                        icon={icon}
+                        label={label}
+                        linkProps={linkProps}
+                        placeholder={navPlaceholder}
+                      />
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarNavGroup>
             ))}
           </nav>
         )}

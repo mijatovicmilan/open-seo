@@ -240,7 +240,7 @@ export function overviewTiles(
         label: "Indexed",
         value: indexed.value,
         compareText:
-          sitemap !== null ? `of ${fmtCount(sitemap)} in sitemap` : "Today",
+          sitemap !== null ? `of ${fmtCount(sitemap)}` : "Today",
         info: "Sitemap pages Google has indexed today (URL Inspection). Index state has no history, so no change.",
         source: marks(indexed, ["url_inspection"]),
         color: TILE_COLORS.indexed,

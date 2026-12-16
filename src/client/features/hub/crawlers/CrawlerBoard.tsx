@@ -248,9 +248,9 @@ export function CrawlerBoard({
       delta: delta((t) => t.pages, "up"),
       compareText:
         data.sitemap.pages > 0
-          ? `${fmtCount(data.sitemap.crawled)} of ${fmtCount(data.sitemap.pages)} in sitemap`
+          ? `${fmtCount(data.sitemap.crawled)} of ${fmtCount(data.sitemap.pages)}`
           : undefined,
-      info: "Distinct pages crawlers requested; stylesheets, scripts, images and fonts are not counted.",
+      info: 'Distinct pages crawlers requested; stylesheets, scripts, images and fonts are not counted. "X of Y": sitemap pages crawled, of all the pages in the sitemap.',
       trend: {
         previousLabel: label,
         series: [

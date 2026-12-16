@@ -119,7 +119,7 @@ export function PageSummary({
         : null;
     }
     if (id === "indexed") {
-      return `of ${fmtInt(sitemap.length)} in sitemap`;
+      return `of ${fmtInt(sitemap.length)}`;
     }
     return value > 0 ? `${Math.round((value / total) * 100)}% of pages` : null;
   };

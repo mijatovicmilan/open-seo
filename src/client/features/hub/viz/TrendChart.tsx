@@ -144,6 +144,11 @@ function yScale(
 
 /** The chart; see TrendChartProps. Draws its own legend for two or more
  *  series, and names the previous and dashed parts when present. */
+// Series keys are labels ("AI Assistant"); an SVG id can't hold spaces.
+function svgId(key: string): string {
+  return key.replace(/[^\w-]/g, "_");
+}
+
 export function TrendChart({
   points,
   series,
@@ -200,8 +205,6 @@ export function TrendChart({
   }
 
   const area = kind === "area";
-  // Series keys are labels ("AI Assistant"); an SVG id can't hold spaces.
-  const svgId = (key: string) => key.replace(/[^\w-]/g, "_");
   const shape = (s: TrendSeries, part: "solid" | "dash") => {
     const dash = part === "dash";
     const key = `${s.key}-${part}`;

@@ -65,9 +65,3 @@ export function channelColor(channel: string): string {
     OTHER_COLOR
   );
 }
-
-export function percent(part: number, whole: number): string {
-  if (whole <= 0) return "–";
-  const value = (part / whole) * 100;
-  return `${value > 0 && value < 1 ? "<1" : Math.round(value)}%`;
-}

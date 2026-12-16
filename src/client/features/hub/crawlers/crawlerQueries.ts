@@ -6,7 +6,6 @@ import {
 import type { CrawlerKind, CrawlerRange } from "@/types/schemas/hub-crawlers";
 
 export {
-  AI_KINDS,
   isAssetPath as isAsset,
   KIND_LABEL,
 } from "@/types/schemas/hub-crawlers";

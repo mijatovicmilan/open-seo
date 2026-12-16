@@ -107,3 +107,51 @@ WHERE {filters}
   AND event IN {key_events}
 GROUP BY period, host, landing, channel, referring_domain, utm_source
 LIMIT ${HOGQL_ROW_CAP}`;
+
+/** The session's value of a property on its first page view ("" for
+ *  none, so argMin never skips to a later event's value). */
+const entry = (expr: string) =>
+  `argMin(ifNull(toString(${expr}), ''), timestamp)`;
+
+/** Sessions and visitors that started from `start` to `end` (inclusive
+ *  days), per day, entry host and one dimension at a time: the country,
+ *  device type, browser and OS of the session's first page view, and its
+ *  entry referring domain and utm_source. One row per (day, host,
+ *  dimension, value), so a day costs about as many rows as it has
+ *  distinct values. */
+export const DIMS_QUERY = `SELECT
+  toString(day) AS date,
+  host,
+  dim.1 AS dimension,
+  dim.2 AS value,
+  count() AS sessions,
+  uniqExact(visitor) AS visitors
+FROM (
+  SELECT
+    $session_id AS session_id,
+    any(distinct_id) AS visitor,
+    ${entry("properties.$host")} AS host,
+    ${entry("properties.$geoip_country_code")} AS country,
+    ${entry("properties.$device_type")} AS device,
+    ${entry("properties.$browser")} AS browser,
+    ${entry("properties.$os")} AS os,
+    ${entry("session.$entry_referring_domain")} AS referrer,
+    ${entry("session.$entry_utm_source")} AS utm_source,
+    toDate(min(timestamp)) AS day
+  FROM events
+  WHERE ${SESSION_WINDOW}
+    AND event = '$pageview'
+    AND $session_id IS NOT NULL AND $session_id != ''
+  GROUP BY session_id
+  HAVING day >= toDate({start}) AND day <= toDate({end})
+)
+ARRAY JOIN [
+  ('country', country),
+  ('device', device),
+  ('browser', browser),
+  ('os', os),
+  ('referrer', referrer),
+  ('utm_source', utm_source)
+] AS dim
+GROUP BY date, host, dimension, value
+LIMIT ${HOGQL_ROW_CAP}`;

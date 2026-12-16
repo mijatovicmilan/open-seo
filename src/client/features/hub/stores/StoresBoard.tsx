@@ -79,8 +79,8 @@ function conversionTile(
     format: fmtPercent,
     info,
     delta: {
-      current: points(current),
-      previous: points(previous),
+      current: scaled(current),
+      previous: scaled(previous),
       better: "up",
     },
     trend: {

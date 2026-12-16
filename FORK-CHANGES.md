@@ -173,13 +173,20 @@ upstream's version and re-apply the marked lines (each carries a
     rate-limit stop keeps what was read). Requests to the site's host (apex and www) classify through
     the registry; unknown bots that look like AI keep their own name under
     the `probably_ai` operator, everything else unknown is "Other bot",
-    browsers are dropped. The screen shows 7 or 28 days (the Free plan's
-    31-day limit): totals, AI and search share, errors, status classes,
-    requests per day by kind, bots by operator and role, and paths per
-    bot, with the first day that has data while older days still load.
-    Uptime monitors (operator `monitoring`) count in no total, chart, bot
-    row, path, Discovery column or insight; the Bots panel names them in
-    a note.
+    browsers are dropped. The screen (`crawlerOverview.ts`, styles in
+    `optic/hub-crawlers.css`) shows 7 or 28 days (the Free plan's 31-day
+    limit): a KPI board (requests, AI crawlers, search engines, pages
+    crawled with sitemap coverage, error rate and verified share in
+    points) whose requests charts stack by kind, operator or bot (top 5 +
+    Other, `?by=`); changes only when the period before is stored in
+    full; responses by status class per day (count or share); AI reads vs
+    AI visits per operator (AI crawls against `hub_traffic_daily` AI
+    Assistant sessions by operator id); bots with a sparkline, verified
+    mark, error share and last seen, a click filtering the whole screen
+    to the bot (`?f=bot:…`); the most crawled pages, errors and paths as
+    ranked lists. Uptime monitors (operator `monitoring`) count in no
+    total, chart, bot row, path, Discovery column or insight; the Bots
+    panel names them in a note.
   - **Index**: `gsc_ai` copies Search Console's generativeAi scope (web,
     webMultimodal, discover) daily, site totals for 16 months and per-page
     rows; `url_inspection` queues every live site page, 20 inspections an
@@ -188,7 +195,15 @@ upstream's version and re-apply the marked lines (each carries a
     (added to the Bing client) and derives indexed / crawled, no proof /
     unknown with Bing's page impressions; `bing_ai` takes Bing AI
     Performance CSV uploads (pages, queries, time series), the first
-    upload switches it on.
+    upload switches it on. The screen: source chips under the title; a KPI
+    board (indexed on Google, not indexed, Bing proven, Google AI
+    impressions and Bing AI citations over 28 days); indexed against not
+    indexed per day, replayed from every kept inspection
+    (`indexHistory.ts`), once a week of checks exists; "Why pages aren't
+    indexed" with who can fix it (Website or Google), a trend per reason
+    and its pages opening their Discovery drawer; Google AI search by page
+    and surface; every page's state; Bing AI citations per day, cited
+    pages and grounding queries by intent and topic, and the uploads.
   - **Traffic** (`posthog_traffic`, on by default once PostHog is the
     analytics source): HogQL hourly, sessions per landing page, channel and
     source (AI assistants from the registry's referrers and `utm_source`),

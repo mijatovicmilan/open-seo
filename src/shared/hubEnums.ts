@@ -40,3 +40,10 @@ export const BOT_ROLES = [
   "search_engine",
   "undeclared",
 ] as const;
+// What hub_traffic_dims_daily breaks visits down by.
+export const HUB_TRAFFIC_DIMENSIONS = [
+  "country",
+  "device",
+  "browser",
+  "os",
+] as const;

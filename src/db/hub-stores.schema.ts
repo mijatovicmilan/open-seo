@@ -50,3 +50,26 @@ export const hubStoreDaily = sqliteTable(
     }),
   ],
 );
+
+// Per store, day and territory (ISO-2, upper case): App Store Connect's
+// territory report and Play's per-country statistics, for the territory
+// list and map. A metric the store does not report is null.
+export const hubStoreTerritoryDaily = sqliteTable(
+  "hub_store_territory_daily",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    store: text("store", { enum: HUB_STORES }).notNull(),
+    date: text("date").notNull(),
+    territory: text("territory").notNull(),
+    impressions: integer("impressions"),
+    pageViews: integer("page_views"),
+    downloads: integer("downloads"),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.projectId, table.store, table.date, table.territory],
+    }),
+  ],
+);

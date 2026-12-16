@@ -1,18 +1,25 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { CurrencyCircleDollarIcon, WarningIcon } from "@phosphor-icons/react";
 import {
-  ClockIcon,
-  CurrencyCircleDollarIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
-import { btnClass, Panel, SectionMessage } from "@/client/components/optic";
+  btnClass,
+  Panel,
+  SectionMessage,
+  Seg,
+} from "@/client/components/optic";
 import { LoadError } from "@/client/features/settings/optic/layout";
-import type { HubRevenueRange } from "@/types/schemas/hub-revenue";
+import {
+  HUB_REVENUE_RANGES,
+  type HubRevenueRange,
+} from "@/types/schemas/hub-revenue";
 import { HubScreen } from "../HubScreen";
 import type { HubSource } from "../hubQueries";
-import { RevenueOverview } from "../revenue/RevenueOverview";
+import { SANDBOX_TITLE } from "../hubStatus";
+import { RevenueBoard } from "../revenue/RevenueBoard";
+import { GainsPanel, TrialPanel } from "../revenue/RevenueBreakdowns";
 import { hubRevenueOptions } from "../revenue/revenueQueries";
+import { SourceState } from "../viz/SourceState";
 import {
   currenciesOf,
   dayTotals,
@@ -26,7 +33,16 @@ import {
 
 // Seenly growth hub, area E (fork feature, see FORK-CHANGES.md): the
 // Revenue screen. HubScreen shows the Connect state until Paddle or
-// RevenueCat is connected; this is the content after that.
+// RevenueCat is connected; this is the content after that: a sandbox
+// banner when a source reads test data, six numbers with the chosen one's
+// trend, gains against losses and trial → paid, then the evidence per
+// source and per day.
+
+/** The day `days` after `day` (negative for before), YYYY-MM-DD. */
+const addDay = (day: string, days: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
 
 function SyncProblem({
   projectId,
@@ -87,13 +103,6 @@ function RevenueContent({
   const neverRead = connected.every((source) => !source.lastSuccessAt);
   // Billing sources read from their sandbox: their numbers are test data.
   const sandboxed = connected.filter((source) => source.testData);
-  const testData =
-    sandboxed.length === 0
-      ? null
-      : {
-          only: sandboxed.length === connected.length,
-          labels: sandboxed.map((source) => source.label),
-        };
 
   if (query.isError && !data) {
     return (
@@ -112,42 +121,90 @@ function RevenueContent({
       return <SyncProblem projectId={projectId} failing={failing} page />;
     return (
       <Panel>
-        <SectionMessage
-          size="page"
-          icon={ClockIcon}
+        <SourceState
+          kind="syncing"
+          source={connected.map((source) => source.label).join(" and ")}
           title="Waiting for the first read"
         >
-          {connected.map((source) => source.label).join(" and ")}{" "}
-          {connected.length > 1 ? "are" : "is"} read every hour. The first read
-          brings in the last 400 days.
-        </SectionMessage>
+          {connected.length > 1 ? "They are" : "It is"} read every hour; the
+          first read brings in the last 400 days.
+        </SourceState>
       </Panel>
     );
   }
 
   const rows = data?.rows ?? [];
+  const current = data ? rows.filter((row) => row.date >= data.from) : [];
   const currencies = currenciesOf(rows);
   const currency =
     picked && currencies.includes(picked) ? picked : (currencies[0] ?? "USD");
   const daily = data ? dayTotals(rows, data.from, data.to, currency) : [];
-  const providers = data ? providerTotals(rows, data.to, currency) : [];
+  const previousDaily = data
+    ? dayTotals(rows, data.previousFrom, addDay(data.from, -1), currency)
+    : [];
+  const providers = data ? providerTotals(current, data.to, currency) : [];
 
   return (
     <>
       {failing ? (
         <SyncProblem projectId={projectId} failing={failing} page={false} />
       ) : null}
-      <RevenueOverview
+      {sandboxed.length > 0 ? (
+        <Panel>
+          <SourceState
+            kind="sandbox"
+            compact
+            source={sandboxed.map((source) => source.label).join(" and ")}
+            title={
+              sandboxed.length === connected.length
+                ? "Sandbox: every number here is test data"
+                : `${sandboxed.map((source) => source.label).join(" and ")} ${sandboxed.length === 1 ? "reads its" : "read their"} sandbox`
+            }
+          >
+            {SANDBOX_TITLE}
+          </SourceState>
+        </Panel>
+      ) : null}
+      <div className="o-biz-bar">
+        <span className="o-biz-bar-note">
+          Changes vs the previous {days} days
+        </span>
+        {currencies.length > 1 ? (
+          <Seg
+            label="Currency"
+            size="sm"
+            value={currency}
+            onChange={setPicked}
+            options={currencies.map((code) => ({ value: code, label: code }))}
+          />
+        ) : null}
+        <Seg
+          label="Period"
+          size="sm"
+          value={days}
+          onChange={setDays}
+          options={HUB_REVENUE_RANGES.map((value) => ({
+            value,
+            label: `${value} days`,
+          }))}
+        />
+      </div>
+      <RevenueBoard
         days={days}
-        setDays={setDays}
         currency={currency}
-        currencies={currencies}
-        setCurrency={setPicked}
         totals={data ? periodTotals(daily) : undefined}
+        previousTotals={data ? periodTotals(previousDaily) : undefined}
         daily={daily}
+        previousDaily={previousDaily}
         today={data?.to ?? ""}
-        testData={testData}
       />
+      <div className="o-viz-grid">
+        <GainsPanel daily={daily} loading={!data} />
+        <TrialPanel
+          totals={data ? periodTotals(daily) : undefined}
+          currency={currency}
+        />
+      </div>
       {/* Decided by what is connected, not by the answer, so the panel
           holds its place while the numbers load. */}
       {connected.length > 1 ? (

@@ -163,3 +163,48 @@
     margin-bottom: 6px;
   }
 }
+
+/* ═══════════════ Revenue: gains and losses, trial → paid ═══════════════ */
+.o-biz-pad {
+  padding: 4px var(--o-pad) 16px;
+}
+.o-biz-trial-rate {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 16px;
+}
+.o-biz-trial-rate > span {
+  font-size: var(--o-t-xl);
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+.o-biz-trial-rate small {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+.o-biz-step-gap {
+  display: block;
+  height: 8px;
+}
+.o-biz-mini {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-biz-mini dt {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-biz-mini dd {
+  margin: 2px 0 0;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  line-height: 24px;
+}

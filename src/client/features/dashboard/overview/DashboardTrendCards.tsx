@@ -4,6 +4,7 @@ import { RobotIcon, TrendUpIcon } from "@phosphor-icons/react";
 import { sort } from "remeda";
 import { cn } from "cn";
 import { DashPanel, Ghost, PanelLink } from "@/client/features/dashboard/parts";
+import { Sparkline } from "@/client/features/hub/viz/Sparkline";
 import { getAiVisibilityTrend } from "@/serverFunctions/ai-visibility";
 import {
   getLatestRankResults,
@@ -145,7 +146,7 @@ function TrendCard({
             <dd className="o-d text-xs text-(--o-ink-2)">{note}</dd>
           </div>
         </dl>
-        <Sparkline points={points} color={color} />
+        <Sparkline points={points} color={color} className="mb-1" />
       </div>
     </DashPanel>
   );
@@ -170,38 +171,6 @@ function TrendGhost({
         </div>
       </div>
     </DashPanel>
-  );
-}
-
-/** A line with no axes; nothing with fewer than two points. */
-function Sparkline({ points, color }: { points: number[]; color: string }) {
-  if (points.length < 2) return null;
-  const min = Math.min(...points);
-  const max = Math.max(...points);
-  const span = max - min || 1;
-  const path = points
-    .map((point, index) => {
-      const x = (index / (points.length - 1)) * 96 + 2;
-      const y = 30 - ((point - min) / span) * 26;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-  return (
-    <svg
-      viewBox="0 0 100 32"
-      className="mb-1 h-10 w-32 shrink-0 overflow-visible"
-      aria-hidden
-    >
-      <polyline
-        points={path}
-        fill="none"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
   );
 }
 

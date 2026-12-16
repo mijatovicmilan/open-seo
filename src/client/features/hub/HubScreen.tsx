@@ -112,7 +112,15 @@ export function HubScreen({
           title={title}
           description={
             freshness ??
-            (connected.length > 0 ? (
+            // While sources load, a one-line ghost holds the freshness
+            // line's place, so the head does not change height.
+            (query.isPending ? (
+              <span
+                className="o-ghost inline-block"
+                style={{ width: 220, height: 12 }}
+                aria-hidden
+              />
+            ) : connected.length > 0 ? (
               <HubFreshness sources={connected} />
             ) : (
               description

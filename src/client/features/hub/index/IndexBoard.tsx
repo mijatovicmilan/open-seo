@@ -12,11 +12,16 @@ import {
 // screen's KPI board. Google's index from URL Inspection, Bing's proof,
 // and the AI numbers from Search Console and Bing's uploads. The index
 // tiles draw indexed against not indexed over time once a week of
-// inspections is kept; until then the AI impressions trend opens first.
+// inspections is kept; until then the board opens on the first AI number
+// with something to draw. Tiles that draw carry a chart mark; with nothing
+// to draw, the chart shrinks to its message.
 
 /** Days of inspections before the index tiles draw their history. */
 const MIN_HISTORY_DAYS = 7;
 const WINDOW = 28;
+const CHART_HEIGHT = 260;
+/** The chart's height when the selected tile has nothing to draw. */
+const EMPTY_CHART_HEIGHT = 96;
 
 function addDays(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000)
@@ -80,8 +85,6 @@ export function IndexBoard({
 }) {
   const [selected, setSelected] = useState<string>();
   const { summary, history, inspection } = overview;
-  const shouldRank = summary.pages - summary.notMeantToRank;
-  const checked = shouldRank - summary.notInspected;
   const connect = `/p/${projectId}/settings/integrations#sources`;
   const indexTrend =
     history.length >= MIN_HISTORY_DAYS
@@ -128,11 +131,11 @@ export function IndexBoard({
       ...(inspectionConnected
         ? {
             value: summary.indexed,
-            compareText: `of ${fmtCount(checked)} checked`,
+            compareText: `of ${fmtCount(summary.inspected)} checked`,
             trend: indexTrend,
           }
         : notConnected("URL Inspection")),
-      info: "Pages URL Inspection calls indexed, of the pages that should rank and have been checked.",
+      info: "Pages URL Inspection calls indexed, of every page it has checked.",
     },
     {
       id: "not-indexed",
@@ -159,7 +162,7 @@ export function IndexBoard({
     },
     {
       id: "ai",
-      label: "Google AI impressions",
+      label: "AI impressions",
       ...(!aiConnected
         ? notConnected("Search Console")
         : ai
@@ -171,7 +174,7 @@ export function IndexBoard({
                 better: "up" as const,
               },
               compareText: ai.previous === null ? "last 28 days" : undefined,
-              footer: `through ${shortDate(ai.end)}`,
+              footer: `Google · through ${shortDate(ai.end)}`,
               trend: {
                 previousLabel: "Previous 28 days",
                 series: [
@@ -196,7 +199,7 @@ export function IndexBoard({
               state: "noData" as const,
               reason: "First sync due",
             }),
-      info: "Impressions in AI Overviews, AI Mode and Discover's AI features over the last 28 days of Search Console data.",
+      info: "Google's impressions in AI Overviews, AI Mode and Discover's AI features over the last 28 days of Search Console data.",
     },
     {
       id: "bing-ai",
@@ -223,7 +226,8 @@ export function IndexBoard({
                     color: "var(--o-chart-7)",
                   },
                 ],
-                points: citations.points,
+                points: citations.current > 0 ? citations.points : [],
+                empty: "No Bing AI citations in the last 28 days.",
               },
             }
           : {
@@ -237,18 +241,25 @@ export function IndexBoard({
 
   // Open on the index history when there is one, else on the first AI
   // number that has something to draw.
-  const opening =
-    (indexTrend ? "indexed" : null) ??
-    tiles.find((tile) => tile.trend && (tile.value ?? 0) > 0)?.id ??
-    "ai";
+  const charted = tiles.filter(
+    (tile) => tile.trend && (tile.state ?? "ok") === "ok",
+  );
+  const draws = (tile: KpiTile) => (tile.trend?.points.length ?? 0) > 0;
+  const opening = charted.find(draws)?.id ?? "ai";
+  // The tile the board shows, as KpiBoard picks it.
+  const current =
+    charted.find((tile) => tile.id === (selected ?? opening)) ?? charted[0];
   return (
-    <div className="o-hubc-board">
+    <div className="o-hubc-board" data-marks="">
       <KpiBoard
         label="Index numbers"
         compareText="vs previous 28 days"
         tiles={tiles}
         selected={selected ?? opening}
         onSelect={setSelected}
+        chartHeight={
+          current && draws(current) ? CHART_HEIGHT : EMPTY_CHART_HEIGHT
+        }
       >
         {inspectionConnected ? (
           <p className="o-hubc-foot">

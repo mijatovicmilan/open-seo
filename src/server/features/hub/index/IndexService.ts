@@ -221,6 +221,8 @@ async function getOverview(projectId: string, now = new Date()) {
       notInspected: count(
         (page) => page.google === "unknown" && page.notMeantToRank === null,
       ),
+      /** Pages URL Inspection has answered for, whatever the answer. */
+      inspected: count((page) => page.google !== "unknown"),
       bingIndexed: count((page) => page.bing === "indexed"),
       bingCrawled: count((page) => page.bing === "crawled"),
       bingChecked: bingInfo.length,

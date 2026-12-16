@@ -454,3 +454,21 @@
 .o-hubc-ops-head:empty {
   visibility: hidden;
 }
+
+/* A board where only some tiles draw on the chart (Index): those carry a
+   small chart mark in their corner, the rest are plain numbers. */
+.o-hubc-board[data-marks] .o-viz-tile:has(> .o-viz-tile-hit)::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  width: 14px;
+  height: 14px;
+  background: var(--o-ink-3);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 12.5 6 7.5l3 3 5.5-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+.o-hubc-board[data-marks] .o-viz-tile[data-on]::after {
+  background: var(--o-accent);
+}

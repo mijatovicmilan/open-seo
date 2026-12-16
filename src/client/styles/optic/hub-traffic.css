@@ -24,11 +24,6 @@
   visibility: hidden;
 }
 
-/* Tiles as tall as a loaded one with its footnote, so nothing moves when
-   the numbers land. */
-.o-hub-traffic-board .o-viz-tile {
-  min-height: 130px;
-}
 /* The legend's line (two on a narrow board) while the chart loads. */
 .o-hub-traffic-legend-ghost {
   height: 24px;

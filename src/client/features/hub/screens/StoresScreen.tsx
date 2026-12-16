@@ -131,6 +131,7 @@ function StoresBody({
       {range}
       <StoresBoard
         overview={overview}
+        sources={stores}
         days={days}
         connected={HUB_STORES.filter((store) =>
           stores.some((source) => source.id === store),

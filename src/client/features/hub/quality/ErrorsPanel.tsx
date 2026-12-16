@@ -12,8 +12,8 @@ import {
 } from "@/client/components/optic";
 import { QUALITY_DAYS } from "@/types/schemas/hub-quality";
 import type { HubSource } from "../hubQueries";
-import { InfoTip } from "@/client/features/dashboard/parts";
-import { Delta, type DeltaInput } from "../viz/Delta";
+import { marksOf } from "../ServiceIcon";
+import { KpiTileBody, type KpiTile } from "../viz/KpiBoard";
 import { fmtCount, fmtDay } from "../viz/format";
 import { NewIssuesChart, type IssueDay } from "./NewIssuesChart";
 import {
@@ -135,33 +135,6 @@ const COLUMNS: GridColumn<QualityIssue>[] = [
   },
 ];
 
-type StatTile = {
-  label: string;
-  value: number;
-  info: string;
-  delta?: DeltaInput;
-  /** Under the number: what it is against or made of. */
-  note: string;
-};
-
-/** A KPI board tile, without the board's chart switching: only New
- *  issues has a chart, so none of these is a button. */
-function Stat({ tile }: { tile: StatTile }) {
-  return (
-    <li className="o-viz-tile">
-      <div className="o-viz-tile-label">
-        <span>{tile.label}</span>
-        <InfoTip label={`About ${tile.label}`}>{tile.info}</InfoTip>
-      </div>
-      <div className="o-viz-tile-value">{fmtCount(tile.value)}</div>
-      <div className="o-viz-tile-change">
-        {tile.delta ? <Delta delta={tile.delta} /> : null}
-        <span>{tile.note}</span>
-      </div>
-    </li>
-  );
-}
-
 export function ErrorsSection({
   projectId,
   source,
@@ -269,8 +242,12 @@ export function ErrorsSection({
   const current = Math.min(page, pageCount);
   const shown = issues.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const where = SCOPE_LABEL[scope].toLowerCase();
-  const tiles: StatTile[] = [
+  const marks = marksOf([source], "sentry");
+  // KPI tiles without the board's chart switching: only New issues has a
+  // chart, so none of these is a button.
+  const tiles: KpiTile[] = [
     {
+      id: "new",
       label: "New issues",
       value: counts.current,
       info: "Issues Sentry first saw in these days. Fewer is better.",
@@ -282,24 +259,27 @@ export function ErrorsSection({
         partial:
           data.newIssues.previousPartial && counts.current !== counts.previous,
       },
-      note: "vs the days before",
+      compareText: "vs the days before",
     },
     {
+      id: "events",
       label: "Events",
       value: sum((issue) => issue.events),
-      note: "of the issues seen",
+      compareText: "of the issues seen",
       info: "Every event of the issues seen in these days, since Sentry first saw each one.",
     },
     {
+      id: "users",
       label: "Users affected",
       value: sum((issue) => issue.users),
-      note: "summed per issue",
+      compareText: "summed per issue",
       info: "People who hit each issue, added up over the issues; one person can count twice.",
     },
     {
+      id: "releases",
       label: "Releases",
       value: releases.length,
-      note: "marked on the chart",
+      compareText: "marked on the chart",
       info: "Releases Sentry saw, marked on the chart as dashed lines.",
     },
   ];
@@ -314,7 +294,9 @@ export function ErrorsSection({
           style={cssVars({ "--n": String(tiles.length) })}
         >
           {tiles.map((tile) => (
-            <Stat key={tile.label} tile={tile} />
+            <li key={tile.id} className="o-viz-tile">
+              <KpiTileBody tile={{ ...tile, source: marks }} compareText="" />
+            </li>
           ))}
         </ul>
         <div className="o-viz-board-chart">

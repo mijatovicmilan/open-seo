@@ -12,7 +12,8 @@ import {
 import { LoadError } from "@/client/features/settings/optic/layout";
 import { connectorsInArea, type HubArea } from "@/shared/hubConnectors";
 import { hubSourcesOptions, needHref, type HubSource } from "./hubQueries";
-import { chipSource, SourceChips } from "./SourceChips";
+import { chipSource } from "./ServiceIcon";
+import { SourceChips } from "./SourceChips";
 
 // Seenly growth hub (fork feature, see FORK-CHANGES.md): the frame of every
 // hub screen. It shows the screen's Connect state, with the reason, until

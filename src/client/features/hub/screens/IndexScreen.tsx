@@ -103,7 +103,7 @@ function IndexContent({
         <div className="o-hubc-board">
           <KpiBoard
             label="Index numbers"
-            compareText="vs previous 28 days"
+            compareText="vs prior 28d"
             tiles={["indexed", "not-indexed", "bing", "ai", "bing-ai"].map(
               (id) => ({ id, label: id, value: null, state: "loading" }),
             )}
@@ -142,6 +142,7 @@ function IndexContent({
       <MissingSources projectId={projectId} connectedIds={ids} />
       <IndexBoard
         overview={overview}
+        sources={connected}
         bingAi={bingAi.data}
         projectId={projectId}
         inspectionConnected={inspectionConnected}

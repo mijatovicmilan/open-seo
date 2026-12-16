@@ -1,8 +1,9 @@
 // Seenly growth hub, charts (fork feature, see FORK-CHANGES.md): the top
 // of a hub screen. One panel holds a row of KPI tiles divided by
-// hairlines and, under them, the trend of the selected tile. A tile says
-// only its name, its number, the change against the previous period and
-// where the number comes from; the definition sits behind (i).
+// hairlines and, under them, the trend of the selected tile. A tile is
+// two lines: its name with where the number comes from (a source mark
+// whose note says how fresh it is), then the number with its change or a
+// few words of context; the definition sits behind (i).
 import { type ReactNode, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChartLineIcon } from "@phosphor-icons/react";
@@ -24,14 +25,20 @@ export type KpiTile = {
   format?: (value: number) => string;
   /** The change against the previous period. */
   delta?: DeltaInput;
-  /** Overrides the board's compare text for this tile. */
+  /** A change the shared Delta can't word (a rate's points), in its
+   *  place. */
+  change?: ReactNode;
+  /** After the change, or after the number when there is none: overrides
+   *  the board's compare text ("of 52 in sitemap", "9% of visits"). */
   compareText?: string;
-  /** A small trend under the number, oldest first. */
+  /** A small trend under the number, oldest first. When any tile has one
+   *  (a loading tile may say [] for it), every tile holds its row. */
   spark?: number[];
   /** What the number means, behind an (i). */
   info?: ReactNode;
-  /** One line: source and freshness ("PostHog · 5 min ago"). */
-  footer?: ReactNode;
+  /** Where the number comes from: the hub's source marks, at the end of
+   *  the name's line; their notes say how fresh they are. */
+  source?: ReactNode;
   /** "ok" (default), "loading", "notConnected" or "noData". */
   state?: "ok" | "loading" | "notConnected" | "noData";
   /** notConnected: the one link that fixes it. */
@@ -45,28 +52,48 @@ export type KpiTile = {
   color?: string;
 };
 
-function TileBody({
+/** A tile's content, for an `li.o-viz-tile` (KpiBoard's, or a board with
+ *  its own chart). `charted`: the tile can be picked for the chart, and a
+ *  small chart mark says so, so the tiles without one don't read as
+ *  buttons. */
+export function KpiTileBody({
   tile,
   compareText,
-  charted,
+  charted = false,
+  sparkRow = false,
 }: {
   tile: KpiTile;
   compareText: string;
-  /** The tile can be picked for the chart: a small chart mark says so,
-   *  so the tiles without one don't read as buttons. */
-  charted: boolean;
+  charted?: boolean;
+  /** Other tiles have sparklines: hold the row, so every tile is as tall
+   *  as theirs whichever wraps beside which. */
+  sparkRow?: boolean;
 }) {
   const state = tile.state ?? "ok";
   if (state === "loading") {
+    // The loaded tile's lines at their heights, so nothing moves.
     return (
       <>
-        <Ghost width={64} height={8} />
-        <Ghost width={88} height={16} />
-        <Ghost width={120} height={8} />
+        <div className="o-viz-tile-label">
+          <Ghost width={64} height={8} />
+        </div>
+        <div className="o-viz-tile-line">
+          <span className="o-viz-tile-value">
+            <Ghost width={56} height={16} />
+          </span>
+          <span className="o-viz-tile-meta">
+            <Ghost width={40} height={8} />
+          </span>
+        </div>
+        {sparkRow ? <div className="o-viz-tile-spark" /> : null}
       </>
     );
   }
   const format = tile.format ?? fmtCount;
+  const empty = state === "notConnected" || state === "noData";
+  // The board's own compare text ("vs prior 28d") is the change's tooltip,
+  // so the value and its change share one line; a tile's own text ("of 52
+  // in sitemap") stays on the tile.
   return (
     <>
       <div className="o-viz-tile-label">
@@ -74,43 +101,56 @@ function TileBody({
         {tile.info ? (
           <InfoTip label={`About ${tile.label}`}>{tile.info}</InfoTip>
         ) : null}
-        {charted ? (
-          <ChartLineIcon className="o-viz-tile-charted" aria-hidden />
+        {tile.source || charted ? (
+          <span className="o-viz-tile-end">
+            {tile.source}
+            {charted ? (
+              <ChartLineIcon className="o-viz-tile-charted" aria-hidden />
+            ) : null}
+          </span>
         ) : null}
       </div>
-      {state === "notConnected" || state === "noData" ? (
-        <>
-          <div className="o-viz-tile-value o-nil">–</div>
-          <div className="o-viz-tile-msg">
-            {state === "notConnected" && tile.cta ? (
-              <Link to={tile.cta.href}>{tile.cta.label}</Link>
-            ) : (
-              (tile.reason ?? "No data yet")
-            )}
-          </div>
-        </>
-      ) : (
-        <>
-          <div
-            className={cn("o-viz-tile-value", tile.value === null && "o-nil")}
-          >
-            {tile.value === null ? "–" : format(tile.value)}
-          </div>
-          <div className="o-viz-tile-change">
-            {tile.delta ? <Delta delta={tile.delta} /> : null}
-            <span>{tile.compareText ?? compareText}</span>
-          </div>
-          {tile.spark ? (
-            <Sparkline
-              points={tile.spark}
-              color={tile.color}
-              className="o-viz-tile-spark w-full"
-            />
-          ) : null}
-        </>
-      )}
-      {tile.footer ? (
-        <div className="o-viz-tile-foot">{tile.footer}</div>
+      <div className="o-viz-tile-line">
+        <span
+          className={cn(
+            "o-viz-tile-value",
+            (empty || tile.value === null) && "o-nil",
+          )}
+        >
+          {empty || tile.value === null ? "–" : format(tile.value)}
+        </span>
+        {empty ? (
+          <span className="o-viz-tile-meta">
+            <span className="o-viz-tile-cmp o-viz-tile-msg">
+              {state === "notConnected" && tile.cta ? (
+                <Link to={tile.cta.href}>{tile.cta.label}</Link>
+              ) : (
+                (tile.reason ?? "No data yet")
+              )}
+            </span>
+          </span>
+        ) : (
+          <span className="o-viz-tile-meta">
+            <span title={compareText}>
+              {tile.change ??
+                (tile.delta ? <Delta delta={tile.delta} /> : null)}
+            </span>
+            {tile.compareText ? (
+              <span className="o-viz-tile-cmp" title={tile.compareText}>
+                {tile.compareText}
+              </span>
+            ) : null}
+          </span>
+        )}
+      </div>
+      {tile.spark && !empty ? (
+        <Sparkline
+          points={tile.spark}
+          color={tile.color}
+          className="o-viz-tile-spark w-full"
+        />
+      ) : sparkRow ? (
+        <div className="o-viz-tile-spark" />
       ) : null}
     </>
   );
@@ -118,7 +158,7 @@ function TileBody({
 
 /**
  * - `tiles`: 4 to 6, in reading order. Two per row on narrow panels.
- * - `compareText`: "vs previous 28 days", under every tile's change.
+ * - `compareText`: "vs prior 28d", after every tile's change.
  * - `selected` / `onSelect`: control the selected tile; without them the
  *   board keeps its own choice, starting at the first tile with a trend.
  * - `chartHeight`: the trend's height (260).
@@ -153,6 +193,7 @@ export function KpiBoard({
     onSelect?.(id);
   };
   const loading = tiles.some((tile) => tile.state === "loading");
+  const sparkRow = tiles.some((tile) => tile.spark);
   return (
     <Panel className="o-viz-board" as="section">
       <h2 className="o-sr">{label}</h2>
@@ -163,6 +204,11 @@ export function KpiBoard({
       >
         {tiles.map((tile) => {
           const canSelect = selectable.includes(tile) && selectable.length > 1;
+          // A chart mark tells the tiles that draw the chart from those
+          // that don't; not needed when every tile does, or when the
+          // tile's sparkline already says it.
+          const marked =
+            canSelect && selectable.length < tiles.length && !tile.spark;
           const on = current?.id === tile.id;
           return (
             <li
@@ -179,10 +225,11 @@ export function KpiBoard({
                   onClick={() => choose(tile.id)}
                 />
               ) : null}
-              <TileBody
+              <KpiTileBody
                 tile={tile}
                 compareText={compareText}
-                charted={canSelect}
+                charted={marked}
+                sparkRow={sparkRow}
               />
             </li>
           );

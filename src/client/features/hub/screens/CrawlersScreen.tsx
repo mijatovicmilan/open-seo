@@ -139,6 +139,7 @@ function CrawlersContent({
       {toolbar}
       <CrawlerBoard
         data={data}
+        sources={sources}
         grouping={view.by}
         selected={tile}
         onSelect={setTile}

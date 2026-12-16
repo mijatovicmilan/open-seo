@@ -6,6 +6,8 @@ import {
   type CrawlerGrouping,
   type CrawlerKind,
 } from "@/types/schemas/hub-crawlers";
+import type { HubSource } from "../hubQueries";
+import { marksOf } from "../ServiceIcon";
 import { fmtCount, fmtDay, fmtPercent, fmtShare } from "../viz/format";
 import { KpiBoard, type KpiTile } from "../viz/KpiBoard";
 import type { TrendPoint, TrendSeries } from "../viz/TrendChart";
@@ -54,47 +56,44 @@ function PointsChange({
   current,
   previous,
   better,
-  compareText,
 }: {
   current: number | null;
   previous: number | null;
   better: "up" | "down";
-  compareText: string;
 }) {
   const diff =
     current !== null && previous !== null ? (current - previous) * 100 : null;
   const shown = diff === null ? null : Math.round(Math.abs(diff) * 10) / 10;
   const good = diff !== null && (better === "up" ? diff > 0 : diff < 0);
+  if (diff === null || shown === null) return null;
   return (
-    <span className="o-hubc-change">
-      {diff !== null && shown !== null ? (
-        <span
-          className={cn(
-            "o-viz-delta",
-            shown === 0 ? "o-flat" : good ? "o-up" : "o-down",
-          )}
-          title={`${shown === 0 ? "Same as" : `${diff > 0 ? "Up" : "Down"} ${shown} points from`} ${fmtPercent(previous)} the range before.`}
-        >
-          {shown === 0 ? null : diff > 0 ? (
-            <ArrowUpIcon aria-hidden weight="bold" />
-          ) : (
-            <ArrowDownIcon aria-hidden weight="bold" />
-          )}
-          {shown === 0 ? "Same" : `${shown} pts`}
-        </span>
-      ) : null}
-      <span>{compareText}</span>
+    <span
+      className={cn(
+        "o-viz-delta",
+        shown === 0 ? "o-flat" : good ? "o-up" : "o-down",
+      )}
+      title={`${shown === 0 ? "Same as" : `${diff > 0 ? "Up" : "Down"} ${shown} points from`} ${fmtPercent(previous)} the range before.`}
+    >
+      {shown === 0 ? null : diff > 0 ? (
+        <ArrowUpIcon aria-hidden weight="bold" />
+      ) : (
+        <ArrowDownIcon aria-hidden weight="bold" />
+      )}
+      {shown === 0 ? "Same" : `${shown} pts`}
     </span>
   );
 }
 
 export function CrawlerBoard({
   data,
+  sources,
   grouping,
   selected,
   onSelect,
 }: {
   data: CrawlerOverview | undefined;
+  /** The hub's sources, for the tiles' Cloudflare mark. */
+  sources: HubSource[];
   grouping: CrawlerGrouping;
   selected: CrawlerTileId;
   onSelect: (id: CrawlerTileId) => void;
@@ -108,9 +107,9 @@ export function CrawlerBoard({
     "verified",
   ];
   const compareText = !data
-    ? "vs previous period"
+    ? "vs prior period"
     : data.previous.covered
-      ? `vs previous ${data.range.days} days`
+      ? `vs prior ${data.range.days}d`
       : "";
   if (!data) {
     return (
@@ -207,7 +206,6 @@ export function CrawlerBoard({
       current={rate(totals[key], totals.requests)}
       previous={prev ? rate(prev[key], prev.requests) : null}
       better={better}
-      compareText={compareText}
     />
   );
 
@@ -225,17 +223,11 @@ export function CrawlerBoard({
       label: "AI crawlers",
       value: totals.ai,
       delta: delta((t) => t.ai, "up"),
-      footer:
-        totals.probablyAi > 0 ? (
-          <span
-            title={`${fmtShare(totals.ai, totals.requests)} of requests. Not in this total: ${fmtCount(totals.probablyAi)} requests from unconfirmed AI bots.`}
-          >
-            {fmtShare(totals.ai, totals.requests)} ·{" "}
-            {fmtCount(totals.probablyAi)} unconfirmed
-          </span>
-        ) : (
-          `${fmtShare(totals.ai, totals.requests)} of requests`
-        ),
+      // Unconfirmed AI is named here, outside the total (the note below).
+      compareText:
+        totals.probablyAi > 0
+          ? `${fmtCount(totals.probablyAi)} unconfirmed`
+          : `${fmtShare(totals.ai, totals.requests)} of requests`,
       info: `AI training, AI search and AI user fetches: the AI reads the overview counts. Unconfirmed AI is kept outside this total: ${UNCONFIRMED_AI_NOTE}`,
       color: KIND_COLOR.ai_search,
       trend: grouped("ai", (t) => t.ai),
@@ -245,7 +237,7 @@ export function CrawlerBoard({
       label: "Search engines",
       value: totals.search,
       delta: delta((t) => t.search, "up"),
-      footer: `${fmtShare(totals.search, totals.requests)} of requests`,
+      compareText: `${fmtShare(totals.search, totals.requests)} of requests`,
       info: "Googlebot, Bingbot and the other search engines' crawlers.",
       trend: grouped("search", (t) => t.search),
     },
@@ -254,9 +246,9 @@ export function CrawlerBoard({
       label: "Pages crawled",
       value: totals.pages,
       delta: delta((t) => t.pages, "up"),
-      footer:
+      compareText:
         data.sitemap.pages > 0
-          ? `${fmtCount(data.sitemap.crawled)} of ${fmtCount(data.sitemap.pages)} sitemap pages`
+          ? `${fmtCount(data.sitemap.crawled)} of ${fmtCount(data.sitemap.pages)} in sitemap`
           : undefined,
       info: "Distinct pages crawlers requested; stylesheets, scripts, images and fonts are not counted.",
       trend: {
@@ -275,8 +267,7 @@ export function CrawlerBoard({
       label: "Error rate",
       value: rate(totals.errors, totals.requests),
       format: fmtPercent,
-      compareText: "",
-      footer: rateTile("errors", "down"),
+      change: rateTile("errors", "down"),
       info: `Share of requests answered 4xx or 5xx: ${fmtCount(totals.errors)} in the range.`,
       trend: rateTrend("errors", "Error rate", "var(--o-chart-bad)", "down"),
     },
@@ -285,8 +276,7 @@ export function CrawlerBoard({
       label: "Verified",
       value: rate(totals.verified, totals.requests),
       format: fmtPercent,
-      compareText: "",
-      footer: rateTile("verified", "up"),
+      change: rateTile("verified", "up"),
       info: "Share of requests Cloudflare verified as coming from the bot they claim to be. Unverified requests may be scrapers posing as a known bot.",
       trend: rateTrend(
         "verified",
@@ -296,6 +286,9 @@ export function CrawlerBoard({
       ),
     },
   ];
+
+  const marks = marksOf(sources, "cloudflare");
+  for (const tile of tiles) tile.source = marks;
 
   const dataFrom = data.coverage.dataFrom;
   const short = dataFrom !== null && dataFrom > data.range.from;

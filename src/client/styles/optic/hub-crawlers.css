@@ -2,13 +2,124 @@
    FORK-CHANGES.md). Built on the hub charts (hub-viz.css); only what those
    screens add lives here. */
 
-/* ═══════════════ Source chips under the title ═══════════════ */
-/* Every hub screen's (SourceChips.tsx). One line of chips; when they would
-   not fit (more than four, or the row is narrower than they need), one
-   "N sources" chip stands for them all. Flow's period may wrap above the
-   chips on a phone; the chips never wrap or truncate. */
-/* The head's text column takes the room the actions leave, so the row can
-   measure it. */
+/* ═══════════════ Source marks ═══════════════ */
+/* A source as its brand mark (ServiceIcon.tsx): in KPI tiles and under
+   every hub screen's title (SourceChips.tsx). Muted until pointed at; a
+   dot when it is behind or failing. Its note is a glass popover. */
+.o-svc {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  background: none;
+  color: var(--o-ink-3);
+  cursor: default;
+  transition: color 120ms ease;
+}
+.o-svc:hover,
+.o-svc[data-popup-open] {
+  color: var(--o-ink);
+}
+.o-svc:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 0;
+}
+.o-svc-mark {
+  display: block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.o-svc-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px var(--o-slab);
+}
+.o-svc[data-tone="warn"] > .o-svc-dot {
+  background: var(--o-warn);
+}
+.o-svc[data-tone="bad"] > .o-svc-dot {
+  background: var(--o-bad);
+}
+.o-svc-note {
+  display: grid;
+  gap: 10px;
+  min-width: 200px;
+  max-width: 280px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+}
+.o-svc-note section {
+  display: grid;
+  gap: 2px;
+}
+.o-svc-note section + section {
+  padding-top: 10px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-svc-note.o-dash-note p {
+  margin: 0;
+}
+.o-svc-note-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-svc-note-head b {
+  font-weight: 600;
+}
+.o-svc-note-head .o-svc-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.o-svc-note-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-svc-note-state > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--o-ink-3);
+}
+.o-svc-note-state[data-tone="ok"] > i {
+  background: var(--o-good);
+}
+.o-svc-note-state[data-tone="warn"] > i {
+  background: var(--o-warn);
+}
+.o-svc-note-state[data-tone="bad"] > i {
+  background: var(--o-bad);
+}
+.o-svc-note.o-dash-note .o-svc-note-error {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--o-bad);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Under the title: Flow's period, then the marks, on one line. */
 .o-page-head-text:has(.o-hubsrc-row) {
   flex: 1 1 auto;
   min-width: 0;
@@ -21,7 +132,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 4px 12px;
   width: 100%;
   min-height: 24px;
 }
@@ -33,125 +144,44 @@
   font-size: var(--o-t-xs);
   line-height: 16px;
 }
-.o-hubsrc-hit {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
+/* On a narrow head the period takes a line of its own, loaded or not, so
+   the line count never changes when the sources land. */
+@container (max-width: 639.98px) {
+  .o-hubsrc-period {
+    flex-basis: 100%;
+  }
 }
-.o-hubsrc-hit:focus-visible {
-  outline: 2px solid var(--o-focus);
-  outline-offset: 2px;
-}
-.o-hubsrc-each {
-  display: inline-flex;
-  gap: 6px;
-}
-.o-hubsrc {
+.o-hubsrc-marks {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--o-line);
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  line-height: 16px;
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 24px;
+  margin-left: -4px;
 }
-.o-hubsrc-hit:hover .o-hubsrc {
-  background: var(--o-hover);
-}
-.o-hubsrc-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--o-ink-3);
-}
-[data-tone="ok"] > .o-hubsrc-dot {
-  background: var(--o-good);
-}
-[data-tone="warn"] > .o-hubsrc-dot {
-  background: var(--o-warn);
-}
-[data-tone="bad"] > .o-hubsrc-dot {
-  background: var(--o-bad);
-}
-.o-hubsrc-name {
-  color: var(--o-ink);
-  font-weight: 500;
+.o-hubsrc-marks > .o-ghost {
+  margin-left: 4px;
 }
 .o-hubsrc-when {
-  color: var(--o-ink-3);
-}
-.o-hubsrc-all {
-  display: none;
-}
-.o-hubsrc-row[data-n="many"] .o-hubsrc-each {
-  display: none;
-}
-.o-hubsrc-row[data-n="many"] .o-hubsrc-all {
-  display: inline-flex;
-}
-/* The widths the chips need, about 230px each with the gaps. */
-@container (max-width: 480px) {
-  .o-hubsrc-row:not([data-n="1"]) .o-hubsrc-each {
-    display: none;
-  }
-  .o-hubsrc-row:not([data-n="1"]) .o-hubsrc-all {
-    display: inline-flex;
-  }
-}
-@container (max-width: 720px) {
-  .o-hubsrc-row:is([data-n="3"], [data-n="4"]) .o-hubsrc-each {
-    display: none;
-  }
-  .o-hubsrc-row:is([data-n="3"], [data-n="4"]) .o-hubsrc-all {
-    display: inline-flex;
-  }
-}
-@container (max-width: 960px) {
-  .o-hubsrc-row[data-n="4"] .o-hubsrc-each {
-    display: none;
-  }
-  .o-hubsrc-row[data-n="4"] .o-hubsrc-all {
-    display: inline-flex;
-  }
-}
-.o-hubsrc-pop ul {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.o-hubsrc-pop li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.o-hubsrc-pop li > .o-hubsrc-dot {
-  transform: translateY(-1px);
-}
-.o-hubsrc-pop li > span {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-}
-.o-hubsrc-pop b {
-  color: var(--o-ink);
-  font-weight: 500;
-}
-.o-hubsrc-pop li > span > span {
-  color: var(--o-ink-2);
+  margin-left: 4px;
+  overflow: hidden;
+  color: var(--o-ink-3);
   font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-hubsrc-marks .o-svc {
+  min-width: 24px;
+  height: 24px;
+}
+.o-hubsrc-marks .o-svc-mark {
+  width: 16px;
+  height: 16px;
+}
+.o-hubsrc-marks .o-svc-dot {
+  box-shadow: 0 0 0 1.5px var(--o-canvas);
 }
 
 /* ═══════════════ Toolbar above the board ═══════════════ */
@@ -197,22 +227,6 @@
 }
 
 /* ═══════════════ KPI board additions ═══════════════ */
-/* A rate's change in points takes the change row's place. */
-.o-viz-tile:has(.o-hubc-change) > .o-viz-tile-change {
-  display: none;
-}
-.o-viz-tile-foot:has(.o-hubc-change) {
-  margin-top: 0;
-  padding-top: 0;
-}
-.o-hubc-change {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 16px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .o-hubc-foot {
   margin: 0;
   color: var(--o-ink-2);
@@ -435,11 +449,7 @@
 }
 
 /* ═══════════════ No layout shift while loading ═══════════════ */
-/* Tiles keep the height of a tile with a footer; the chart's ghost keeps
-   its legend's room. */
-.o-hubc-board .o-viz-tile {
-  min-height: 132px;
-}
+/* The chart's ghost keeps its legend's room. */
 .o-hubc-board .o-viz-chart-ghost {
   margin-bottom: 24px;
 }
@@ -456,24 +466,6 @@
 }
 .o-hubc-ops-head:empty {
   visibility: hidden;
-}
-
-/* A board where only some tiles draw on the chart (Index): those carry a
-   small chart mark in their corner, the rest are plain numbers. */
-.o-hubc-board[data-marks] .o-viz-tile:has(> .o-viz-tile-hit)::after {
-  content: "";
-  position: absolute;
-  top: 18px;
-  right: 16px;
-  width: 14px;
-  height: 14px;
-  background: var(--o-ink-3);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 12.5 6 7.5l3 3 5.5-6'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  pointer-events: none;
-}
-.o-hubc-board[data-marks] .o-viz-tile[data-on]::after {
-  background: var(--o-accent);
 }
 
 /* Index pages on a phone: the Google state under the path (the column

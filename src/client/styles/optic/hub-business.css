@@ -1,0 +1,165 @@
+/* Seenly growth hub (fork feature, see FORK-CHANGES.md): the Stores,
+   Revenue and Quality screens' own parts. Charts, tiles and lists are the
+   shared ones in hub-viz.css; this file holds the toolbar under the page
+   title, the store and trial funnels, the Core Web Vitals bullets and the
+   Sentry level pills. */
+
+/* ═══════════════ Toolbar: compare text left, controls right ═══════════════ */
+.o-biz-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  min-height: 32px;
+}
+.o-biz-bar-note {
+  margin-right: auto;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-biz-bar-title {
+  margin-right: auto;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  line-height: 24px;
+}
+.o-biz-foot {
+  margin: 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+
+/* ═══════════════ Funnels (stores, trial → paid) ═══════════════ */
+.o-biz-funnels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-biz-funnels[data-n="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.o-biz-funnel {
+  min-width: 0;
+  padding: 16px var(--o-pad) 20px;
+}
+.o-biz-funnel + .o-biz-funnel {
+  box-shadow: -1px 0 0 var(--o-line);
+}
+@media (max-width: 760px) {
+  .o-biz-funnels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-biz-funnel + .o-biz-funnel {
+    box-shadow: 0 -1px 0 var(--o-line);
+  }
+}
+.o-biz-funnel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin-bottom: 12px;
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+}
+.o-biz-funnel-head > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--o-ink-2);
+}
+.o-biz-funnel-rate {
+  color: var(--o-ink);
+  font-size: var(--o-t-md);
+}
+.o-biz-funnel-head .o-dash-info {
+  width: 20px;
+  height: 20px;
+  margin: -2px -4px -2px -4px;
+}
+.o-biz-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-biz-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.o-biz-stage-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 20px;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-biz-stage-label {
+  overflow: hidden;
+  color: var(--o-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-biz-stage-value {
+  font-weight: 600;
+}
+.o-biz-stage-track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--o-chart-grid);
+}
+.o-biz-stage-bar {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--c, var(--o-chart-1));
+}
+.o-biz-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  margin-top: 6px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-biz-step::before {
+  content: "↓";
+  color: var(--o-ink-3);
+}
+
+/* ═══════════════ A source's state, one line per source ═══════════════ */
+.o-biz-waiting {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.o-biz-waiting li {
+  display: contents;
+}
+.o-biz-waiting b {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+@media (max-width: 560px) {
+  .o-biz-waiting {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .o-biz-waiting span {
+    margin-bottom: 6px;
+  }
+}

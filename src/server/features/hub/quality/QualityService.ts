@@ -7,7 +7,8 @@ import { QualityRepository } from "./QualityRepository";
 
 // Seenly growth hub, area F (Quality): what the Quality screen shows. The
 // origin's Core Web Vitals history, the latest numbers per page, Sentry
-// issues seen in the screen's span and every source's annotations, each with its
+// issues seen in the screen's span (and how many were new, against the
+// span before) and every source's annotations, each with its
 // scope: the site, the backend API or the mobile app (their Sentry
 // projects).
 
@@ -33,7 +34,7 @@ export type PageVitals = {
 
 async function getOverview(projectId: string) {
   const now = new Date();
-  const [crux, issues, annotations] = await Promise.all([
+  const [crux, issues, annotations, newIssues] = await Promise.all([
     QualityRepository.listCrux(projectId),
     QualityRepository.listSentryIssues(
       projectId,
@@ -46,6 +47,7 @@ async function getOverview(projectId: string) {
       ANNOTATION_LIMIT,
       "all",
     ),
+    getNewErrors(projectId, ISSUE_DAYS, now),
   ]);
 
   // Each page's latest collection period, all devices.
@@ -85,6 +87,8 @@ async function getOverview(projectId: string) {
         scope,
       };
     }),
+    /** Issues first seen in the screen's span and the span before. */
+    newIssues,
   };
 }
 

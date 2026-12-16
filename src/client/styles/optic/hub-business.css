@@ -20,14 +20,6 @@
   font-size: var(--o-t-xs);
   line-height: 16px;
 }
-/* On the page title's edge, the panels' text edge. */
-.o-biz-bar-title {
-  margin-right: auto;
-  padding-left: var(--o-pad);
-  font-size: var(--o-t-md);
-  font-weight: 600;
-  line-height: 24px;
-}
 /* A rank row's page views give way to its label on phones. */
 @media (max-width: 560px) {
   .o-biz-views {
@@ -159,7 +151,7 @@
   padding: 0;
   list-style: none;
 }
-.o-biz-waiting li {
+.o-biz-waiting > span {
   display: contents;
 }
 .o-biz-waiting b {
@@ -171,7 +163,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
-  .o-biz-waiting span {
+  .o-biz-waiting > span > span {
     margin-bottom: 6px;
   }
 }
@@ -225,6 +217,7 @@
 .o-cwv {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  box-shadow: inset 0 1px 0 var(--o-line);
 }
 .o-cwv-bullets {
   display: flex;
@@ -353,6 +346,12 @@
 }
 
 /* ═══════════════ Quality: Sentry ═══════════════ */
+/* The KPI board's tiles under a card head: a hairline on top, square
+   corners. */
+.o-q-board .o-viz-tiles {
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
 .o-q-level {
   display: inline-flex;
   align-items: center;
@@ -377,8 +376,8 @@
   box-shadow: inset 0 1px 0 var(--o-line);
 }
 
-/* A KPI board whose tiles carry sparklines: loading tiles hold the same
-   height, so the chart under them does not move when the numbers land. */
+/* Loading tiles hold a loaded tile's height (label, number, change), so
+   the chart under them does not move when the numbers land. */
 .o-biz-kpi .o-viz-tile {
-  min-height: 138px;
+  min-height: 106px;
 }

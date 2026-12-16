@@ -17,20 +17,17 @@ import { TimelinePanel } from "../quality/TimelinePanel";
 
 // Seenly growth hub, area F (Quality): Core Web Vitals from the Chrome UX
 // Report, Sentry errors and releases, and the timeline of everything the
-// hub marks on its charts, each section titled above its panels. A source not connected yet shows how to connect
-// it in its own place; the frame shows the Connect state while neither is.
+// hub marks on its charts, each a card titled in its own head. A source
+// not connected yet shows how to connect it in its own place; the frame
+// shows the Connect state while neither is.
 
-/** A section's title and its panel's ghost while the data loads. */
+/** A section's card with its title while the data loads. */
 function GhostSection({ title }: { title: string }) {
   return (
-    <>
-      <div className="o-biz-bar">
-        <h2 className="o-biz-bar-title">{title}</h2>
-      </div>
-      <Panel>
-        <GhostRows rows={2} />
-      </Panel>
-    </>
+    <Panel>
+      <PanelHead title={title} />
+      <GhostRows rows={2} />
+    </Panel>
   );
 }
 

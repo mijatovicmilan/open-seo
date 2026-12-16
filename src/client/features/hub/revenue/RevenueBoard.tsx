@@ -139,7 +139,6 @@ export function RevenueBoard({
       value,
       format: metric.format ?? fmtCount,
       info: metric.info,
-      color: metric.color,
       delta: {
         current: metric.compare ? metric.compare(totals) : value,
         previous: previousTotals
@@ -147,12 +146,6 @@ export function RevenueBoard({
           : null,
         better: metric.better,
       },
-      spark: pick
-        ? daily.flatMap((day) => {
-            const v = pick(day);
-            return v === null ? [] : [v];
-          })
-        : undefined,
       trend: points
         ? {
             points,

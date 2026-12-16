@@ -12,9 +12,10 @@ import {
 } from "@/client/components/optic";
 import { QUALITY_DAYS } from "@/types/schemas/hub-quality";
 import type { HubSource } from "../hubQueries";
-import { KpiBoard } from "../viz/KpiBoard";
+import { InfoTip } from "@/client/features/dashboard/parts";
+import { Delta, type DeltaInput } from "../viz/Delta";
 import { fmtCount, fmtDay } from "../viz/format";
-import type { TrendPoint } from "../viz/TrendChart";
+import { NewIssuesChart, type IssueDay } from "./NewIssuesChart";
 import {
   SCOPE_LABEL,
   type QualityIssue,
@@ -24,9 +25,10 @@ import {
 import { RunState } from "./SourceStates";
 
 // Seenly growth hub, area F (Quality): Sentry, for the site or, when its
-// Sentry projects include one, for the backend API or the mobile app. Four
-// numbers over two weeks; new issues per day stacked by level, with the
-// scope's releases marked; then every issue seen in the two weeks.
+// Sentry projects include one, for the backend API or the mobile app. One
+// card with four numbers over two weeks (the head says the window once)
+// and new issues per day as bars stacked by level, the scope's releases
+// marked; then every issue seen in the two weeks.
 
 const DAYS = QUALITY_DAYS;
 const PAGE_SIZE = 10;
@@ -133,6 +135,33 @@ const COLUMNS: GridColumn<QualityIssue>[] = [
   },
 ];
 
+type StatTile = {
+  label: string;
+  value: number;
+  info: string;
+  delta?: DeltaInput;
+  /** Under the number: what it is against or made of. */
+  note: string;
+};
+
+/** A KPI board tile, without the board's chart switching: only New
+ *  issues has a chart, so none of these is a button. */
+function Stat({ tile }: { tile: StatTile }) {
+  return (
+    <li className="o-viz-tile">
+      <div className="o-viz-tile-label">
+        <span>{tile.label}</span>
+        <InfoTip label={`About ${tile.label}`}>{tile.info}</InfoTip>
+      </div>
+      <div className="o-viz-tile-value">{fmtCount(tile.value)}</div>
+      <div className="o-viz-tile-change">
+        {tile.delta ? <Delta delta={tile.delta} /> : null}
+        <span>{tile.note}</span>
+      </div>
+    </li>
+  );
+}
+
 export function ErrorsSection({
   projectId,
   source,
@@ -168,14 +197,10 @@ export function ErrorsSection({
     [data.annotations, scope, from],
   );
 
-  const levels = LEVELS.filter((level) =>
-    issues.some((issue) => levelOf(issue).key === level.key),
-  );
-  const points = useMemo(
-    (): TrendPoint[] =>
+  const days = useMemo(
+    (): IssueDay[] =>
       keys.map((date) => {
         const values: Record<string, number> = {};
-        for (const level of LEVELS) values[level.key] = 0;
         for (const issue of issues) {
           if (issue.firstSeen.slice(0, 10) !== date) continue;
           const key = levelOf(issue).key;
@@ -185,43 +210,55 @@ export function ErrorsSection({
       }),
     [keys, issues],
   );
+  // The levels with a new issue in these days, worst first.
+  const levels = [
+    ...LEVELS,
+    ...issues.map(levelOf).filter((level) => level.key === "other"),
+  ].filter(
+    (level, index, all) =>
+      all.findIndex((each) => each.key === level.key) === index &&
+      days.some((day) => (day.values[level.key] ?? 0) > 0),
+  );
 
   const hasData =
     data.issues.length > 0 ||
     data.annotations.some((note) => note.source === "sentry");
   const head = (
-    <div className="o-biz-bar">
-      <h2 className="o-biz-bar-title">Errors</h2>
-      {scopes.length > 1 ? (
-        <Seg
-          size="sm"
-          label="Errors of"
-          value={scope}
-          onChange={(next) => {
-            setPage(1);
-            onScope(next);
-          }}
-          options={scopes.map((value) => ({
-            value,
-            label: SCOPE_LABEL[value],
-          }))}
-        />
-      ) : null}
-    </div>
+    <PanelHead
+      id="q-errors"
+      title="Errors"
+      actions={
+        scopes.length > 1 ? (
+          <Seg
+            size="sm"
+            label="Errors of"
+            value={scope}
+            onChange={(next) => {
+              setPage(1);
+              onScope(next);
+            }}
+            options={scopes.map((value) => ({
+              value,
+              label: SCOPE_LABEL[value],
+            }))}
+          />
+        ) : null
+      }
+    >
+      <span className="o-hint">Last {DAYS} days</span>
+    </PanelHead>
   );
   if (!hasData && source.lastRun?.status !== "ok") {
     return (
-      <>
+      <Panel labelledBy="q-errors">
         {head}
-        <Panel>
-          <RunState
-            projectId={projectId}
-            source={source}
-            icon={BugIcon}
-            hasData={false}
-          />
-        </Panel>
-      </>
+        <RunState
+          projectId={projectId}
+          source={source}
+          icon={BugIcon}
+          hasData={false}
+        />
+      </Panel>
     );
   }
 
@@ -232,65 +269,71 @@ export function ErrorsSection({
   const current = Math.min(page, pageCount);
   const shown = issues.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const where = SCOPE_LABEL[scope].toLowerCase();
+  const tiles: StatTile[] = [
+    {
+      label: "New issues",
+      value: counts.current,
+      info: "Issues Sentry first saw in these days. Fewer is better.",
+      delta: {
+        current: counts.current,
+        previous: counts.previous,
+        better: "down",
+        // An unchanged number needs no caveat about the days before.
+        partial:
+          data.newIssues.previousPartial && counts.current !== counts.previous,
+      },
+      note: "vs the days before",
+    },
+    {
+      label: "Events",
+      value: sum((issue) => issue.events),
+      note: "of the issues seen",
+      info: "Every event of the issues seen in these days, since Sentry first saw each one.",
+    },
+    {
+      label: "Users affected",
+      value: sum((issue) => issue.users),
+      note: "summed per issue",
+      info: "People who hit each issue, added up over the issues; one person can count twice.",
+    },
+    {
+      label: "Releases",
+      value: releases.length,
+      note: "marked on the chart",
+      info: "Releases Sentry saw, marked on the chart as dashed lines.",
+    },
+  ];
 
   return (
     <>
-      {head}
-      <KpiBoard
-        label="Error numbers"
-        compareText={`vs previous ${DAYS} days`}
-        chartHeight={200}
-        tiles={[
-          {
-            id: "new",
-            label: "New issues",
-            value: counts.current,
-            info: `Issues Sentry first saw in the last ${DAYS} days. Fewer is better.`,
-            delta: {
-              current: counts.current,
-              previous: counts.previous,
-              better: "down",
-              partial: data.newIssues.previousPartial,
-            },
-            trend: {
-              points,
-              series: levels.map((level) => ({
-                key: level.key,
-                label: level.label,
-                color: level.color,
-              })),
-              stacked: true,
-              better: "down",
-              annotations: releases.map((note) => ({
-                date: note.date,
-                label: note.title,
-              })),
-              empty: `No new issues on the ${where} in ${DAYS} days.`,
-            },
-          },
-          {
-            id: "events",
-            label: "Events",
-            value: sum((issue) => issue.events),
-            compareText: `issues seen in ${DAYS} days`,
-            info: "Every event of the issues seen in the last two weeks, since Sentry first saw each one.",
-          },
-          {
-            id: "users",
-            label: "Users affected",
-            value: sum((issue) => issue.users),
-            compareText: "summed per issue",
-            info: "People who hit each issue, added up over the issues; one person can count twice.",
-          },
-          {
-            id: "releases",
-            label: "Releases",
-            value: releases.length,
-            compareText: `last ${DAYS} days`,
-            info: "Releases Sentry saw, marked on the chart as dashed lines.",
-          },
-        ]}
-      />
+      <Panel labelledBy="q-errors" className="o-viz-board o-q-board">
+        {head}
+        <ul
+          className="o-viz-tiles"
+          data-n={tiles.length}
+          style={cssVars({ "--n": String(tiles.length) })}
+        >
+          {tiles.map((tile) => (
+            <Stat key={tile.label} tile={tile} />
+          ))}
+        </ul>
+        <div className="o-viz-board-chart">
+          <NewIssuesChart
+            days={days}
+            series={levels.map((level) => ({
+              key: level.key,
+              label: level.label,
+              color: level.color,
+            }))}
+            releases={releases.map((note) => ({
+              date: note.date,
+              label: note.title,
+            }))}
+            height={200}
+            empty={`No new issues on the ${where}.`}
+          />
+        </div>
+      </Panel>
       <Panel labelledBy="q-issues">
         <PanelHead
           id="q-issues"
@@ -298,10 +341,7 @@ export function ErrorsSection({
           count={issues.length > 0 ? fmtCount(issues.length) : undefined}
         />
         {issues.length === 0 ? (
-          <p className="o-biz-empty">
-            Nothing from the {where}&rsquo;s Sentry projects in the last {DAYS}{" "}
-            days.
-          </p>
+          <p className="o-biz-empty">No issues seen on the {where}.</p>
         ) : (
           <>
             <DataGrid
@@ -328,9 +368,7 @@ export function ErrorsSection({
             />
             {pageCount > 1 ? (
               <footer className="o-res-foot">
-                <span className="o-tnum">
-                  {fmtCount(issues.length)} issues seen in {DAYS} days
-                </span>
+                <span className="o-tnum">{fmtCount(issues.length)} issues</span>
                 <Pager page={current} pageCount={pageCount} onPage={setPage} />
               </footer>
             ) : null}

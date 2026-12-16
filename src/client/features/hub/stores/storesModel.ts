@@ -123,11 +123,3 @@ export function ratePoints(
     };
   });
 }
-
-/** Oldest first: each day's value summed over the series, for a tile's sparkline. */
-export function sparkOf(points: TrendPoint[]): number[] {
-  return points.flatMap((point) => {
-    const values = Object.values(point.values).filter((v) => v !== null);
-    return values.length > 0 ? [values.reduce((a, b) => a + b, 0)] : [];
-  });
-}

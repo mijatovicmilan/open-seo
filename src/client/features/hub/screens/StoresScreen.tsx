@@ -55,17 +55,19 @@ function Waiting({
           href: `/p/${projectId}/settings/integrations#sources`,
         }}
       >
-        <ul className="o-biz-waiting">
+        {/* SourceState wraps its text in a <p>: a list there must be
+            phrasing content, so spans with list roles. */}
+        <span className="o-biz-waiting" role="list">
           {stores.map((store) => (
-            <li key={store.id}>
+            <span key={store.id} role="listitem">
               <b>{store.label}</b>
               <span>
                 {store.lastRun?.message ??
                   `Not read yet · ${store.cadence.toLowerCase()}`}
               </span>
-            </li>
+            </span>
           ))}
-        </ul>
+        </span>
       </SourceState>
     </Panel>
   );
@@ -104,7 +106,7 @@ function StoresBody({
   const range = (
     <div className="o-biz-bar">
       <Seg
-        label="Range"
+        label="Period"
         size="sm"
         options={RANGES}
         value={days}

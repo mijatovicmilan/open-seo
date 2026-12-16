@@ -2,7 +2,7 @@ import { Ghost } from "@/client/features/dashboard/parts";
 import { KpiBoard, type KpiTile } from "../viz/KpiBoard";
 import { fmtDay, fmtPercent } from "../viz/format";
 import type { TrendSeries } from "../viz/TrendChart";
-import { metricPoints, ratePoints, sparkOf, sumOf } from "./storesModel";
+import { metricPoints, ratePoints, sumOf } from "./storesModel";
 import {
   CONVERSION,
   rate,
@@ -47,8 +47,6 @@ function countTile(
       previous: sumOf(stores, (store) => store.previousTotals[tile.id]),
       better: "up",
     },
-    spark: sparkOf(points),
-    color: stores.length === 1 ? STORE_COLOR[stores[0]!.store] : undefined,
     trend: {
       points,
       series: seriesOf(stores),

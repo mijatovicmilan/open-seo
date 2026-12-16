@@ -138,31 +138,34 @@ export function CwvSection({
   }, [rows, metric, data.annotations]);
 
   const head = (
-    <div className="o-biz-bar">
-      <h2 className="o-biz-bar-title">Core Web Vitals</h2>
-      {hasData ? (
-        <Seg
-          label="Devices"
-          size="sm"
-          value={shown}
-          onChange={setFormFactor}
-          options={FORM_FACTORS.map((option) => ({
-            ...option,
-            disabled: !data.origin.some(
-              (row) => row.formFactor === option.value,
-            ),
-          }))}
-        />
-      ) : null}
-    </div>
+    <PanelHead
+      id="q-cwv"
+      title="Core Web Vitals"
+      actions={
+        hasData ? (
+          <Seg
+            label="Devices"
+            size="sm"
+            value={shown}
+            onChange={setFormFactor}
+            options={FORM_FACTORS.map((option) => ({
+              ...option,
+              disabled: !data.origin.some(
+                (row) => row.formFactor === option.value,
+              ),
+            }))}
+          />
+        ) : null
+      }
+    />
   );
 
   if (!hasData) {
     return (
-      <>
+      <Panel labelledBy="q-cwv">
         {head}
-        <Panel>
-          {source.lastRun?.status === "ok" ? (
+        {source.lastRun?.status === "ok" ? (
+          <div className="o-msg-divider">
             <SourceState
               kind="tooLittleData"
               source="Chrome UX Report"
@@ -171,16 +174,16 @@ export function CwvSection({
               Chrome publishes field data once a site has enough visits over 28
               days; Seenly checks daily and fills this in then.
             </SourceState>
-          ) : (
-            <RunState
-              projectId={projectId}
-              source={source}
-              icon={GaugeIcon}
-              hasData={false}
-            />
-          )}
-        </Panel>
-      </>
+          </div>
+        ) : (
+          <RunState
+            projectId={projectId}
+            source={source}
+            icon={GaugeIcon}
+            hasData={false}
+          />
+        )}
+      </Panel>
     );
   }
 
@@ -197,11 +200,8 @@ export function CwvSection({
   };
   return (
     <>
-      {head}
       <Panel labelledBy="q-cwv">
-        <h3 id="q-cwv" className="o-sr">
-          Core Web Vitals
-        </h3>
+        {head}
         <div className="o-cwv">
           <div className="o-cwv-bullets">
             {CORE.map(bullet)}

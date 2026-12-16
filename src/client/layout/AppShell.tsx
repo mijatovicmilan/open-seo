@@ -1,4 +1,6 @@
 import * as React from "react";
+// Fork addition (FORK-CHANGES.md): the Cmd+K search.
+import { GlobalSearch } from "@/client/features/search/GlobalSearch";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -168,6 +170,11 @@ export function AuthenticatedAppLayout({
           }
           onOpenChange={setWrappedOpen}
         />
+      ) : null}
+
+      {/* Fork addition (FORK-CHANGES.md): the Cmd+K search. */}
+      {ready && sidebarProjectId ? (
+        <GlobalSearch projectId={sidebarProjectId} />
       ) : null}
 
       {ready ? (

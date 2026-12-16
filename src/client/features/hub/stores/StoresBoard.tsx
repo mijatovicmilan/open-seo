@@ -56,6 +56,11 @@ function countTile(
   };
 }
 
+// Scaled so a rate's change reads as a relative percentage (2.0% → 2.5%
+// is "↑ 25%"), never as a rounded difference of fractions.
+const scaled = (value: number | null) =>
+  value === null ? null : value * 10_000;
+
 function conversionTile(
   overview: StoresOverview,
   store: StoreSummaryData,
@@ -67,10 +72,6 @@ function conversionTile(
     store.previousTotals.downloads,
     store.previousTotals[of],
   );
-  // Scaled so the change reads as a relative percentage (2.0% → 2.5% is
-  // "↑ 25%"), never as a rounded difference of fractions.
-  const points = (value: number | null) =>
-    value === null ? null : value * 10_000;
   return {
     id: `conversion-${store.store}`,
     label,

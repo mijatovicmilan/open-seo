@@ -16,6 +16,7 @@ import { fmtPercent } from "../viz/format";
 import { RankList, type RankRow } from "../viz/RankList";
 import { WorldMap } from "../viz/WorldMap";
 import { channelColor, channelLabel } from "../viz/channels";
+import { previousIsPartial } from "./trafficModel";
 import type { TrafficOverview } from "./trafficQueries";
 import type { TrafficFilters } from "./TrafficBoard";
 
@@ -78,6 +79,7 @@ export function SourcesCard({
   onSelect: Select;
 }) {
   const loading = !overview;
+  const partial = overview ? previousIsPartial(overview) : false;
   const channels: RankRow[] = (overview?.channels ?? [])
     .filter((row) => row.sessions > 0)
     .map((row) => ({
@@ -91,6 +93,7 @@ export function SourcesCard({
             current: row.sessions,
             previous: row.previous,
             better: "up",
+            partial,
           }}
         />
       ),
@@ -268,6 +271,7 @@ export function CountriesCard({
             current: row.current.sessions,
             previous: row.previous.sessions,
             better: "up",
+            partial: visits?.previousPartial,
           }}
         />
       ),

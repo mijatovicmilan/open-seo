@@ -92,9 +92,10 @@ async function visits(projectId: string, days: number) {
   const analytics = await AnalyticsSourceRepository.get(projectId);
   const timeZone = analytics?.posthogTimeZone ?? "UTC";
   const periods = periodsEnding(zonedDay(new Date(), timeZone), days);
-  const [current, previous] = await Promise.all([
+  const [current, previous, firstDate] = await Promise.all([
     BreakdownsRepository.sumTrafficDims(projectId, periods.current),
     BreakdownsRepository.sumTrafficDims(projectId, periods.previous),
+    BreakdownsRepository.firstTrafficDimDate(projectId),
   ]);
   const [country, device, browser, os] = HUB_TRAFFIC_DIMENSIONS.map(
     (dimension) =>
@@ -107,6 +108,9 @@ async function visits(projectId: string, days: number) {
   return {
     timeZone,
     periods,
+    /** The period before starts ahead of the first stored day (the sync
+     *  reads 90 days), so its numbers are short and changes read high. */
+    previousPartial: !firstDate || firstDate > periods.previous.start,
     country: country ?? [],
     device: device ?? [],
     browser: browser ?? [],

@@ -11,6 +11,7 @@ import { cssVars } from "@/client/components/optic";
 import { PanelLink } from "@/client/features/dashboard/parts";
 import { AI_CHANNEL } from "@/types/schemas/hub-traffic";
 import type { HubBreakdowns } from "../breakdownsQueries";
+import { previousIsPartial } from "../traffic/trafficModel";
 import type { TrafficOverview } from "../traffic/trafficQueries";
 import { BreakdownCard } from "../viz/BreakdownCard";
 import { channelColor, channelLabel } from "../viz/channels";
@@ -49,6 +50,7 @@ function channelRows(traffic: TrafficOverview): RankRow[] {
             current: row.sessions,
             previous: row.previous,
             better: "up",
+            partial: previousIsPartial(traffic),
           }}
         />
       ),
@@ -139,6 +141,7 @@ export function OverviewBreakdowns({
               current: row.current.sessions,
               previous: row.previous.sessions,
               better: "up",
+              partial: visits?.previousPartial,
             }}
           />
         ),
@@ -209,6 +212,7 @@ export function OverviewBreakdowns({
                   current: row.current.sessions,
                   previous: row.previous.sessions,
                   better: "up",
+                  partial: visits?.previousPartial,
                 }}
               />
             ),

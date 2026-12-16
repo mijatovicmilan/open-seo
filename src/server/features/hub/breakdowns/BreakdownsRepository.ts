@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, sum } from "drizzle-orm";
+import { and, eq, gte, lte, min, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import { hubStoreTerritoryDaily, hubTrafficDimsDaily } from "@/db/schema";
@@ -116,8 +116,18 @@ async function sumTrafficDims(projectId: string, range: DayRange) {
   }));
 }
 
+/** The first day with breakdown rows; null before the first sync. */
+async function firstTrafficDimDate(projectId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ first: min(hubTrafficDimsDaily.date) })
+    .from(hubTrafficDimsDaily)
+    .where(eq(hubTrafficDimsDaily.projectId, projectId));
+  return row?.first ?? null;
+}
+
 export const BreakdownsRepository = {
   replaceTrafficDims,
   replaceStoreTerritories,
   sumTrafficDims,
+  firstTrafficDimDate,
 } as const;

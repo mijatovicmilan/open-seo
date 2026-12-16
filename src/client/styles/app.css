@@ -22,6 +22,8 @@
 @import "./optic/outreach.css";
 /* Fork addition (FORK-CHANGES.md): Seenly wordmark. */
 @import "./optic/hub.css";
+/* Fork addition (FORK-CHANGES.md): the Cmd+K search. */
+@import "./optic/search.css";
 
 /* shadcn components here are built on Base UI. The shadcn variables below are
    the source of truth for theme colors. */

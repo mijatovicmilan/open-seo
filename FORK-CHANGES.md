@@ -8,6 +8,11 @@ upstream's version and re-apply the marked lines (each carries a
 
 ## Our features
 
+- **Cmd+K search** (`src/client/features/search/`): Cmd+K (Ctrl+K) opens a
+  search over the project's screens, site pages, Discovery inbox, sources,
+  reports and other projects, with recent picks remembered per browser.
+  Mounted in `AppShell.tsx`; styles in `optic/search.css` (imported from
+  `app.css`).
 - **Link outreach** (`p/$projectId/outreach`): prospects, scores, angles, the
   owner's approval of each exact email (hash of recipient, subject and body),
   sending from the app over SMTP, replies, follow-ups and link checks. Ported

@@ -230,8 +230,8 @@ export function CrawlerBoard({
           <span
             title={`${fmtShare(totals.ai, totals.requests)} of requests. Not in this total: ${fmtCount(totals.probablyAi)} requests from unconfirmed AI bots.`}
           >
-            {fmtShare(totals.ai, totals.requests)} · +
-            {fmtCount(totals.probablyAi)} unconfirmed, not counted
+            {fmtShare(totals.ai, totals.requests)} ·{" "}
+            {fmtCount(totals.probablyAi)} unconfirmed
           </span>
         ) : (
           `${fmtShare(totals.ai, totals.requests)} of requests`
@@ -322,7 +322,8 @@ export function CrawlerBoard({
         ) : null}
         {data.totals.probablyAi > 0 ? (
           <p className="o-hubc-foot">
-            Unconfirmed AI is outside the AI crawlers total.{" "}
+            {fmtCount(data.totals.probablyAi)} unconfirmed AI requests are
+            outside the AI crawlers total.{" "}
             <InfoTip label="About unconfirmed AI">
               {UNCONFIRMED_AI_NOTE}
             </InfoTip>

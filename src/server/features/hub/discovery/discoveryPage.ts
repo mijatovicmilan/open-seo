@@ -164,9 +164,10 @@ export async function loadPage(input: {
 
   // The search chart compares its range with the one before it.
   const searchRange = all.range.search;
-  const searchFrom = searchRange
-    ? [start, addDays(searchRange.start, -days)].sort()[0]
+  const searchPrevious = searchRange
+    ? addDays(searchRange.start, -days)
     : start;
+  const searchFrom = searchPrevious < start ? searchPrevious : start;
   const fromInstant = zonedDayStart(start, zone);
   const toInstant = zonedDayStart(addDays(end, 1), zone);
   const [crawls, inspections, aiDays, visits, clicks, signups, notes, search] =
@@ -288,7 +289,13 @@ export async function loadPage(input: {
     inspection: inspections.at(-1) ?? null,
     search: {
       through: all.sources.search ? all.searchThrough : null,
-      days: searchSeries({ rows: search, path, site, range: searchRange, days }),
+      days: searchSeries({
+        rows: search,
+        path,
+        site,
+        range: searchRange,
+        days,
+      }),
     },
     crawlKinds: crawlKinds(crawls, crawlRange),
     aiReferrals: aiReferrals(visits, crawlRange),

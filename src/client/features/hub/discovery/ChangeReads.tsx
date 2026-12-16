@@ -1,5 +1,4 @@
-import { ChartLineIcon } from "@phosphor-icons/react";
-import { cssVars, SectionMessage } from "@/client/components/optic";
+import { cssVars } from "@/client/components/optic";
 import { ChoiceMenu } from "@/client/features/charts/ChoiceMenu";
 import {
   CHANGE_CONFIDENCE_LABEL,
@@ -37,16 +36,20 @@ export function ChangeReads({
       : (chosen ?? dates[0]?.date ?? "");
   if (dates.length === 0) {
     return (
-      <SectionMessage compact icon={ChartLineIcon} title="No change to read">
-        Releases, error spikes and Core Web Vitals changes on this page or the
-        whole site show up here, each read against comparable pages.
-      </SectionMessage>
+      <section className="o-disc-sec" aria-labelledby="disc-change">
+        <div className="o-disc-sec-head">
+          <h3 id="disc-change">What changed</h3>
+        </div>
+        <p className="o-disc-quiet">
+          No release, error spike or Core Web Vitals change in 90 days.
+        </p>
+      </section>
     );
   }
   return (
-    <section className="px-6 pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="o-sub-title m-0">What changed</h3>
+    <section className="o-disc-sec" aria-labelledby="disc-change">
+      <div className="o-disc-sec-head">
+        <h3 id="disc-change">What changed</h3>
         <ChoiceMenu
           label="Change"
           value={value}
@@ -58,27 +61,27 @@ export function ChangeReads({
         />
       </div>
       {reads.length === 0 ? (
-        <p className="mt-2 mb-0 text-[13px] text-(--o-ink-2)">
+        <p className="o-disc-quiet">
           Connect Search Console history or PostHog to read this change.
         </p>
       ) : (
-        <ul className="m-0 mt-2 list-none space-y-2 p-0">
+        <ul className="o-disc-reads">
           {reads.map((entry) => {
             const confidence = entry.read.confidence;
             return (
-              <li key={entry.metric} className="text-[13px] leading-5">
-                <span className="flex items-center gap-1.5 text-xs text-(--o-ink-3)">
+              <li key={entry.metric}>
+                <span className="o-disc-read-meta">
                   <i
                     className="o-dot"
                     style={cssVars({ "--c": CONFIDENCE_COLOR[confidence] })}
                   />
                   {entry.source} · {CHANGE_CONFIDENCE_LABEL[confidence]}
                 </span>
-                <span className="text-(--o-ink)">
+                <span className="o-disc-read-text">
                   {describeChangeRead(entry.read, entry.metric)}
                 </span>
                 {entry.read.reasons.length > 0 ? (
-                  <span className="block text-xs text-(--o-ink-3)">
+                  <span className="o-disc-read-why">
                     {entry.read.reasons.join(" ")}
                   </span>
                 ) : null}

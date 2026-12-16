@@ -79,6 +79,7 @@ export function HubScreen({
   icon,
   connectText,
   freshness,
+  actions,
   children,
 }: {
   projectId: string;
@@ -92,6 +93,8 @@ export function HubScreen({
   /** The line under the title when the screen reads other sources than
    *  its area's connectors (Flow reads every step's). */
   freshness?: ReactNode;
+  /** Controls on the title row (the range). */
+  actions?: ReactNode;
   /** The screen's content, given only the area's connected sources. */
   children: (connected: HubSource[]) => ReactNode;
 }) {
@@ -115,6 +118,7 @@ export function HubScreen({
               description
             ))
           }
+          actions={actions}
         />
       }
     >

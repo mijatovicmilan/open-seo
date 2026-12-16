@@ -50,6 +50,9 @@ type StoreData = {
   dataThrough: string;
 };
 
+const daily = (map: Map<string, Metrics>) =>
+  [...map].map(([date, metrics]) => ({ date, ...metrics }));
+
 async function getOverview(projectId: string, days: number, now = new Date()) {
   const to = utcDay(now);
   const from = utcDaysBefore(now, days - 1);
@@ -115,8 +118,6 @@ async function getOverview(projectId: string, days: number, now = new Date()) {
     }
   }
 
-  const daily = (map: Map<string, Metrics>) =>
-    [...map].map(([date, metrics]) => ({ date, ...metrics }));
   return {
     from,
     to,

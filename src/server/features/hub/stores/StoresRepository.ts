@@ -51,6 +51,8 @@ async function listRange(projectId: string, from: string, to: string) {
     .orderBy(asc(hubStoreDaily.date));
 }
 
+const countOrNull = (value: unknown) => (value == null ? null : Number(value));
+
 /** Per store and territory: page views and downloads from `from` to `to`,
  *  and downloads in the span before it, from `previousFrom`. */
 async function sumTerritories(
@@ -79,13 +81,12 @@ async function sumTerritories(
       ),
     )
     .groupBy(t.store, t.territory);
-  const count = (value: unknown) => (value == null ? null : Number(value));
   return rows.map((row) => ({
     store: row.store,
     code: row.territory,
-    pageViews: count(row.pageViews),
-    downloads: count(row.downloads),
-    previousDownloads: count(row.previousDownloads),
+    pageViews: countOrNull(row.pageViews),
+    downloads: countOrNull(row.downloads),
+    previousDownloads: countOrNull(row.previousDownloads),
   }));
 }
 

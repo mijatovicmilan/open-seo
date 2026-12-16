@@ -24,7 +24,7 @@ import {
 // Vitals changes, and whatever other sources mark. When the site has a
 // backend API or a mobile app, only the scope the Errors switch picked.
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 8;
 
 const COLUMNS: GridColumn<QualityAnnotation>[] = [
   {

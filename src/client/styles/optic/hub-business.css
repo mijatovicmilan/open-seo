@@ -19,8 +19,10 @@
   font-size: var(--o-t-xs);
   line-height: 16px;
 }
+/* On the page title's edge, the panels' text edge. */
 .o-biz-bar-title {
   margin-right: auto;
+  padding-left: var(--o-pad);
   font-size: var(--o-t-md);
   font-weight: 600;
   line-height: 24px;
@@ -69,6 +71,9 @@
   width: 16px;
   height: 16px;
   color: var(--o-ink-2);
+}
+.o-biz-funnel-head .o-grow {
+  flex: 1;
 }
 .o-biz-funnel-rate {
   color: var(--o-ink);
@@ -207,4 +212,160 @@
   font-size: var(--o-t-md);
   font-weight: 600;
   line-height: 24px;
+}
+
+/* ═══════════════ Quality: Core Web Vitals bullets and trend ═══════════════ */
+.o-cwv {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.o-cwv-bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px var(--o-pad);
+}
+.o-cwv-trend {
+  min-width: 0;
+  padding: 16px var(--o-pad) 12px;
+  box-shadow: -1px 0 0 var(--o-line);
+}
+@media (max-width: 900px) {
+  .o-cwv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .o-cwv-trend {
+    box-shadow: 0 -1px 0 var(--o-line);
+  }
+}
+.o-cwv-trend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-cwv-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.o-cwv-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+}
+.o-cwv-name {
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+}
+.o-cwv-head .o-dash-info {
+  width: 20px;
+  height: 20px;
+}
+.o-cwv-head .o-dash-info svg {
+  width: 13px;
+  height: 13px;
+}
+.o-cwv-rating {
+  margin-left: auto;
+  margin-right: 8px;
+  color: var(--c);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-cwv-value {
+  min-width: 56px;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  text-align: right;
+}
+/* The zones in faint tints of their colour; the measure as a dark bar and
+   the p75 as a tick across it. */
+.o-cwv-bullet {
+  position: relative;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--o-good) 26%, transparent) 0 var(--g),
+    color-mix(in oklab, var(--o-warn) 26%, transparent) var(--g) var(--p),
+    color-mix(in oklab, var(--o-bad) 26%, transparent) var(--p) 100%
+  );
+}
+.o-cwv-measure {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--o-ink);
+  opacity: 0.85;
+}
+.o-cwv-marker {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 20px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--o-ink);
+}
+.o-cwv-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-cwv-other {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+  padding-top: 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-cwv-other .o-cwv-value {
+  font-size: var(--o-t-sm);
+}
+.o-cwv-other .o-cwv-rating,
+.o-cwv-other .o-cwv-limits {
+  display: none;
+}
+.o-cwv-other .o-cwv-value {
+  margin-left: auto;
+}
+.o-cwv-note {
+  padding: 12px var(--o-pad) 16px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* ═══════════════ Quality: Sentry ═══════════════ */
+.o-q-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+.o-q-level::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.o-biz-empty {
+  margin: 0;
+  padding: 16px var(--o-pad) 20px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
 }

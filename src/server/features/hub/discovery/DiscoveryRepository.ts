@@ -58,6 +58,12 @@ async function inspections(projectId: string, path: string) {
       coverageState: hubUrlInspections.coverageState,
       indexingState: hubUrlInspections.indexingState,
       pageFetchState: hubUrlInspections.pageFetchState,
+      robotsTxtState: hubUrlInspections.robotsTxtState,
+      crawledAs: hubUrlInspections.crawledAs,
+      lastCrawlTime: hubUrlInspections.lastCrawlTime,
+      googleCanonical: hubUrlInspections.googleCanonical,
+      userCanonical: hubUrlInspections.userCanonical,
+      inspectionLink: hubUrlInspections.inspectionLink,
     })
     .from(hubUrlInspections)
     .where(

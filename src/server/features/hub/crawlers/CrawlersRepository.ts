@@ -100,6 +100,25 @@ async function botPageCounts(projectId: string, from: string, to: string) {
   return new Map(rows.map((row) => [row.bot, Number(row.pages)]));
 }
 
+/** Requests per day, role and operator. */
+async function dailyTotals(projectId: string, from: string, to: string) {
+  const rows = await db
+    .select({
+      date: hubCrawlerDaily.date,
+      role: hubCrawlerDaily.botRole,
+      operator: hubCrawlerDaily.operator,
+      requests,
+    })
+    .from(hubCrawlerDaily)
+    .where(inRange(projectId, from, to))
+    .groupBy(
+      hubCrawlerDaily.date,
+      hubCrawlerDaily.botRole,
+      hubCrawlerDaily.operator,
+    );
+  return rows.map((row) => ({ ...row, requests: Number(row.requests ?? 0) }));
+}
+
 /** Requests per page, bot and status class; one bot's when `bot` is set. */
 async function pageTotals(
   projectId: string,
@@ -216,6 +235,7 @@ export const CrawlersRepository = {
   firstDate,
   botStatusTotals,
   botPageCounts,
+  dailyTotals,
   pageTotals,
   dailyRows,
   pathDays,

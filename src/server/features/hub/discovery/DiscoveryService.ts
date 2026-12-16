@@ -47,7 +47,8 @@ async function getPages(projectId: string, days: DiscoveryRange) {
   const project = await projectOf(projectId);
   const data = await loadPages(project, days, new Date());
   // Each page's totals in the period before, for the table's changes.
-  return { ...data, previous: await loadPrevious(project, data.range) };
+  const paths = data.pages.map((page) => page.path);
+  return { ...data, previous: await loadPrevious(project, data.range, paths) };
 }
 
 async function getPage(input: {

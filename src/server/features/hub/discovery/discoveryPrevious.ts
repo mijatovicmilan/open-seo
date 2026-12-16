@@ -20,9 +20,12 @@ export type PreviousTotals = {
   visits: number;
 };
 
+/** The totals of the table's `paths` only: visits also land on paths the
+ *  table does not list. */
 export async function loadPrevious(
   project: HubProject,
   range: Range,
+  paths: readonly string[],
 ): Promise<Record<string, PreviousTotals>> {
   const site = normalizeHost(project.domain);
   const shift = (day: string) => addDays(day, -range.days);
@@ -40,16 +43,18 @@ export async function loadPrevious(
       shift(range.visits.end),
     ),
   ]);
-  const totals: Record<string, PreviousTotals> = {};
-  const totalFor = (path: string) =>
-    (totals[path] ??= { clicks: 0, impressions: 0, visits: 0 });
+  const totals: Record<string, PreviousTotals> = Object.fromEntries(
+    paths.map((path) => [path, { clicks: 0, impressions: 0, visits: 0 }]),
+  );
   for (const row of searchRows) {
-    const path = pathOnSite(row.page, site);
-    if (!path) continue;
-    const total = totalFor(path);
+    const total = totals[pathOnSite(row.page, site) ?? ""];
+    if (!total) continue;
     total.clicks += row.clicks;
     total.impressions += row.impressions;
   }
-  for (const row of visitRows) totalFor(row.path).visits += row.sessions;
+  for (const row of visitRows) {
+    const total = totals[row.path];
+    if (total) total.visits += row.sessions;
+  }
   return totals;
 }

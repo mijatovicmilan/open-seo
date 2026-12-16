@@ -8,6 +8,7 @@ import {
   gte,
   isNotNull,
   isNull,
+  lt,
   lte,
   max,
   min,
@@ -226,20 +227,41 @@ async function listLatest(projectId: string): Promise<InspectionRow[]> {
   return rows.map((entry) => entry.row);
 }
 
-/** Every answer kept, oldest first: what the index looked like each day. */
-async function listHistory(projectId: string) {
-  return db
-    .select({
-      path: ins.path,
-      inspectedAt: ins.inspectedAt,
-      verdict: ins.verdict,
-      coverageState: ins.coverageState,
-      indexingState: ins.indexingState,
-      pageFetchState: ins.pageFetchState,
-    })
+/** The answers the index history replays, oldest first: each page's
+ *  newest answer before `since` (a UTC day), then every answer from it on.
+ *  Older answers are kept but would not change any day shown. */
+async function listHistory(projectId: string, since: string) {
+  const columns = {
+    path: ins.path,
+    inspectedAt: ins.inspectedAt,
+    verdict: ins.verdict,
+    coverageState: ins.coverageState,
+    indexingState: ins.indexingState,
+    pageFetchState: ins.pageFetchState,
+  };
+  const before = db
+    .select({ path: ins.path, at: max(ins.inspectedAt).as("before_at") })
     .from(ins)
-    .where(eq(ins.projectId, projectId))
-    .orderBy(asc(ins.inspectedAt));
+    .where(and(eq(ins.projectId, projectId), lt(ins.inspectedAt, since)))
+    .groupBy(ins.path)
+    .as("before");
+  const [baseline, recent] = await Promise.all([
+    db
+      .select(columns)
+      .from(ins)
+      .innerJoin(
+        before,
+        and(eq(ins.path, before.path), eq(ins.inspectedAt, before.at)),
+      )
+      .where(eq(ins.projectId, projectId))
+      .orderBy(asc(ins.inspectedAt)),
+    db
+      .select(columns)
+      .from(ins)
+      .where(and(eq(ins.projectId, projectId), gte(ins.inspectedAt, since)))
+      .orderBy(asc(ins.inspectedAt)),
+  ]);
+  return [...baseline, ...recent];
 }
 
 /** The queue, for each page's next check and last error. */

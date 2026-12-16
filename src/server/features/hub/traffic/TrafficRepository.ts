@@ -144,29 +144,6 @@ async function pagesByChannel(projectId: string, start: string, end: string) {
   }));
 }
 
-/** Sessions per source within one channel (which AI assistants). */
-async function sourcesInChannel(
-  projectId: string,
-  channel: string,
-  start: string,
-  end: string,
-) {
-  const rows = await db
-    .select({
-      source: hubTrafficDaily.source,
-      sessions: sum(hubTrafficDaily.sessions),
-    })
-    .from(hubTrafficDaily)
-    .where(
-      and(inDays(projectId, start, end), eq(hubTrafficDaily.channel, channel)),
-    )
-    .groupBy(hubTrafficDaily.source);
-  return rows.map((row) => ({
-    source: row.source,
-    sessions: Number(row.sessions ?? 0),
-  }));
-}
-
 /** CTA clicks from `from` (inclusive) to `to` (exclusive), counted per
  *  page clicked on, landing page, entry channel and source. */
 async function clickCounts(projectId: string, from: string, to: string) {
@@ -307,7 +284,6 @@ export const TrafficRepository = {
   upsertSignups,
   dailyByChannel,
   pagesByChannel,
-  sourcesInChannel,
   clickCounts,
   signupsWithClicks,
 } as const;

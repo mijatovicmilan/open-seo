@@ -12,7 +12,7 @@ import {
   type BingUrlInfoRow,
 } from "./BingIndexRepository";
 import { GscAiRepository } from "./GscAiRepository";
-import { indexHistory } from "./indexHistory";
+import { historyStart, indexHistory } from "./indexHistory";
 import { DAILY_BUDGET } from "./inspectionSync";
 import {
   InspectionRepository,
@@ -116,7 +116,7 @@ async function getOverview(projectId: string, now = new Date()) {
       new Date(now.getTime() - 86_400_000).toISOString(),
     ),
     InspectionRepository.queueStatus(projectId, nowIso),
-    InspectionRepository.listHistory(projectId),
+    InspectionRepository.listHistory(projectId, historyStart(now)),
   ]);
 
   const bingImpressions = new Map<string, number>();

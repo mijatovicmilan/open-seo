@@ -9,6 +9,12 @@ import { googleState, notIndexedReason, notMeantToRank } from "./pageStatus";
 
 const HISTORY_DAYS = 90;
 
+/** The history's first day: answers before it only matter as each page's
+ *  newest one by then. */
+export function historyStart(now: Date): string {
+  return utcDaysBefore(now, HISTORY_DAYS - 1);
+}
+
 type Answer = Awaited<
   ReturnType<typeof InspectionRepository.listHistory>
 >[number];
@@ -20,7 +26,7 @@ export function indexHistory(
 ) {
   const first = answers[0]?.inspectedAt.slice(0, 10);
   if (!first) return { days: [], reasons: new Map<string, number[]>() };
-  const oldest = utcDaysBefore(now, HISTORY_DAYS - 1);
+  const oldest = historyStart(now);
   const today = utcDay(now);
   const state = new Map<string, { indexed: boolean; reason: string | null }>();
   const days: { date: string; indexed: number; notIndexed: number }[] = [];

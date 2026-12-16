@@ -189,7 +189,7 @@ export async function loadPage(input: {
         ANNOTATION_LIMIT,
         "web",
       ),
-      DiscoveryRepository.searchDays(project.id, searchFrom, end),
+      DiscoveryRepository.searchDays(project.id, searchFrom, end, path),
     ]);
   const queries = await topQueries(
     project.id,

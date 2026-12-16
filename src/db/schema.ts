@@ -21,6 +21,15 @@ import * as sqliteEmbeds from "./embeds.schema";
 import * as sqliteEveryAppTransfer from "./every-app-transfer.schema";
 import * as sqliteDataforseoUsage from "./dataforseo-usage.schema";
 import * as sqliteBing from "./bing.schema";
+// Fork addition (FORK-CHANGES.md): Seenly growth hub.
+import * as sqliteHubCore from "./hub-core.schema";
+import * as sqliteHubCrawlers from "./hub-crawlers.schema";
+import * as sqliteHubIndex from "./hub-index.schema";
+import * as sqliteHubTraffic from "./hub-traffic.schema";
+import * as sqliteHubStores from "./hub-stores.schema";
+import * as sqliteHubRevenue from "./hub-revenue.schema";
+import * as sqliteHubQuality from "./hub-quality.schema";
+import * as sqliteHubDiscovery from "./hub-discovery.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
 import * as pgReports from "./pg/reports.schema";
@@ -42,6 +51,14 @@ import * as pgEmbeds from "./pg/embeds.schema";
 import * as pgEveryAppTransfer from "./pg/every-app-transfer.schema";
 import * as pgDataforseoUsage from "./pg/dataforseo-usage.schema";
 import * as pgBing from "./pg/bing.schema";
+import * as pgHubCore from "./pg/hub-core.schema";
+import * as pgHubCrawlers from "./pg/hub-crawlers.schema";
+import * as pgHubIndex from "./pg/hub-index.schema";
+import * as pgHubTraffic from "./pg/hub-traffic.schema";
+import * as pgHubStores from "./pg/hub-stores.schema";
+import * as pgHubRevenue from "./pg/hub-revenue.schema";
+import * as pgHubQuality from "./pg/hub-quality.schema";
+import * as pgHubDiscovery from "./pg/hub-discovery.schema";
 
 // Canonical schema barrel. Repositories import their tables from here and the
 // provider-aware `db` from "@/db", so each repository is written ONCE for both
@@ -73,7 +90,15 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteEmbeds &
   typeof sqliteEveryAppTransfer &
   typeof sqliteDataforseoUsage &
-  typeof sqliteBing;
+  typeof sqliteBing &
+  typeof sqliteHubCore &
+  typeof sqliteHubCrawlers &
+  typeof sqliteHubIndex &
+  typeof sqliteHubTraffic &
+  typeof sqliteHubStores &
+  typeof sqliteHubRevenue &
+  typeof sqliteHubQuality &
+  typeof sqliteHubDiscovery;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -99,6 +124,14 @@ const runtimeSchema =
         ...pgEveryAppTransfer,
         ...pgDataforseoUsage,
         ...pgBing,
+        ...pgHubCore,
+        ...pgHubCrawlers,
+        ...pgHubIndex,
+        ...pgHubTraffic,
+        ...pgHubStores,
+        ...pgHubRevenue,
+        ...pgHubQuality,
+        ...pgHubDiscovery,
       }
     : {
         ...sqliteApp,
@@ -122,6 +155,14 @@ const runtimeSchema =
         ...sqliteEveryAppTransfer,
         ...sqliteDataforseoUsage,
         ...sqliteBing,
+        ...sqliteHubCore,
+        ...sqliteHubCrawlers,
+        ...sqliteHubIndex,
+        ...sqliteHubTraffic,
+        ...sqliteHubStores,
+        ...sqliteHubRevenue,
+        ...sqliteHubQuality,
+        ...sqliteHubDiscovery,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -213,4 +254,27 @@ export const {
   bingConnections,
   bingDailyTotals,
   bingDailyTerms,
+  hubCredentials,
+  hubConnectors,
+  hubRuns,
+  hubSitePages,
+  hubCrawlerDaily,
+  hubGscAiDailyTotals,
+  hubGscAiDailyPages,
+  hubUrlInspectionQueue,
+  hubUrlInspections,
+  hubBingUrlInfo,
+  hubBingAiImports,
+  hubBingAiPages,
+  hubBingAiQueries,
+  hubBingAiDaily,
+  hubTrafficDaily,
+  hubCtaClicks,
+  hubSignups,
+  hubStoreDaily,
+  hubRevenueDaily,
+  hubCruxHistory,
+  hubSentryIssues,
+  hubAnnotations,
+  hubInsights,
 } = schema;

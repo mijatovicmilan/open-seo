@@ -45,7 +45,8 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       {
-        title: "OpenSEO",
+        // Fork addition (FORK-CHANGES.md): shown as Seenly.
+        title: "Seenly",
       },
       {
         charSet: "utf-8",

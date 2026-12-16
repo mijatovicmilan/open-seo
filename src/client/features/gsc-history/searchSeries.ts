@@ -80,7 +80,9 @@ export const METRICS: Record<
   },
   signups: {
     key: "signups",
-    name: "Signups",
+    // Google visits with a PostHog key event: the hub's "Signups" are
+    // account_created events, so this keeps its own name.
+    name: "Key events",
     integer: true,
     format: count,
     minTop: 2,

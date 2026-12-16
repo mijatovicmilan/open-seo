@@ -78,11 +78,12 @@ function bingDay(value: string): string | null {
     .slice(0, 10);
 }
 
-async function call(
+/** Bing's answer (`d`) to one API method, unparsed. */
+async function request(
   apiKey: string,
   method: string,
   params: Record<string, string> = {},
-): Promise<unknown[]> {
+): Promise<unknown> {
   const url = new URL(`${API_ROOT}/${method}`);
   for (const [name, value] of Object.entries(params)) {
     url.searchParams.set(name, value);
@@ -110,13 +111,26 @@ async function call(
         : `Bing answered ${response.status}.`,
     );
   }
-  const parsed = z
-    .object({ d: z.array(z.unknown()).nullable() })
-    .safeParse(body);
+  const parsed = z.object({ d: z.unknown() }).safeParse(body);
   if (!parsed.success) {
     throw new BingApiError(502, null, "Bing sent an unexpected answer.");
   }
-  return parsed.data.d ?? [];
+  return parsed.data.d;
+}
+
+async function call(
+  apiKey: string,
+  method: string,
+  params: Record<string, string> = {},
+): Promise<unknown[]> {
+  const parsed = z
+    .array(z.unknown())
+    .nullable()
+    .safeParse(await request(apiKey, method, params));
+  if (!parsed.success) {
+    throw new BingApiError(502, null, "Bing sent an unexpected answer.");
+  }
+  return parsed.data ?? [];
 }
 
 /** Every site the key's Bing user has added, verified or not. */
@@ -166,6 +180,44 @@ export async function getBingTermStats(
         ]
       : [];
   });
+}
+
+// Fork addition (FORK-CHANGES.md): Seenly's Index screen. Bing's index
+// facts about one URL; dates are Bing's "/Date(ms)/" timestamps, and Bing
+// sends the year-1 date for "never".
+const urlInfoSchema = z.object({
+  HttpStatus: z.number().nullish(),
+  LastCrawledDate: z.string().nullish(),
+  DiscoveryDate: z.string().nullish(),
+});
+
+function bingTime(value: string | null | undefined): string | null {
+  const match = /^\/Date\((\d+)/.exec(value ?? "");
+  const ms = match ? Number(match[1]) : 0;
+  // Before 2000 is Bing's "never".
+  return ms > 946_684_800_000 ? new Date(ms).toISOString() : null;
+}
+
+export type BingUrlInfo = {
+  httpStatus: number | null;
+  lastCrawledAt: string | null;
+  discoveredAt: string | null;
+};
+
+/** GetUrlInfo: what Bing knows about one URL of the site. */
+export async function getBingUrlInfo(
+  apiKey: string,
+  siteUrl: string,
+  url: string,
+): Promise<BingUrlInfo> {
+  const info = urlInfoSchema.parse(
+    (await request(apiKey, "GetUrlInfo", { siteUrl, url })) ?? {},
+  );
+  return {
+    httpStatus: info.HttpStatus ? info.HttpStatus : null,
+    lastCrawledAt: bingTime(info.LastCrawledDate),
+    discoveredAt: bingTime(info.DiscoveryDate),
+  };
 }
 
 /** "…abcd": enough to tell keys apart, never enough to use one. */

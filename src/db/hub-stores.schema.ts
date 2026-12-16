@@ -1,0 +1,52 @@
+import {
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
+import { projects } from "./app.schema";
+import { HUB_STORES } from "@/shared/hubEnums";
+
+// ============================================================================
+// Seenly growth hub, Stores (fork feature, see FORK-CHANGES.md): App Store
+// Connect analytics reports and Google Play statistics, per day and
+// source. Dates are the store's own report days.
+// ============================================================================
+
+// source_type is the store's own name for the source ("App Store Search",
+// "Web Referrer"; Play's traffic source). referrer is the referring app or
+// web domain, campaign the App Store campaign (pt/ct) or Play UTM
+// campaign; both "" when the store gives none. A metric the store does not
+// report is null. Apple withholds rows under its 5-user threshold.
+export const hubStoreDaily = sqliteTable(
+  "hub_store_daily",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    store: text("store", { enum: HUB_STORES }).notNull(),
+    date: text("date").notNull(),
+    sourceType: text("source_type").notNull(),
+    referrer: text("referrer").notNull(),
+    campaign: text("campaign").notNull(),
+    // App Store impressions; Play store listing views are page_views.
+    impressions: integer("impressions"),
+    pageViews: integer("page_views"),
+    // First-time downloads (App Store) or store listing acquisitions /
+    // installs (Play).
+    downloads: integer("downloads"),
+    redownloads: integer("redownloads"),
+  },
+  (table) => [
+    primaryKey({
+      columns: [
+        table.projectId,
+        table.store,
+        table.date,
+        table.sourceType,
+        table.referrer,
+        table.campaign,
+      ],
+    }),
+  ],
+);

@@ -151,15 +151,15 @@ const NUMBERS: Array<{
   },
   {
     key: "signups",
-    label: "Signups",
-    title: "Visits with a key event",
-    width: "76px",
+    label: "Key events",
+    title: "Google visits with a key event",
+    width: "92px",
     format: formatCount,
   },
   {
     key: "signupRate",
-    label: "Signup rate",
-    title: "Signups per Google visit",
+    label: "Key-event rate",
+    title: "Google visits with a key event, per Google visit",
     width: "96px",
     format: formatCtr,
   },
@@ -248,13 +248,13 @@ export function SearchSignupsSection({
 
   return (
     <InsightSection
-      title="From search to signups"
+      title="From search to key events"
       why={`Search Console clicks per page, the visits PostHog counted from Google, and the signups they brought (a visit with ${keyEvents.length ? keyEvents.join(" or ") : "a key event; none is set in Settings → Integrations"}). Few visits per click means visitors leave before the page loads, or block analytics; a page with signups deserves more search traffic.`}
       count={rows.length}
       empty="No page had Search Console clicks or Google visits in this period."
     >
       <DataGrid
-        label="From search to signups"
+        label="From search to key events"
         columns={COLUMNS}
         rows={rows}
         getRowId={getRowId}

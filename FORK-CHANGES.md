@@ -42,8 +42,10 @@ upstream's version and re-apply the marked lines (each carries a
   metrics, and it has its own partial-days switch that is not saved.
 
 - **Dashboard Overview** (`p/$projectId`, Overview tab,
-  `src/client/features/dashboard/overview/`): Search Insights' metric cards
-  and chart for the last 28 days (with PostHog visits and signups), small
+  `src/client/features/dashboard/overview/`): Seenly's overview first
+  (`src/client/features/hub/overview/`, see the growth hub below), then
+  Search Insights' metric cards
+  and chart for the last 28 days (with PostHog visits and key events), small
   trend cards for rank tracking (tracked keywords in the top 10, moves in 7
   days) and AI visibility (share of answers that name the site), a "Needs
   attention" list (queries near page one, low CTR, falling pages, rank drops,
@@ -110,8 +112,9 @@ upstream's version and re-apply the marked lines (each carries a
   the GA4 MCP tools answer from PostHog over HogQL in the GA4 shape (no
   ecommerce or new-vs-returning; users and sessions marked as estimates on
   cookieless sites). Our joins: Search Insights gets Google visits and
-  signups, counted on Pacific-time days like Search Console's (cards, chart lines with the same notes, a sortable "From search to
-  signups" table); Outreach gets visits and signups per earned link (Links
+  key events, counted on Pacific-time days like Search Console's (cards, chart lines with the same notes, a sortable "From search to
+  key events" table; labelled key events, not signups, since the hub's
+  signups are `account_created` by click id); Outreach gets visits and signups per earned link (Links
   tab and prospect panel). MCP tools: `get_search_signups`,
   `get_outreach_link_traffic` (`src/server/mcp/tools/posthog-join-tools.ts`).
 - **Bing Webmaster Tools** (Settings → Integrations): per project, one of
@@ -135,6 +138,161 @@ upstream's version and re-apply the marked lines (each carries a
   chart and top queries and pages. Filters Bing can't apply (page, query,
   page type, country, device) leave Bing out. The dashboard's Search cards
   and chart use the All view.
+- **Seenly growth hub** (`docs/maintainers/specs/0023-growth-hub.md`): per
+  project, who comes, from where and why. Every source is an optional
+  connector (`src/server/features/hub/connectors/`, one file each, listed in
+  `connectors/index.ts`): keys stored once per organization in
+  `hub_credentials` (encrypted with `BETTER_AUTH_SECRET`, hint only, `.env`
+  names as fallback), per-project state in `hub_connectors`, one runner
+  (`HubRunner`, called from the 5-minute cron) whose run log `hub_runs` is
+  unique per project, connector and cadence slot; freshness is the last ok
+  run. Page-level data is keyed by (project, day, path) with paths from
+  `src/shared/hubPath.ts`; crawlers, referrers and UTM sources classify
+  through `src/shared/trafficSources.ts`. The sitemap connector keeps
+  `hub_site_pages` daily. Settings → Integrations has an Attribution card
+  (`AttributionSection.tsx`, `#attribution`: the `click_id` standard in
+  plain words with the project's live counts from `getAttributionStatus`,
+  28 days) and a Sources section (status, freshness, needs, Connect,
+  Disconnect, Refresh now), each row at `#source-<id>`, scrolled to and
+  highlighted when a fix link lands on it; the menu has
+  a Seenly group (Discovery, Flow, Traffic, Crawlers, Index, Stores,
+  Revenue, Quality), each screen showing its Connect state until a source is
+  connected. The app is shown as Seenly (text wordmark, page titles).
+  `HUB_DRY_OUTBOUND=1` makes IndexNow (and later Bing) submissions log
+  instead of send. The sources:
+  - **Crawlers** (Cloudflare): finds the zone by the project's domain (or a
+    configured Zone ID), reads the zone's real `httpRequestsAdaptiveGroups`
+    limits, and each hour re-reads the last three UTC days and backfills
+    older days the plan keeps (31 on the Free plan; 16 days and 40
+    queries per run at most, hour by hour when a day overflows a page; a
+    rate-limit stop keeps what was read). Requests to the site's host (apex and www) classify through
+    the registry; unknown bots that look like AI keep their own name under
+    the `probably_ai` operator, everything else unknown is "Other bot",
+    browsers are dropped. The screen shows 7 or 28 days (the Free plan's
+    31-day limit): totals, AI and search share, errors, status classes,
+    requests per day by kind, bots by operator and role, and paths per
+    bot, with the first day that has data while older days still load.
+    Uptime monitors (operator `monitoring`) count in no total, chart, bot
+    row, path, Discovery column or insight; the Bots panel names them in
+    a note.
+  - **Index**: `gsc_ai` copies Search Console's generativeAi scope (web,
+    webMultimodal, discover) daily, site totals for 16 months and per-page
+    rows; `url_inspection` queues every live site page, 20 inspections an
+    hour, at most 1,000 in a rolling day, rechecks after 14/7/30 days,
+    "Check again" puts a page first; `bing_index` reads GetUrlInfo per page
+    (added to the Bing client) and derives indexed / crawled, no proof /
+    unknown with Bing's page impressions; `bing_ai` takes Bing AI
+    Performance CSV uploads (pages, queries, time series), the first
+    upload switches it on.
+  - **Traffic** (`posthog_traffic`, on by default once PostHog is the
+    analytics source): HogQL hourly, sessions per landing page, channel and
+    source (AI assistants from the registry's referrers and `utm_source`),
+    the first site event per `click_id` (any event name; the property is
+    the standard) and the first `account_created` per `click_id`. First
+    run backfills 90 days, later runs re-read 3. Signups by entry channel
+    or by first or last page, with the Unknown share and why.
+  - **Stores**: App Store Connect Analytics Reports (ES256 key, one ongoing
+    report request per app, which Apple lets only an Admin key create once;
+    detailed Discovery and Engagement plus App Downloads, re-read over 14
+    days) and Google Play's store performance export by traffic source from
+    the reports bucket (service account, UTF-16 CSV, newest two months)
+    into `hub_store_daily`; campaigns are matched to the site page whose
+    slug they carry.
+  - **Revenue**: Paddle (read only, sandbox or live by key prefix; a
+    sandbox key's numbers are tagged "Sandbox · test data", read from the
+    connector's `testData`, on the Revenue screen, its Sources row, Data
+    health, the dashboard, Flow's Paying step and the MCP flow) and
+    RevenueCat (API v2 daily charts, untested without a key) write through
+    one shared sync (400-day first read, then the last 7 days): new trials,
+    new subscriptions, trial conversions, revenue and refunds per currency,
+    and paid subscriptions active at each day's end. Stripe is one more
+    reader. The Revenue range is in the URL (`?days=`).
+  - **Quality**: CrUX History for the origin (all devices, phones,
+    desktops) and its top pages daily (a 404 is "no field data yet"),
+    rating changes become `cwv_change` annotations; Sentry hourly for the
+    projects listed in its settings, issues of the last 14 days
+    (`QUALITY_DAYS`, the same span on the screen) with first
+    release and on-site page, and new issues, regressions, releases and
+    error spikes as annotations (development builds' releases, `.dev@`,
+    left out). A project is the site's frontend, the backend API's or the
+    mobile app's (its platform, or the settings' API and app projects);
+    the API's and the app's marks are stored under the `sentry_api` and
+    `sentry_app` sources, which the page drawers, the change read and the
+    insights never read (a mark left under another scope's source moves on
+    the next run), and each issue keeps its `scope` (web, api or app).
+    The screen shows Core Web Vitals, then the errors, Sentry issues and
+    timeline of the site, the API or the app, one switch for all three.
+  - **Discovery** (`src/server/features/hub/discovery/`, screen
+    `DiscoveryScreen.tsx` with `src/client/features/hub/discovery/`): one
+    row per site page or page seen in visits, joined from the area services
+    (Index, Crawlers, GSC history and AI search, Traffic with first/last
+    page signup credit, Stores campaigns), each column headed by its source
+    and shown only when that source is connected; 7/28/90-day range,
+    filters, path search, and freshness as the stalest source that ever
+    synced (a source whose last run failed says so). The page
+    drawer (`?page=`, `?change=` in the URL) has a daily timeline and a
+    change read for an annotated day: 14 and 28 days before and after
+    against same-section pages, with a placebo test and a confidence. The
+    `insights` connector (core, daily) runs seven rules into
+    `hub_insights` by stable key (value, effort, dismiss reason added;
+    AI bots reading pages no AI assistant sends visits to is one site-wide
+    insight listing the pages, not one per page),
+    at most 15 new a rolling week, a drop held two days, every causal claim naming two
+    sources; the inbox marks new ones seen, and they can be done, snoozed
+    a week, dismissed with a reason or reopened. MCP tool `page_discovery`
+    (views `pages`, `page`, `inbox`, `flow`, each with freshness and app
+    links); plugin version 1.0.38.
+  - **Flow** (`src/server/features/hub/flow/`, server function `getFlow` in
+    `src/serverFunctions/hub-flow.ts`, view `flow` of `page_discovery`):
+    the eight steps from found to paying for the site or one page, 7/28/90
+    days against the span before, read through the area repositories. Each
+    step has its number, the share that moves on, a by-channel split where
+    attributable, sources with freshness, and an empty reason with its fix.
+    Clicks fall back to the PostHog key events (read live,
+    `traffic/keyEventCounts.ts`) while no event ever carried `click_id`;
+    a billing connector whose `testData` is set marks Paying as test data.
+    Empty click and signup steps link to the Attribution card; other fixes
+    link to their source's row. The site's flow also lists its top 10
+    pages by visits with their own numbers (landing-page credit,
+    `flowPages.ts`). Screen `p/$projectId/flow` (`FlowScreen.tsx` with
+    `src/client/features/hub/flow/`, menu entry after Discovery): the
+    funnel (four steps a row, eight on wide screens, stacked on phones;
+    styles in `optic/hub.css`), a channel switch (All, AI, Google, Bing,
+    Direct, Other) that recomputes the steps split by channel on the client
+    (`flowView.ts`), the biggest drop-off (the smallest share moving on) in
+    one sentence, the top pages opening their Discovery drawer, and the open
+    step's numbers, days counted, sources and notes; `?days=`, `?channel=`
+    and `?step=` in the URL. The header names every source the flow reads
+    and the stalest one. The Discovery drawer opens with the page's flow
+    as a strip (`PageFlowStrip.tsx`; a page not meant to rank shows why,
+    such as "Utility page", and a partly covered range says "partial").
+    The Traffic screen reads the same flow (`flowOptions`) for its clicks
+    and signups, so the key-event fallback and an empty signups step read
+    the same there.
+  - **Dashboard overview** (`src/client/features/hub/overview/`, at the
+    top of the dashboard's Overview tab, last 28 days against the 28
+    before like its Search panel): eight headline numbers (sessions with
+    the AI share, Google and Bing search clicks with impressions, Google AI
+    search impressions, crawler requests with the AI share, signups, store
+    downloads, new subscriptions with revenue marked as test data for a
+    sandbox, and new Sentry issues from `getNewErrors` for the site, the
+    API and the app), each with its change, its source, or why it is
+    missing and the fix; a footnote names the sources whose data starts
+    inside the previous range (their changes are grey). Then the flow's
+    eight steps with the Flow screen's tags and its biggest-drop-off
+    sentence, linking to `/p/$projectId/flow`. The overview reads the Flow
+    screen's own query (`flowOptions`, 28 days, so one cache) and its change
+    rule (`flowView.changeOf`: the difference when the earlier number is
+    under 20, otherwise a whole-number percentage; grey on a partly covered
+    range). Reasons and fix links wrap instead of hiding in tooltips. Then where visitors come from (channels with their
+    change, AI assistants first and by name, the daily mix, top landing
+    pages), the inbox's three best open insights with their actions
+    (shown is seen, as in Discovery), and data health: what is missing to
+    see the whole flow, each with where to fix it, then every source as
+    failing, needs setup, stale (no successful run for 2 hours, 6 hours or
+    2 days by cadence; Refresh now right there), waiting, connected, or not
+    connected with what it would add. The Sources list uses the same
+    words (`hubStatus.ts`).
 
 Our own files:
 
@@ -167,6 +325,18 @@ Our own files:
   mirror), `src/server/features/dataforseo-usage/`,
   `src/serverFunctions/dataforseo-usage.ts`,
   `src/client/features/dataforseo-usage/`, `src/routes/_app/settings/dataforseo.tsx`
+- Growth hub: `src/db/hub-core.schema.ts`, `hub-crawlers`, `hub-index`,
+  `hub-traffic`, `hub-stores`, `hub-revenue`, `hub-quality`,
+  `hub-discovery` `.schema.ts` (+ `src/db/pg/` mirrors),
+  `src/shared/hubConnectors.ts`, `src/shared/hubEnums.ts`,
+  `src/shared/hubPath.ts`, `src/shared/trafficSources.ts`,
+  `src/shared/trafficOperators.ts`,
+  `src/server/features/hub/`, `src/server/lib/dryOutbound.ts`,
+  `src/serverFunctions/hub.ts` and `hub-*.ts`, `src/types/schemas/hub.ts`
+  and `hub-*.ts`,
+  `src/client/features/hub/`, `src/client/styles/optic/hub.css`,
+  `src/routes/_app/p/$projectId/discovery.tsx`, `flow.tsx`, `crawlers.tsx`,
+  `indexing.tsx`, `traffic.tsx`, `stores.tsx`, `revenue.tsx`, `quality.tsx`
 - Bing: `src/db/bing.schema.ts` (+ `src/db/pg/` mirror),
   `src/server/features/bing/`, `src/server/lib/bingClient.ts`,
   `src/serverFunctions/bing.ts`, `src/types/schemas/bing.ts`,
@@ -176,12 +346,13 @@ Our own files:
   `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`,
   `0080_fork_dataforseo_settings.sql`, `0081_fork_gsc_settled_through.sql`,
   `0082_fork_gsc_newest_hour.sql`, `0084_fork_bing_webmaster.sql`,
-  `0085_fork_bing_daily.sql` and
+  `0085_fork_bing_daily.sql`, `0092_fork_growth_hub.sql` and
   `drizzle/pg/0026_fork_outreach_gsc.sql`
   … `0029_fork_analytics_source.sql`, `0056_fork_dataforseo_usage.sql`,
   `0057_fork_outreach_smtp_login.sql`, `0058_fork_dataforseo_settings.sql`,
   `0059_fork_gsc_settled_through.sql`, `0060_fork_gsc_newest_hour.sql`,
-  `0062_fork_bing_webmaster.sql`, `0063_fork_bing_daily.sql`, with their
+  `0062_fork_bing_webmaster.sql`, `0063_fork_bing_daily.sql`,
+  `0070_fork_growth_hub.sql`, with their
   snapshots (`drizzle/sqlite/meta/0077–0087_snapshot.json`,
   `drizzle/pg/meta/0055–0065_snapshot.json`)
 
@@ -193,7 +364,7 @@ Our own files:
 | `src/db/d1/schema.ts`, `src/db/pg/schema.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `export *` of our schema modules                                                                                                                                                                                                                                                                                                                                                                     | drizzle-kit and the D1/PG clients read these barrels                                                                                                 |
 | `src/db/schema-parity.test.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Include our modules                                                                                                                                                                                                                                                                                                                                                                                  | Keeps the SQLite/Postgres parity guard covering our tables                                                                                           |
 | `src/server/mcp/server.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Import `registerForkTools` and call it at the end of `registerOpenSeoTools`                                                                                                                                                                                                                                                                                                                          | MCP tool registration (also reaches the Every App catalog)                                                                                           |
-| `src/server/everyapp/tools.test.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Tool count 102 + our 27 = 129                                                                                                                                                                                                                                                                                                                                                                        | Our tools are in the catalog                                                                                                                         |
+| `src/server/everyapp/tools.test.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Tool count 102 + our 28 = 130                                                                                                                                                                                                                                                                                                                                                                        | Our tools are in the catalog                                                                                                                         |
 | `src/server.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | One try/catch call each to `GscHistorySyncService.syncAllConnectedProjects()` and `BingSyncService.syncAllConnectedProjects()` in the daily `17 3 * * *` cron branch, and one to `refreshPartialDays()` in the 5-minute branch once per quarter hour                                                                                                                                                 | Search Console history: daily, and the partial days every 15 minutes; Bing daily                                                                     |
 | `src/server.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `scheduled` body moved into `runScheduled(cron, env)`; `OutreachScheduler.tick()` in the 5-minute branch; the `INTERNAL_CRON_PATH` route calling `runScheduled`                                                                                                                                                                                                                                      | Scheduled outreach sending; crons for local Docker                                                                                                   |
 | `compose.yaml`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | The `scheduler` sidecar service                                                                                                                                                                                                                                                                                                                                                                      | Calls the internal cron endpoint every 5 minutes                                                                                                     |
@@ -202,11 +373,11 @@ Our own files:
 | `src/routes/_app/settings.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | "Agent setup" tab; "DataForSEO usage" tab (not on hosted)                                                                                                                                                                                                                                                                                                                                            | Agent setup and DataForSEO usage under Settings                                                                                                      |
 | `src/routes/_app/p/$projectId/search-performance.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `beforeLoad` redirect to Search Insights (the page code stays)                                                                                                                                                                                                                                                                                                                                       | Old links and MCP URLs land on Search Insights                                                                                                       |
 | `src/routes/_app/p/$projectId/local-seo.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `beforeLoad` redirect to Rank Tracking on the layout, so tracker pages redirect too (the page code stays)                                                                                                                                                                                                                                                                                            | Local SEO is not used here (owner, 2026-11-24)                                                                                                       |
-| `src/client/features/dashboard/DashboardPage.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `DashboardOnboarding` ("Get started" checklist) no longer rendered (the component and its test stay); the Overview tab renders our `DashboardOverview` (which shows upstream's `SiteHealthPanel`) instead of upstream's panels                                                                                                                                                                       | Owner's choice: the checklist is for new users; the Overview shows what the owner uses                                                               |
+| `src/client/features/dashboard/DashboardPage.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `DashboardOnboarding` ("Get started" checklist) no longer rendered (the component and its test stay); the Overview tab renders our `DashboardOverview` (which shows upstream's `SiteHealthPanel`) instead of upstream's panels; `DashboardSkeleton` shows our `HubOverviewSkeleton` on the Overview tab                                                                                              | Owner's choice: the checklist is for new users; the Overview shows what the owner uses                                                               |
 | `src/client/components/Sidebar.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Help & Community only in hosted mode (upstream hides SAM itself); self-hosted, the DataForSEO balance row in its place                                                                                                                                                                                                                                                                               | Support is not used here; the balance is always in view                                                                                              |
 | `src/server/features/dashboard/services/DashboardService.test.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `vi.mock` of `posthogSource` returning null                                                                                                                                                                                                                                                                                                                                                          | Keeps the DB out of the test                                                                                                                         |
 | `src/routeTree.gen.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Regenerated with our routes                                                                                                                                                                                                                                                                                                                                                                          | Generated by the router plugin                                                                                                                       |
-| `drizzle/sqlite/meta/_journal.json`, `drizzle/pg/meta/_journal.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Our eleven entries after upstream's (D1 idx 77–87, PG 55–65), file names unchanged                                                                                                                                                                                                                                                                                                                   | See "Migrations and upstream merges"                                                                                                                 |
+| `drizzle/sqlite/meta/_journal.json`, `drizzle/pg/meta/_journal.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Our twelve entries after upstream's (D1 idx 81–92, PG 59–70), file names unchanged                                                                                                                                                                                                                                                                                                                   | See "Migrations and upstream merges"                                                                                                                 |
 | `src/server/features/ga4/services/Ga4ReportingService.ts`, `Ga4OrganicOverviewService.ts`, `Ga4MeasurementHealthService.ts`                                                                                                                                                                                                                                                                                                                                                                                                 | First lines of `runReport` / `getOrganicOverview` / `getMeasurementHealth` hand PostHog projects to `PosthogReportingService`; `normalizeLimit`, `normalizeOffset`, `keyEventDiagnostics` exported                                                                                                                                                                                                   | PostHog answers in the GA4 shape                                                                                                                     |
 | `src/server/features/ga4/services/SearchOpportunityService.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Time zone from the PostHog source when there is no GA4 link; `source.analyticsProvider`                                                                                                                                                                                                                                                                                                              | Search opportunities for PostHog projects                                                                                                            |
 | `src/server/features/ga4/services/*.test.ts` (5 files)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `vi.mock` of `posthogSource` returning null                                                                                                                                                                                                                                                                                                                                                          | Their projects have no PostHog source; keeps the DB out of the tests                                                                                 |
@@ -235,6 +406,13 @@ Our own files:
 | `src/routes/_app/p/$projectId/settings/integrations.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `AnalyticsSourceSection` wraps the GA4 `GoogleConnectionCard`; `BingWebmasterCard` after the Search Console card                                                                                                                                                                                                                                                                                     | Source picker; Bing Webmaster Tools                                                                                                                  |
 | `compose.yaml`, `.env.example`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_HOST`                                                                                                                                                                                                                                                                                                                                                           | Env key fallback                                                                                                                                     |
 | `AGENTS.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Section "This fork's local Docker app"                                                                                                                                                                                                                                                                                                                                                               | Agents must run `pnpm docker:up` after changes land on main and keep the dev server off the Docker port                                              |
+| `src/server.ts` (growth hub)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `HubRunner.tick()` (logged, never rethrown) alongside the rank checks in the 5-minute branch                                                                                                                                                                                                                                                                                                         | Every hub connector on its own cadence                                                                                                               |
+| `src/db/schema.ts`, `src/db/d1/schema.ts`, `src/db/pg/schema.ts`, `src/db/schema-parity.test.ts` (growth hub)                                                                                                                                                                                                                                                                                                                                                                                                               | The eight `hub-*.schema.ts` modules and their 23 tables                                                                                                                                                                                                                                                                                                                                              | Barrels and the parity guard                                                                                                                         |
+| `src/client/navigation/items.ts` (growth hub)                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The "Seenly" group: Discovery, Flow, Traffic, Crawlers, Index, Stores, Revenue, Quality                                                                                                                                                                                                                                                                                                              | Hub screens                                                                                                                                          |
+| `src/routes/_app/p/$projectId/settings/integrations.tsx` (growth hub)                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `SourcesSection` before the embed settings                                                                                                                                                                                                                                                                                                                                                           | Hub connectors                                                                                                                                       |
+| `src/client/components/Wordmark.tsx`, `src/client/lib/pageHead.ts`, `src/routes/__root.tsx`, `src/client/styles/app.css`, `src/client/layout/AppShell.tsx`                                                                                                                                                                                                                                                                                                                                                                  | `Wordmark` renders a "Seenly" text wordmark (`optic/hub.css`); page titles end in "Seenly"; the mobile top bar says "Seenly"                                                                                                                                                                                                                                                                         | The app is shown as Seenly (display only)                                                                                                            |
+| `src/server/features/indexnow/services/IndexNowService.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `postToEngine` logs instead of sending when `HUB_DRY_OUTBOUND=1`                                                                                                                                                                                                                                                                                                                                     | No search engine is notified from a development copy                                                                                                 |
+| `.env.example`, `.gitignore` (growth hub)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `HUB_DRY_OUTBOUND` and the hub's `.env` key names; `.secrets` ignored                                                                                                                                                                                                                                                                                                                                | Dev safety; local key files stay out of git                                                                                                          |
 | `package.json`, `.gitignore`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `docker:up` script (`scripts/docker-up.mjs`); `.backups/` ignored                                                                                                                                                                                                                                                                                                                                    | One command starts or updates the local Docker app with a backup first                                                                               |
 
 ## Hidden upstream features
@@ -270,8 +448,8 @@ migrations by file name; installs already have ours applied as
 `0048_fork_outreach_gsc.sql` … `0051_fork_analytics_source.sql` (and
 `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`, `0080_fork_dataforseo_settings.sql`,
 `0081_fork_gsc_settled_through.sql`, `0082_fork_gsc_newest_hour.sql`,
-`0084_fork_bing_webmaster.sql` and `0085_fork_bing_daily.sql`, added after
-the last merge). So:
+`0084_fork_bing_webmaster.sql`, `0085_fork_bing_daily.sql` and
+`0092_fork_growth_hub.sql`, added after the last merge). So:
 
 1. Never rename our SQL files. Upstream files that share a number (upstream's
    own `0048_…` and later) still apply, because the names differ.
@@ -289,7 +467,8 @@ the last merge). So:
    Postgres install apply newly merged upstream migrations before ours.
 
 Last merge: upstream `e00d5d6a` (v0.1.35) on 2026-12-15 (D1 upstream through
-0080, ours idx 81–91; PG upstream through 0058, ours idx 59–69).
+0080, ours idx 81–91; PG upstream through 0058, ours idx 59–69). Added since:
+`0092_fork_growth_hub` (D1 idx 92) and `0070_fork_growth_hub` (PG idx 70).
 
 ## Running it
 

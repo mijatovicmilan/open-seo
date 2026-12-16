@@ -33,6 +33,8 @@ dist/
 .logs/
 # Fork addition (FORK-CHANGES.md): Docker data backups from `pnpm docker:up`
 .backups/
+# Fork addition (FORK-CHANGES.md): local key files for the growth hub sources
+.secrets
 **/.pnpm-store/
 
 # Localflare generated files

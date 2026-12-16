@@ -24,8 +24,9 @@ import {
   DashboardAgentPromptCard,
 } from "./DashboardAgentCard";
 import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
-// Fork addition (FORK-CHANGES.md): our own Overview tab.
+// Fork addition (FORK-CHANGES.md): our own Overview tab and its skeleton.
 import { DashboardOverview } from "./overview/DashboardOverview";
+import { HubOverviewSkeleton } from "@/client/features/hub/overview/HubOverview";
 import { DashboardKeywords } from "./DashboardKeywords";
 import { DashboardBacklinks } from "./DashboardBacklinks";
 import { Ghost } from "./parts";
@@ -337,11 +338,14 @@ export function DashboardSkeleton({ tab = "overview" }: { tab?: Tab }) {
         head={<PageHead title="Dashboard" />}
         band={<ViewTabs value={tab} />}
       >
+        {/* Fork addition (FORK-CHANGES.md): the Overview opens on
+            Seenly's panels, so their ghosts stand in for upstream's cards. */}
+        {tab === "overview" ? <HubOverviewSkeleton /> : null}
         {/* The overview's fixed order: Get started, the two connection
             cards, then Rankings and Site health. Each ghost keeps its card's
             height, so nothing jumps when the page lands. */}
         <div className="o-dash-grid" aria-hidden>
-          {SKELETON_CARDS.map((card, index) => (
+          {(tab === "overview" ? [] : SKELETON_CARDS).map((card, index) => (
             <section
               key={index}
               className={cn(

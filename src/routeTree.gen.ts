@@ -60,17 +60,25 @@ import { Route as AppPProjectIdAiVisibilityRouteImport } from './routes/_app/p/$
 import { Route as AppPProjectIdBacklinksRouteImport } from './routes/_app/p/$projectId/backlinks'
 import { Route as AppPProjectIdBrandLookupRouteImport } from './routes/_app/p/$projectId/brand-lookup'
 import { Route as AppPProjectIdContextRouteImport } from './routes/_app/p/$projectId/context'
+import { Route as AppPProjectIdCrawlersRouteImport } from './routes/_app/p/$projectId/crawlers'
+import { Route as AppPProjectIdDiscoveryRouteImport } from './routes/_app/p/$projectId/discovery'
 import { Route as AppPProjectIdDomainRouteImport } from './routes/_app/p/$projectId/domain'
+import { Route as AppPProjectIdFlowRouteImport } from './routes/_app/p/$projectId/flow'
+import { Route as AppPProjectIdIndexingRouteImport } from './routes/_app/p/$projectId/indexing'
 import { Route as AppPProjectIdKeywordsRouteImport } from './routes/_app/p/$projectId/keywords'
 import { Route as AppPProjectIdLocalSeoRouteImport } from './routes/_app/p/$projectId/local-seo'
 import { Route as AppPProjectIdOutreachRouteImport } from './routes/_app/p/$projectId/outreach'
 import { Route as AppPProjectIdPromptExplorerRouteImport } from './routes/_app/p/$projectId/prompt-explorer'
+import { Route as AppPProjectIdQualityRouteImport } from './routes/_app/p/$projectId/quality'
 import { Route as AppPProjectIdRankTrackingRouteImport } from './routes/_app/p/$projectId/rank-tracking'
+import { Route as AppPProjectIdRevenueRouteImport } from './routes/_app/p/$projectId/revenue'
 import { Route as AppPProjectIdSamRouteImport } from './routes/_app/p/$projectId/sam'
 import { Route as AppPProjectIdSavedRouteImport } from './routes/_app/p/$projectId/saved'
 import { Route as AppPProjectIdSearchInsightsRouteImport } from './routes/_app/p/$projectId/search-insights'
 import { Route as AppPProjectIdSearchPerformanceRouteImport } from './routes/_app/p/$projectId/search-performance'
 import { Route as AppPProjectIdSettingsRouteImport } from './routes/_app/p/$projectId/settings'
+import { Route as AppPProjectIdStoresRouteImport } from './routes/_app/p/$projectId/stores'
+import { Route as AppPProjectIdTrafficRouteImport } from './routes/_app/p/$projectId/traffic'
 import { Route as AppPProjectIdWrappedRouteImport } from './routes/_app/p/$projectId/wrapped'
 import { Route as ApiGa4OauthCallbackRouteImport } from './routes/api/ga4/oauth/callback'
 import { Route as ApiGscOauthCallbackRouteImport } from './routes/api/gsc/oauth/callback'
@@ -350,9 +358,29 @@ const AppPProjectIdContextRoute = AppPProjectIdContextRouteImport.update({
   path: '/context',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdCrawlersRoute = AppPProjectIdCrawlersRouteImport.update({
+  id: '/crawlers',
+  path: '/crawlers',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
+const AppPProjectIdDiscoveryRoute = AppPProjectIdDiscoveryRouteImport.update({
+  id: '/discovery',
+  path: '/discovery',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdDomainRoute = AppPProjectIdDomainRouteImport.update({
   id: '/domain',
   path: '/domain',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
+const AppPProjectIdFlowRoute = AppPProjectIdFlowRouteImport.update({
+  id: '/flow',
+  path: '/flow',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
+const AppPProjectIdIndexingRoute = AppPProjectIdIndexingRouteImport.update({
+  id: '/indexing',
+  path: '/indexing',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
 const AppPProjectIdKeywordsRoute = AppPProjectIdKeywordsRouteImport.update({
@@ -376,12 +404,22 @@ const AppPProjectIdPromptExplorerRoute =
     path: '/prompt-explorer',
     getParentRoute: () => AppPProjectIdRouteRoute,
   } as any)
+const AppPProjectIdQualityRoute = AppPProjectIdQualityRouteImport.update({
+  id: '/quality',
+  path: '/quality',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdRankTrackingRoute =
   AppPProjectIdRankTrackingRouteImport.update({
     id: '/rank-tracking',
     path: '/rank-tracking',
     getParentRoute: () => AppPProjectIdRouteRoute,
   } as any)
+const AppPProjectIdRevenueRoute = AppPProjectIdRevenueRouteImport.update({
+  id: '/revenue',
+  path: '/revenue',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
 const AppPProjectIdSamRoute = AppPProjectIdSamRouteImport.update({
   id: '/sam',
   path: '/sam',
@@ -407,6 +445,16 @@ const AppPProjectIdSearchPerformanceRoute =
 const AppPProjectIdSettingsRoute = AppPProjectIdSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
+const AppPProjectIdStoresRoute = AppPProjectIdStoresRouteImport.update({
+  id: '/stores',
+  path: '/stores',
+  getParentRoute: () => AppPProjectIdRouteRoute,
+} as any)
+const AppPProjectIdTrafficRoute = AppPProjectIdTrafficRouteImport.update({
+  id: '/traffic',
+  path: '/traffic',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
 const AppPProjectIdWrappedRoute = AppPProjectIdWrappedRouteImport.update({
@@ -573,17 +621,25 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/backlinks': typeof AppPProjectIdBacklinksRoute
   '/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/p/$projectId/context': typeof AppPProjectIdContextRoute
+  '/p/$projectId/crawlers': typeof AppPProjectIdCrawlersRoute
+  '/p/$projectId/discovery': typeof AppPProjectIdDiscoveryRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/p/$projectId/flow': typeof AppPProjectIdFlowRoute
+  '/p/$projectId/indexing': typeof AppPProjectIdIndexingRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
   '/p/$projectId/outreach': typeof AppPProjectIdOutreachRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
+  '/p/$projectId/quality': typeof AppPProjectIdQualityRoute
   '/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingRouteWithChildren
+  '/p/$projectId/revenue': typeof AppPProjectIdRevenueRoute
   '/p/$projectId/sam': typeof AppPProjectIdSamRoute
   '/p/$projectId/saved': typeof AppPProjectIdSavedRoute
   '/p/$projectId/search-insights': typeof AppPProjectIdSearchInsightsRoute
   '/p/$projectId/search-performance': typeof AppPProjectIdSearchPerformanceRoute
   '/p/$projectId/settings': typeof AppPProjectIdSettingsRouteWithChildren
+  '/p/$projectId/stores': typeof AppPProjectIdStoresRoute
+  '/p/$projectId/traffic': typeof AppPProjectIdTrafficRoute
   '/p/$projectId/wrapped': typeof AppPProjectIdWrappedRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
@@ -651,14 +707,22 @@ export interface FileRoutesByTo {
   '/p/$projectId/backlinks': typeof AppPProjectIdBacklinksRoute
   '/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/p/$projectId/context': typeof AppPProjectIdContextRoute
+  '/p/$projectId/crawlers': typeof AppPProjectIdCrawlersRoute
+  '/p/$projectId/discovery': typeof AppPProjectIdDiscoveryRoute
   '/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/p/$projectId/flow': typeof AppPProjectIdFlowRoute
+  '/p/$projectId/indexing': typeof AppPProjectIdIndexingRoute
   '/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/p/$projectId/outreach': typeof AppPProjectIdOutreachRoute
   '/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
+  '/p/$projectId/quality': typeof AppPProjectIdQualityRoute
+  '/p/$projectId/revenue': typeof AppPProjectIdRevenueRoute
   '/p/$projectId/sam': typeof AppPProjectIdSamRoute
   '/p/$projectId/saved': typeof AppPProjectIdSavedRoute
   '/p/$projectId/search-insights': typeof AppPProjectIdSearchInsightsRoute
   '/p/$projectId/search-performance': typeof AppPProjectIdSearchPerformanceRoute
+  '/p/$projectId/stores': typeof AppPProjectIdStoresRoute
+  '/p/$projectId/traffic': typeof AppPProjectIdTrafficRoute
   '/p/$projectId/wrapped': typeof AppPProjectIdWrappedRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
@@ -733,17 +797,25 @@ export interface FileRoutesById {
   '/_app/p/$projectId/backlinks': typeof AppPProjectIdBacklinksRoute
   '/_app/p/$projectId/brand-lookup': typeof AppPProjectIdBrandLookupRoute
   '/_app/p/$projectId/context': typeof AppPProjectIdContextRoute
+  '/_app/p/$projectId/crawlers': typeof AppPProjectIdCrawlersRoute
+  '/_app/p/$projectId/discovery': typeof AppPProjectIdDiscoveryRoute
   '/_app/p/$projectId/domain': typeof AppPProjectIdDomainRoute
+  '/_app/p/$projectId/flow': typeof AppPProjectIdFlowRoute
+  '/_app/p/$projectId/indexing': typeof AppPProjectIdIndexingRoute
   '/_app/p/$projectId/keywords': typeof AppPProjectIdKeywordsRoute
   '/_app/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoRouteWithChildren
   '/_app/p/$projectId/outreach': typeof AppPProjectIdOutreachRoute
   '/_app/p/$projectId/prompt-explorer': typeof AppPProjectIdPromptExplorerRoute
+  '/_app/p/$projectId/quality': typeof AppPProjectIdQualityRoute
   '/_app/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingRouteWithChildren
+  '/_app/p/$projectId/revenue': typeof AppPProjectIdRevenueRoute
   '/_app/p/$projectId/sam': typeof AppPProjectIdSamRoute
   '/_app/p/$projectId/saved': typeof AppPProjectIdSavedRoute
   '/_app/p/$projectId/search-insights': typeof AppPProjectIdSearchInsightsRoute
   '/_app/p/$projectId/search-performance': typeof AppPProjectIdSearchPerformanceRoute
   '/_app/p/$projectId/settings': typeof AppPProjectIdSettingsRouteWithChildren
+  '/_app/p/$projectId/stores': typeof AppPProjectIdStoresRoute
+  '/_app/p/$projectId/traffic': typeof AppPProjectIdTrafficRoute
   '/_app/p/$projectId/wrapped': typeof AppPProjectIdWrappedRoute
   '/api/ga4/oauth/callback': typeof ApiGa4OauthCallbackRoute
   '/api/gsc/oauth/callback': typeof ApiGscOauthCallbackRoute
@@ -816,17 +888,25 @@ export interface FileRouteTypes {
     | '/p/$projectId/backlinks'
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/context'
+    | '/p/$projectId/crawlers'
+    | '/p/$projectId/discovery'
     | '/p/$projectId/domain'
+    | '/p/$projectId/flow'
+    | '/p/$projectId/indexing'
     | '/p/$projectId/keywords'
     | '/p/$projectId/local-seo'
     | '/p/$projectId/outreach'
     | '/p/$projectId/prompt-explorer'
+    | '/p/$projectId/quality'
     | '/p/$projectId/rank-tracking'
+    | '/p/$projectId/revenue'
     | '/p/$projectId/sam'
     | '/p/$projectId/saved'
     | '/p/$projectId/search-insights'
     | '/p/$projectId/search-performance'
     | '/p/$projectId/settings'
+    | '/p/$projectId/stores'
+    | '/p/$projectId/traffic'
     | '/p/$projectId/wrapped'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
@@ -894,14 +974,22 @@ export interface FileRouteTypes {
     | '/p/$projectId/backlinks'
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/context'
+    | '/p/$projectId/crawlers'
+    | '/p/$projectId/discovery'
     | '/p/$projectId/domain'
+    | '/p/$projectId/flow'
+    | '/p/$projectId/indexing'
     | '/p/$projectId/keywords'
     | '/p/$projectId/outreach'
     | '/p/$projectId/prompt-explorer'
+    | '/p/$projectId/quality'
+    | '/p/$projectId/revenue'
     | '/p/$projectId/sam'
     | '/p/$projectId/saved'
     | '/p/$projectId/search-insights'
     | '/p/$projectId/search-performance'
+    | '/p/$projectId/stores'
+    | '/p/$projectId/traffic'
     | '/p/$projectId/wrapped'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
@@ -975,17 +1063,25 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/backlinks'
     | '/_app/p/$projectId/brand-lookup'
     | '/_app/p/$projectId/context'
+    | '/_app/p/$projectId/crawlers'
+    | '/_app/p/$projectId/discovery'
     | '/_app/p/$projectId/domain'
+    | '/_app/p/$projectId/flow'
+    | '/_app/p/$projectId/indexing'
     | '/_app/p/$projectId/keywords'
     | '/_app/p/$projectId/local-seo'
     | '/_app/p/$projectId/outreach'
     | '/_app/p/$projectId/prompt-explorer'
+    | '/_app/p/$projectId/quality'
     | '/_app/p/$projectId/rank-tracking'
+    | '/_app/p/$projectId/revenue'
     | '/_app/p/$projectId/sam'
     | '/_app/p/$projectId/saved'
     | '/_app/p/$projectId/search-insights'
     | '/_app/p/$projectId/search-performance'
     | '/_app/p/$projectId/settings'
+    | '/_app/p/$projectId/stores'
+    | '/_app/p/$projectId/traffic'
     | '/_app/p/$projectId/wrapped'
     | '/api/ga4/oauth/callback'
     | '/api/gsc/oauth/callback'
@@ -1401,11 +1497,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdContextRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/crawlers': {
+      id: '/_app/p/$projectId/crawlers'
+      path: '/crawlers'
+      fullPath: '/p/$projectId/crawlers'
+      preLoaderRoute: typeof AppPProjectIdCrawlersRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/discovery': {
+      id: '/_app/p/$projectId/discovery'
+      path: '/discovery'
+      fullPath: '/p/$projectId/discovery'
+      preLoaderRoute: typeof AppPProjectIdDiscoveryRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/domain': {
       id: '/_app/p/$projectId/domain'
       path: '/domain'
       fullPath: '/p/$projectId/domain'
       preLoaderRoute: typeof AppPProjectIdDomainRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/flow': {
+      id: '/_app/p/$projectId/flow'
+      path: '/flow'
+      fullPath: '/p/$projectId/flow'
+      preLoaderRoute: typeof AppPProjectIdFlowRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/indexing': {
+      id: '/_app/p/$projectId/indexing'
+      path: '/indexing'
+      fullPath: '/p/$projectId/indexing'
+      preLoaderRoute: typeof AppPProjectIdIndexingRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
     '/_app/p/$projectId/keywords': {
@@ -1436,11 +1560,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdPromptExplorerRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/quality': {
+      id: '/_app/p/$projectId/quality'
+      path: '/quality'
+      fullPath: '/p/$projectId/quality'
+      preLoaderRoute: typeof AppPProjectIdQualityRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/rank-tracking': {
       id: '/_app/p/$projectId/rank-tracking'
       path: '/rank-tracking'
       fullPath: '/p/$projectId/rank-tracking'
       preLoaderRoute: typeof AppPProjectIdRankTrackingRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/revenue': {
+      id: '/_app/p/$projectId/revenue'
+      path: '/revenue'
+      fullPath: '/p/$projectId/revenue'
+      preLoaderRoute: typeof AppPProjectIdRevenueRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
     '/_app/p/$projectId/sam': {
@@ -1476,6 +1614,20 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/p/$projectId/settings'
       preLoaderRoute: typeof AppPProjectIdSettingsRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/stores': {
+      id: '/_app/p/$projectId/stores'
+      path: '/stores'
+      fullPath: '/p/$projectId/stores'
+      preLoaderRoute: typeof AppPProjectIdStoresRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/traffic': {
+      id: '/_app/p/$projectId/traffic'
+      path: '/traffic'
+      fullPath: '/p/$projectId/traffic'
+      preLoaderRoute: typeof AppPProjectIdTrafficRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
     '/_app/p/$projectId/wrapped': {
@@ -1714,17 +1866,25 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdBacklinksRoute: typeof AppPProjectIdBacklinksRoute
   AppPProjectIdBrandLookupRoute: typeof AppPProjectIdBrandLookupRoute
   AppPProjectIdContextRoute: typeof AppPProjectIdContextRoute
+  AppPProjectIdCrawlersRoute: typeof AppPProjectIdCrawlersRoute
+  AppPProjectIdDiscoveryRoute: typeof AppPProjectIdDiscoveryRoute
   AppPProjectIdDomainRoute: typeof AppPProjectIdDomainRoute
+  AppPProjectIdFlowRoute: typeof AppPProjectIdFlowRoute
+  AppPProjectIdIndexingRoute: typeof AppPProjectIdIndexingRoute
   AppPProjectIdKeywordsRoute: typeof AppPProjectIdKeywordsRoute
   AppPProjectIdLocalSeoRoute: typeof AppPProjectIdLocalSeoRouteWithChildren
   AppPProjectIdOutreachRoute: typeof AppPProjectIdOutreachRoute
   AppPProjectIdPromptExplorerRoute: typeof AppPProjectIdPromptExplorerRoute
+  AppPProjectIdQualityRoute: typeof AppPProjectIdQualityRoute
   AppPProjectIdRankTrackingRoute: typeof AppPProjectIdRankTrackingRouteWithChildren
+  AppPProjectIdRevenueRoute: typeof AppPProjectIdRevenueRoute
   AppPProjectIdSamRoute: typeof AppPProjectIdSamRoute
   AppPProjectIdSavedRoute: typeof AppPProjectIdSavedRoute
   AppPProjectIdSearchInsightsRoute: typeof AppPProjectIdSearchInsightsRoute
   AppPProjectIdSearchPerformanceRoute: typeof AppPProjectIdSearchPerformanceRoute
   AppPProjectIdSettingsRoute: typeof AppPProjectIdSettingsRouteWithChildren
+  AppPProjectIdStoresRoute: typeof AppPProjectIdStoresRoute
+  AppPProjectIdTrafficRoute: typeof AppPProjectIdTrafficRoute
   AppPProjectIdWrappedRoute: typeof AppPProjectIdWrappedRoute
   AppPProjectIdIndexRoute: typeof AppPProjectIdIndexRoute
   AppPProjectIdReportsReportIdRoute: typeof AppPProjectIdReportsReportIdRoute
@@ -1739,17 +1899,25 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdBacklinksRoute: AppPProjectIdBacklinksRoute,
   AppPProjectIdBrandLookupRoute: AppPProjectIdBrandLookupRoute,
   AppPProjectIdContextRoute: AppPProjectIdContextRoute,
+  AppPProjectIdCrawlersRoute: AppPProjectIdCrawlersRoute,
+  AppPProjectIdDiscoveryRoute: AppPProjectIdDiscoveryRoute,
   AppPProjectIdDomainRoute: AppPProjectIdDomainRoute,
+  AppPProjectIdFlowRoute: AppPProjectIdFlowRoute,
+  AppPProjectIdIndexingRoute: AppPProjectIdIndexingRoute,
   AppPProjectIdKeywordsRoute: AppPProjectIdKeywordsRoute,
   AppPProjectIdLocalSeoRoute: AppPProjectIdLocalSeoRouteWithChildren,
   AppPProjectIdOutreachRoute: AppPProjectIdOutreachRoute,
   AppPProjectIdPromptExplorerRoute: AppPProjectIdPromptExplorerRoute,
+  AppPProjectIdQualityRoute: AppPProjectIdQualityRoute,
   AppPProjectIdRankTrackingRoute: AppPProjectIdRankTrackingRouteWithChildren,
+  AppPProjectIdRevenueRoute: AppPProjectIdRevenueRoute,
   AppPProjectIdSamRoute: AppPProjectIdSamRoute,
   AppPProjectIdSavedRoute: AppPProjectIdSavedRoute,
   AppPProjectIdSearchInsightsRoute: AppPProjectIdSearchInsightsRoute,
   AppPProjectIdSearchPerformanceRoute: AppPProjectIdSearchPerformanceRoute,
   AppPProjectIdSettingsRoute: AppPProjectIdSettingsRouteWithChildren,
+  AppPProjectIdStoresRoute: AppPProjectIdStoresRoute,
+  AppPProjectIdTrafficRoute: AppPProjectIdTrafficRoute,
   AppPProjectIdWrappedRoute: AppPProjectIdWrappedRoute,
   AppPProjectIdIndexRoute: AppPProjectIdIndexRoute,
   AppPProjectIdReportsReportIdRoute: AppPProjectIdReportsReportIdRoute,
@@ -1859,6 +2027,7 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
 
 import type { getRouter } from './router.tsx'
 import type { startInstance } from './start.ts'

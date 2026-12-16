@@ -2,14 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { FunnelSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Panel, SectionMessage } from "@/client/components/optic";
 import { LoadError } from "@/client/features/settings/optic/layout";
-import { formatRelativeTime } from "@/client/lib/relative-time";
-import { listNames } from "@/shared/hubFormat";
 import type {
   FlowRange,
   FlowStepId,
   FlowViewChannel,
 } from "@/types/schemas/hub-flow";
 import { HubScreen } from "../HubScreen";
+import { SourceChips, type ChipSource } from "../SourceChips";
 import { FlowPagesPanel } from "../flow/FlowPagesPanel";
 import { flowOptions, type Flow } from "../flow/flowQueries";
 import { FlowStages } from "../flow/FlowStages";
@@ -93,37 +92,23 @@ function FlowContent({
   );
 }
 
-/** "Nov 19 – Dec 16 vs Oct 22 – Nov 18 · 11 sources, Search Console
- *  synced yesterday": the range and the stalest source, every source in
- *  the title. */
-function flowFreshness(
-  flow: Flow | undefined,
-): { text: string; title: string } | null {
-  if (!flow) return null;
-  const sources = new Map<string, Flow["steps"][number]["sources"][number]>();
+/** The compared ranges, short ("Nov 19–Dec 16 vs Oct 22–Nov 18"),
+ *  and every connected source the steps read, once each. */
+function flowHeader(flow: Flow) {
+  const sources = new Map<string, ChipSource>();
   for (const step of flow.steps) {
     for (const source of step.sources) {
-      if (source.connected && source.lastSuccessAt) {
-        sources.set(source.id, source);
-      }
+      if (source.connected) sources.set(source.id, source);
     }
   }
-  const list = [...sources.values()];
   const { current, previous } = flow.ranges;
   const now = current.visits ?? current.crawls;
   const before = previous.visits ?? previous.crawls;
-  const range =
+  const period =
     now && before
-      ? `${shortDay(now.start)} – ${shortDay(now.end)} vs ${shortDay(before.start)} – ${shortDay(before.end)}`
+      ? `${shortDay(now.start)}–${shortDay(now.end)} vs ${shortDay(before.start)}–${shortDay(before.end)}`
       : `Last ${flow.days} days`;
-  if (list.length === 0) return { text: range, title: range };
-  const stalest = list.reduce((a, b) =>
-    (a.lastSuccessAt ?? "") <= (b.lastSuccessAt ?? "") ? a : b,
-  );
-  return {
-    text: `${range} · ${list.length} sources, oldest sync ${stalest.label} ${formatRelativeTime(stalest.lastSuccessAt ?? "")}`,
-    title: `From ${listNames(list.map((source) => source.label))}. Each source counts its own days.`,
-  };
+  return { period, sources: [...sources.values()] };
 }
 
 export function FlowScreen({
@@ -138,7 +123,7 @@ export function FlowScreen({
   // The same query as the funnel's, so it reads the answer on screen.
   const query = useQuery(flowOptions(projectId, view.days));
   const flow = query.data?.ok ? query.data.value : undefined;
-  const freshness = flowFreshness(flow);
+  const header = flow ? flowHeader(flow) : null;
   return (
     <HubScreen
       projectId={projectId}
@@ -147,16 +132,17 @@ export function FlowScreen({
       description="The path from being found to paying, step by step."
       icon={FunnelSimpleIcon}
       freshness={
-        // A ghost holds the lines while the flow loads.
-        freshness || query.isPending ? (
-          <span
-            className="block min-h-4 text-xs leading-4 text-(--o-ink-2) max-md:min-h-8"
-            title={freshness?.title}
-          >
-            {freshness?.text ?? (
-              <span className="o-ghost" style={{ width: "min(420px, 80%)" }} />
-            )}
-          </span>
+        // The ghost holds the line while the flow loads; a flow that could
+        // not load leaves the area's chips.
+        header || query.isPending ? (
+          <SourceChips
+            period={
+              header?.period ?? (
+                <span className="o-ghost" style={{ width: 210 }} />
+              )
+            }
+            sources={header?.sources}
+          />
         ) : undefined
       }
     >

@@ -3,12 +3,14 @@ import { SealCheckIcon } from "@phosphor-icons/react";
 import {
   cssVars,
   DataGrid,
+  GlassDialog,
   Panel,
   PanelHead,
   SectionMessage,
   Seg,
   type GridColumn,
 } from "@/client/components/optic";
+import { OTHER_OPERATOR_ID } from "@/shared/trafficSources";
 import type { CrawlerKind } from "@/types/schemas/hub-crawlers";
 import { fmtCount, fmtShare } from "../viz/format";
 import { Sparkline } from "../viz/Sparkline";
@@ -24,7 +26,8 @@ import {
 // bot that crawled in the range, by operator and kind, with its days as a
 // sparkline. A click filters the whole screen to that bot (a second click
 // clears it). Bots that only look like AI are flagged: no registry entry
-// says who runs them.
+// says who runs them. "Show all" opens the whole list in a dialog with a
+// search, as "View all" does on the other lists.
 
 type Filter = "all" | "ai" | "search_engine" | "other";
 
@@ -68,7 +71,9 @@ function columns(today: string): GridColumn<CrawlerBotRow>[] {
             ) : null}
           </span>
           <span className="truncate text-xs text-(--o-ink-3)">
-            {bot.operatorLabel}
+            {bot.operator === OTHER_OPERATOR_ID
+              ? "Not identified"
+              : bot.operatorLabel}
           </span>
         </span>
       ),
@@ -172,11 +177,19 @@ export function BotsPanel({
   onSelect: (bot: string) => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const rows = (data?.bots ?? []).filter((bot) => matches(filter, bot.kind));
   // The chosen bot stays in view even when it is past the first rows.
   const cut = rows.findIndex((bot) => bot.bot === selected) >= SHOWN;
-  const shown = all || cut ? rows : rows.slice(0, SHOWN);
+  const shown = cut ? rows : rows.slice(0, SHOWN);
+  const needle = query.trim().toLowerCase();
+  const found = needle
+    ? rows.filter((bot) =>
+        `${bot.bot} ${bot.operatorLabel}`.toLowerCase().includes(needle),
+      )
+    : rows;
+  const gridColumns = columns(data?.range.to ?? "");
   return (
     <Panel labelledBy="crawler-bots">
       <PanelHead
@@ -200,7 +213,7 @@ export function BotsPanel({
       ) : (
         <DataGrid
           label="Bots; open one to filter the page to it"
-          columns={columns(data?.range.to ?? "")}
+          columns={gridColumns}
           rows={shown}
           getRowId={(bot) => bot.bot}
           loading={loading ? 6 : false}
@@ -219,12 +232,55 @@ export function BotsPanel({
             <button
               type="button"
               className="o-btn o-btn-quiet o-sm"
-              onClick={() => setAll(!all)}
+              onClick={() => setOpen(true)}
             >
-              {all ? "Show fewer" : `Show all ${fmtCount(rows.length)}`}
+              View all {fmtCount(rows.length)}
             </button>
           ) : null}
         </footer>
+      ) : null}
+      {open ? (
+        <GlassDialog
+          title="Bots"
+          onClose={() => {
+            setOpen(false);
+            setQuery("");
+          }}
+          closeButton
+          size="wide"
+        >
+          <div className="o-viz-all">
+            <input
+              className="o-input"
+              type="search"
+              placeholder="Search bots"
+              aria-label="Search bots by name or operator"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              autoFocus
+            />
+            <div className="o-viz-all-list o-hubc-all-bots">
+              {found.length > 0 ? (
+                <DataGrid
+                  label="Every bot; open one to filter the page to it"
+                  columns={gridColumns}
+                  rows={found}
+                  getRowId={(bot) => bot.bot}
+                  currentRowId={selected}
+                  onRowOpen={(bot) => {
+                    onSelect(bot.bot);
+                    setOpen(false);
+                    setQuery("");
+                  }}
+                />
+              ) : (
+                <p className="o-viz-rank-empty">
+                  No bot matches “{query.trim()}”.
+                </p>
+              )}
+            </div>
+          </div>
+        </GlassDialog>
       ) : null}
     </Panel>
   );

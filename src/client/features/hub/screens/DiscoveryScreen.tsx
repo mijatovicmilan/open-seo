@@ -3,8 +3,8 @@ import { CompassIcon } from "@phosphor-icons/react";
 import { Seg } from "@/client/components/optic";
 import { DISCOVERY_RANGES } from "@/types/schemas/hub-discovery";
 import { HubScreen } from "../HubScreen";
-import { SourceChips } from "../discovery/SourceChips";
 import { hubSourcesOptions } from "../hubQueries";
+import { SourceChips } from "../SourceChips";
 import { InboxPanel } from "../discovery/InboxPanel";
 import { PageDrawer } from "../discovery/PageDrawer";
 import { PagesPanel } from "../discovery/PagesPanel";
@@ -100,7 +100,7 @@ export function DiscoveryScreen({
       icon={CompassIcon}
       freshness={
         pages.isError && !pages.data ? undefined : (
-          <SourceChips data={pages.data} />
+          <SourceChips sources={pages.data?.freshness.sources} />
         )
       }
       actions={

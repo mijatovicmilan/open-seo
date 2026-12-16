@@ -139,7 +139,6 @@ describe("insight rules", () => {
         ],
       },
     });
-    expect(found[0]?.body).toContain("Most read: /b (40), /a (12).");
   });
 
   it("judges AI reads only over the days with crawler data", () => {

@@ -1,6 +1,7 @@
 import { sort } from "remeda";
 import {
   MONITORING_OPERATOR,
+  OTHER_OPERATOR_ID,
   operatorLabel,
   PROBABLY_AI_OPERATOR,
   type BotRole,
@@ -42,11 +43,18 @@ export function crawlerKind(role: BotRole, operator: string): CrawlerKind {
   return operator === PROBABLY_AI_OPERATOR ? "probably_ai" : "other";
 }
 
+/** AI reads, as the overview and Flow count them: the declared AI kinds.
+ *  Bots that only look like AI are counted apart. */
+function isAiRead(kind: CrawlerKind): boolean {
+  return kind !== "probably_ai" && AI_KINDS.includes(kind);
+}
+
 type Row = Awaited<ReturnType<typeof CrawlersRepository.dailyRows>>[number];
 
 type Totals = {
   requests: number;
   ai: number;
+  probablyAi: number;
   search: number;
   errors: number;
   verified: number;
@@ -55,17 +63,28 @@ type Totals = {
 };
 
 function emptyTotals(): Totals {
-  return { requests: 0, ai: 0, search: 0, errors: 0, verified: 0, pages: 0 };
+  return {
+    requests: 0,
+    ai: 0,
+    probablyAi: 0,
+    search: 0,
+    errors: 0,
+    verified: 0,
+    pages: 0,
+  };
 }
 
 function inSubset(subset: Subset, kind: CrawlerKind): boolean {
-  if (subset === "ai") return AI_KINDS.includes(kind);
+  if (subset === "ai") return isAiRead(kind);
   if (subset === "search") return kind === "search_engine";
   return true;
 }
 
+/** Bots no list names (operator "other") go straight to the "Other"
+ *  series, so it is not shown twice under two names. */
 function groupKey(grouping: CrawlerGrouping, row: Row, kind: CrawlerKind) {
   if (grouping === "kind") return kind;
+  if (row.operator === OTHER_OPERATOR_ID) return OTHER_SERIES;
   return grouping === "operator" ? row.operator : row.bot;
 }
 
@@ -77,7 +96,8 @@ function groupLabel(grouping: CrawlerGrouping, key: string): string {
 
 function addTo(totals: Totals, row: Row, kind: CrawlerKind) {
   totals.requests += row.requests;
-  if (AI_KINDS.includes(kind)) totals.ai += row.requests;
+  if (isAiRead(kind)) totals.ai += row.requests;
+  if (kind === "probably_ai") totals.probablyAi += row.requests;
   if (kind === "search_engine") totals.search += row.requests;
   if (row.statusClass === "4xx" || row.statusClass === "5xx") {
     totals.errors += row.requests;
@@ -329,16 +349,17 @@ function pickSeries(rows: Row[]) {
           .map(([id, total]) => ({ key: id.slice(prefix.length), total })),
         (a, b) => b.total - a.total,
       );
+      const named = ranked.filter((entry) => entry.key !== OTHER_SERIES);
       // Kinds are few and fixed; operators and bots past the top share.
-      const limit = grouping === "kind" ? ranked.length : TOP;
-      const top = ranked.slice(0, limit);
+      const limit = grouping === "kind" ? named.length : TOP;
+      const top = named.slice(0, limit);
       for (const entry of top) shown.add(`${prefix}${entry.key}`);
       series[subset][grouping] = [
         ...top.map((entry) => ({
           key: entry.key,
           label: groupLabel(grouping, entry.key),
         })),
-        ...(ranked.length > limit
+        ...(ranked.length > top.length
           ? [{ key: OTHER_SERIES, label: "Other" }]
           : []),
       ];
@@ -353,7 +374,7 @@ function aiOperators(current: Row[], visits: Map<string, number>) {
   const aiCrawls = new Map<string, number>();
   for (const row of current) {
     const kind = crawlerKind(row.role, row.operator);
-    if (!AI_KINDS.includes(kind) || kind === "probably_ai") continue;
+    if (!isAiRead(kind)) continue;
     aiCrawls.set(
       row.operator,
       (aiCrawls.get(row.operator) ?? 0) + row.requests,

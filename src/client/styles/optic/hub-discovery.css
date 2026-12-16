@@ -1,39 +1,9 @@
 /* Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
-   source chips under the title, the pages panel (counts that filter,
-   problem chips, the table's two-line numbers and status pills), the page
-   drawer's sections and the inbox cards. */
+   pages panel (counts that filter, problem chips, the table's two-line
+   numbers and status pills), the page drawer's sections and the inbox
+   cards. */
 
-/* ═══════════════ Header ═══════════════ */
-/* One line at every width, so the chips never take more room than their
-   ghost did: under 720px one chip stands for them all. */
-.o-disc-srcs {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 20px;
-  overflow: hidden;
-}
-.o-disc-src {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  line-height: 20px;
-  white-space: nowrap;
-}
-.o-disc-src-all {
-  display: none;
-}
-@media (max-width: 720px) {
-  .o-disc-src {
-    display: none;
-  }
-  .o-disc-src-all {
-    display: inline-flex;
-  }
-}
-:is(.o-disc-src, .o-disc-pill, .o-disc-issue, .o-disc-sev) > i {
+:is(.o-disc-pill, .o-disc-issue, .o-disc-sev) > i {
   flex: none;
   width: 6px;
   height: 6px;
@@ -60,12 +30,13 @@
     -1px 0 0 var(--o-line),
     0 -1px 0 var(--o-line);
 }
+/* The label, number and share lines are the KPI tiles' (hub-viz.css). */
 .o-disc-tiles button {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   width: 100%;
-  padding: 14px var(--o-pad) 12px;
+  padding: 16px var(--o-pad) 14px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -87,38 +58,9 @@
   background: var(--o-sel);
   box-shadow: inset 0 -2px 0 var(--o-accent-line);
 }
-.o-disc-tile-label {
-  overflow: hidden;
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  font-weight: 500;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.o-disc-tile-value {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.o-disc-tile-value.o-nil {
-  color: var(--o-ink-3);
-}
-.o-disc-tile-value small {
-  color: var(--o-ink-3);
-  font-size: var(--o-t-xs);
-  font-weight: 400;
-  letter-spacing: 0;
-}
 @container (max-width: 640px) {
   .o-disc-tiles {
-    grid-template-columns: repeat(5, minmax(116px, 1fr));
+    grid-template-columns: repeat(5, minmax(152px, 1fr));
     overflow-x: auto;
     scrollbar-width: none;
   }

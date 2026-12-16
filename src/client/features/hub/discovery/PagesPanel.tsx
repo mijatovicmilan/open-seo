@@ -66,6 +66,7 @@ export function PagesPanel({
     crawlersFrom: crawlersSince(data),
     previous: data?.previous ?? null,
     days: view.days,
+    rows: data?.pages ?? null,
   });
   const query = view.q.trim().toLowerCase();
 

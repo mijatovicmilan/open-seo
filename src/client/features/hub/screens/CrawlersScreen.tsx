@@ -23,7 +23,6 @@ import {
   crawlerPagesOptions,
 } from "../crawlers/crawlerQueries";
 import { PagesPanel } from "../crawlers/PagesPanel";
-import { useSourceChips } from "../index/SourceChips";
 import { FilterChips, useHubFilters } from "../viz/useHubFilters";
 
 // Seenly growth hub: the Crawlers screen, after Cloudflare's AI Crawl
@@ -180,7 +179,6 @@ export function CrawlersScreen({
   view: CrawlersView;
   onView: (next: Partial<CrawlersView>) => void;
 }) {
-  const chips = useSourceChips(projectId, "crawlers");
   return (
     <HubScreen
       projectId={projectId}
@@ -188,7 +186,6 @@ export function CrawlersScreen({
       title="Crawlers"
       description="Which search engines and AI crawlers read which pages, and what they got back."
       icon={RobotIcon}
-      freshness={chips}
     >
       {() => (
         <CrawlersContent projectId={projectId} view={view} onView={onView} />

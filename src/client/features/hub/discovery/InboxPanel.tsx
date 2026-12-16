@@ -122,9 +122,15 @@ export function InboxPanel({
               label: (
                 <>
                   {TAB_LABEL[value]}
-                  <span className="o-disc-tab-n o-tnum">
-                    {data ? fmtInt(lists[value].length) : ""}
-                  </span>
+                  {data ? (
+                    <>
+                      {/* "Open, 2" to a screen reader, not "Open2". */}
+                      <span className="o-sr">, </span>
+                      <span className="o-disc-tab-n o-tnum">
+                        {fmtInt(lists[value].length)}
+                      </span>
+                    </>
+                  ) : null}
                 </>
               ),
             }))}

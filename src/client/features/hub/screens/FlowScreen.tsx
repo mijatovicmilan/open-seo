@@ -10,18 +10,19 @@ import type {
   FlowViewChannel,
 } from "@/types/schemas/hub-flow";
 import { HubScreen } from "../HubScreen";
-import { FlowFunnel } from "../flow/FlowFunnel";
 import { FlowPagesPanel } from "../flow/FlowPagesPanel";
 import { flowOptions, type Flow } from "../flow/flowQueries";
+import { FlowStages } from "../flow/FlowStages";
 import { biggestDropOff, viewSteps } from "../flow/flowView";
-import { STEP_DETAILS_ID, StepDetails } from "../flow/StepDetails";
+import { StageDrawer } from "../flow/StageDrawer";
+import { shortDay } from "../discovery/discoveryQueries";
 
 // Seenly growth hub: the Flow screen, the site's path from being found to
-// paying. The funnel first (each step's number, change, the share that
-// moves on and its sources), with the biggest drop-off in a sentence; the
-// top pages with their own flow, each opening its Discovery drawer; then
-// the open step's details, last because their height depends on the step.
-// Range, channel and open step live in the URL.
+// paying. The stages as bars (each stage's number, change, the share that
+// moved on and what dropped), with the biggest drop in a sentence above;
+// the top pages with their own flow, each opening its Discovery drawer; a
+// stage opens its own drawer. Range, channel and open stage live in the
+// URL.
 
 type FlowView = {
   days: FlowRange;
@@ -69,43 +70,35 @@ function FlowContent({
   const flow = result?.value;
   const steps = flow ? viewSteps(flow.steps, view.channel) : undefined;
   const drop = steps ? biggestDropOff(steps) : null;
-  const selected = view.step ?? drop?.id ?? "found";
-  const index = steps ? steps.findIndex((step) => step.id === selected) : 0;
   return (
     <div className="space-y-4">
-      <FlowFunnel
+      <FlowStages
+        projectId={projectId}
+        steps={steps}
+        drop={drop}
+        days={view.days}
+        channel={view.channel}
+        onView={onView}
+      />
+      <FlowPagesPanel projectId={projectId} flow={flow} days={view.days} />
+      <StageDrawer
         projectId={projectId}
         flow={flow}
         steps={steps}
-        drop={drop}
-        selected={selected}
+        open={view.step}
         days={view.days}
-        channel={view.channel}
-        onView={(next) => {
-          onView(next);
-          // The details sit under the pages, so bring them into view.
-          if (next.step) {
-            requestAnimationFrame(() =>
-              document
-                .getElementById(STEP_DETAILS_ID)
-                ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-            );
-          }
-        }}
-      />
-      <FlowPagesPanel projectId={projectId} flow={flow} days={view.days} />
-      <StepDetails
-        projectId={projectId}
-        flow={flow}
-        step={steps?.[index]}
-        index={index}
+        onClose={() => onView({ step: null })}
       />
     </div>
   );
 }
 
-/** The sources the flow reads, and when the stalest of them synced. */
-function flowFreshness(flow: Flow | undefined): string | null {
+/** "Nov 19 – Dec 16 vs Oct 22 – Nov 18 · 11 sources, Search Console
+ *  synced yesterday": the range and the stalest source, every source in
+ *  the title. */
+function flowFreshness(
+  flow: Flow | undefined,
+): { text: string; title: string } | null {
   if (!flow) return null;
   const sources = new Map<string, Flow["steps"][number]["sources"][number]>();
   for (const step of flow.steps) {
@@ -116,12 +109,21 @@ function flowFreshness(flow: Flow | undefined): string | null {
     }
   }
   const list = [...sources.values()];
-  if (list.length === 0) return null;
+  const { current, previous } = flow.ranges;
+  const now = current.visits ?? current.crawls;
+  const before = previous.visits ?? previous.crawls;
+  const range =
+    now && before
+      ? `${shortDay(now.start)} – ${shortDay(now.end)} vs ${shortDay(before.start)} – ${shortDay(before.end)}`
+      : `Last ${flow.days} days`;
+  if (list.length === 0) return { text: range, title: range };
   const stalest = list.reduce((a, b) =>
     (a.lastSuccessAt ?? "") <= (b.lastSuccessAt ?? "") ? a : b,
   );
-  const named = listNames(list.map((source) => source.label));
-  return `From ${named}. Stalest: ${stalest.label}, synced ${formatRelativeTime(stalest.lastSuccessAt ?? "")}.`;
+  return {
+    text: `${range} · ${list.length} sources, oldest sync ${stalest.label} ${formatRelativeTime(stalest.lastSuccessAt ?? "")}`,
+    title: `From ${listNames(list.map((source) => source.label))}. Each source counts its own days.`,
+  };
 }
 
 export function FlowScreen({
@@ -147,8 +149,11 @@ export function FlowScreen({
       freshness={
         // A ghost holds the lines while the flow loads.
         freshness || query.isPending ? (
-          <span className="block min-h-8 text-xs leading-4 text-(--o-ink-2) max-md:min-h-16">
-            {freshness ?? (
+          <span
+            className="block min-h-4 text-xs leading-4 text-(--o-ink-2) max-md:min-h-8"
+            title={freshness?.title}
+          >
+            {freshness?.text ?? (
               <span className="o-ghost" style={{ width: "min(420px, 80%)" }} />
             )}
           </span>

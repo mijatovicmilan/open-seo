@@ -3,7 +3,7 @@ import { FLOW_STEPS } from "@/types/schemas/hub-flow";
 import type { Flow, FlowStep } from "../flow/flowQueries";
 import type { HubSource } from "../hubQueries";
 import { checklist, sourceHealth } from "./overviewHealth";
-import { flowKpis } from "./overviewModel";
+import { overviewTiles } from "./overviewModel";
 
 function step(over: Partial<FlowStep> & Pick<FlowStep, "id">): FlowStep {
   return {
@@ -84,27 +84,14 @@ const metric = (
   previous,
 });
 
-describe("flowKpis", () => {
-  it("adds Google and Bing clicks, gives the AI share, and says why a number is missing", () => {
-    const kpis = flowKpis(
+describe("overviewTiles", () => {
+  it("adds Google and Bing clicks, and turns a missing number into its fix", () => {
+    const tiles = overviewTiles(
       flow(
-        step({
-          id: "visited",
-          value: 70,
-          previous: 11,
-          byChannel: {
-            current: { ai: 20, google: 11, bing: 0, direct: 35, other: 4 },
-            previous: { ai: 0, google: 0, bing: 0, direct: 11, other: 0 },
-          },
-        }),
         step({
           id: "shown",
           value: 2068,
-          metrics: [
-            metric("google_clicks", 8, 1),
-            metric("bing_clicks", 2, 0),
-            metric("ai_impressions", 5, 0),
-          ],
+          metrics: [metric("google_clicks", 8, 1), metric("bing_clicks", 2, 0)],
         }),
         step({
           id: "signed_up",
@@ -112,23 +99,24 @@ describe("flowKpis", () => {
           previous: null,
           empty: {
             reason: "No account_created event yet.",
-            fix: "Send account_created with the click_id from the app",
-            href: "#google-analytics",
+            fix: "Send account_created",
+            href: "#attribution",
           },
         }),
       ),
+      null,
+      (href) => `/settings${href}`,
     );
-    const byId = Object.fromEntries(kpis.map((kpi) => [kpi.id, kpi]));
-    expect(byId.visitors?.detail).toBe("29% from AI assistants");
+    const byId = Object.fromEntries(tiles.map((tile) => [tile.id, tile]));
     expect(byId.search).toMatchObject({
-      value: "10",
-      detail: "2,068 impressions",
+      value: 10,
+      delta: { current: 10, previous: 1 },
+      footer: "2,068 impr.",
     });
-    expect(byId.search?.change?.text).toBe("+9");
     expect(byId.signups).toMatchObject({
       value: null,
-      change: null,
-      empty: { reason: "No account_created event yet." },
+      state: "notConnected",
+      cta: { label: "Send account_created", href: "/settings#attribution" },
     });
   });
 });

@@ -298,6 +298,21 @@ upstream's version and re-apply the marked lines (each carries a
     2 days by cadence; Refresh now right there), waiting, connected, or not
     connected with what it would add. The Sources list uses the same
     words (`hubStatus.ts`).
+  - **Hub charts** (`src/client/features/hub/viz/`, API in its `README.md`,
+    styles and chart tokens `--o-chart-1..8`, `--o-chart-prev`,
+    `--o-seq-1..5` in `optic/hub-viz.css`): the KPI board (tiles and the
+    selected tile's trend in one panel), the area/line trend chart
+    (previous period grey, unfinished days dashed, annotations), rank lists
+    with share bars, countries with flags and a lazy world map (`d3-geo`,
+    `topojson-client`, `world-atlas` 110m), breakdown cards, source states
+    and click-to-filter in the URL (`?f=country:RS`). The dashboard's trend
+    cards use its `Sparkline`. **Breakdowns**: `hub_traffic_dims_daily`
+    (PostHog sessions by country, device, browser and OS per day) and
+    `hub_store_territory_daily` (store metrics per territory per day), with
+    writers in `breakdowns/BreakdownsRepository.ts`; `getHubBreakdowns`
+    (`src/serverFunctions/hub-breakdowns.ts`) reads them and Search
+    Console's stored country and device segments for a range and the one
+    before. Country codes for both sides are in `src/shared/countryCodes.ts`.
 
 Our own files:
 
@@ -340,6 +355,7 @@ Our own files:
   `src/serverFunctions/hub.ts` and `hub-*.ts`, `src/types/schemas/hub.ts`
   and `hub-*.ts`,
   `src/client/features/hub/`, `src/client/styles/optic/hub.css`,
+  `src/client/styles/optic/hub-viz.css`, `src/shared/countryCodes.ts`,
   `src/routes/_app/p/$projectId/discovery.tsx`, `flow.tsx`, `crawlers.tsx`,
   `indexing.tsx`, `traffic.tsx`, `stores.tsx`, `revenue.tsx`, `quality.tsx`
 - Bing: `src/db/bing.schema.ts` (+ `src/db/pg/` mirror),
@@ -351,13 +367,14 @@ Our own files:
   `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`,
   `0080_fork_dataforseo_settings.sql`, `0081_fork_gsc_settled_through.sql`,
   `0082_fork_gsc_newest_hour.sql`, `0084_fork_bing_webmaster.sql`,
-  `0085_fork_bing_daily.sql`, `0092_fork_growth_hub.sql` and
+  `0085_fork_bing_daily.sql`, `0092_fork_growth_hub.sql`,
+  `0093_fork_hub_breakdowns.sql` and
   `drizzle/pg/0026_fork_outreach_gsc.sql`
   … `0029_fork_analytics_source.sql`, `0056_fork_dataforseo_usage.sql`,
   `0057_fork_outreach_smtp_login.sql`, `0058_fork_dataforseo_settings.sql`,
   `0059_fork_gsc_settled_through.sql`, `0060_fork_gsc_newest_hour.sql`,
   `0062_fork_bing_webmaster.sql`, `0063_fork_bing_daily.sql`,
-  `0070_fork_growth_hub.sql`, with their
+  `0070_fork_growth_hub.sql`, `0071_fork_hub_breakdowns.sql`, with their
   snapshots (`drizzle/sqlite/meta/0077–0087_snapshot.json`,
   `drizzle/pg/meta/0055–0065_snapshot.json`)
 
@@ -454,7 +471,8 @@ migrations by file name; installs already have ours applied as
 `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`, `0080_fork_dataforseo_settings.sql`,
 `0081_fork_gsc_settled_through.sql`, `0082_fork_gsc_newest_hour.sql`,
 `0084_fork_bing_webmaster.sql`, `0085_fork_bing_daily.sql` and
-`0092_fork_growth_hub.sql`, added after the last merge). So:
+`0092_fork_growth_hub.sql` and `0093_fork_hub_breakdowns.sql`, added after
+the last merge). So:
 
 1. Never rename our SQL files. Upstream files that share a number (upstream's
    own `0048_…` and later) still apply, because the names differ.
@@ -473,7 +491,9 @@ migrations by file name; installs already have ours applied as
 
 Last merge: upstream `e00d5d6a` (v0.1.35) on 2026-12-15 (D1 upstream through
 0080, ours idx 81–91; PG upstream through 0058, ours idx 59–69). Added since:
-`0092_fork_growth_hub` (D1 idx 92) and `0070_fork_growth_hub` (PG idx 70).
+`0092_fork_growth_hub` (D1 idx 92) and `0070_fork_growth_hub` (PG idx 70),
+`0093_fork_hub_breakdowns` (D1 idx 93) and `0071_fork_hub_breakdowns` (PG idx
+71).
 
 ## Running it
 

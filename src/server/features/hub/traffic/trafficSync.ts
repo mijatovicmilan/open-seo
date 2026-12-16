@@ -246,40 +246,55 @@ export async function syncPosthogTraffic(
     signups += accounts.length;
   }
 
-  for (const window of windows(
-    startAfter(state.dimsThrough),
-    today,
-    DIMS_WINDOW_DAYS,
-  )) {
-    const rows = await read(
-      {
-        credential: source.credential,
-        posthogProjectId: source.posthogProjectId,
-        window,
-        query: DIMS_QUERY,
-      },
-      dimRow,
+  // The breakdowns are extra: a read that hits the row cap or fails keeps
+  // the visits stored above, and the next run reads the dims again from
+  // the last window that was stored.
+  let dimsThrough = state.dimsThrough;
+  let dimsSkipped = false;
+  try {
+    for (const window of windows(
+      startAfter(state.dimsThrough),
+      today,
+      DIMS_WINDOW_DAYS,
+    )) {
+      const rows = await read(
+        {
+          credential: source.credential,
+          posthogProjectId: source.posthogProjectId,
+          window,
+          query: DIMS_QUERY,
+        },
+        dimRow,
+      );
+      const dims = foldDimRows(
+        rows.map(([date, host, dimension, value, s, v]) => ({
+          date,
+          host,
+          dimension,
+          value,
+          sessions: s,
+          visitors: v,
+        })),
+        project.domain,
+      );
+      await BreakdownsRepository.replaceTrafficDims(project.id, dims, window);
+      rowsWritten += dims.length;
+      dimsThrough = window.end;
+    }
+  } catch (error) {
+    if (error instanceof HubSetupError) throw error;
+    dimsSkipped = true;
+    console.warn(
+      `[hub] posthog_traffic breakdowns skipped for project ${project.id}:`,
+      error,
     );
-    const dims = foldDimRows(
-      rows.map(([date, host, dimension, value, s, v]) => ({
-        date,
-        host,
-        dimension,
-        value,
-        sessions: s,
-        visitors: v,
-      })),
-      project.domain,
-    );
-    await BreakdownsRepository.replaceTrafficDims(project.id, dims, window);
-    rowsWritten += dims.length;
   }
-  await ctx.saveState({ through: today, dimsThrough: today });
+  await ctx.saveState({ through: today, dimsThrough });
 
   const days = (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1;
   return {
     rowsWritten,
     dataThrough: newest,
-    message: `${formatCount(sessions)} sessions over ${formatCount(days)} days, ${formatCount(clicks)} clicks with a click_id, ${formatCount(signups)} signups`,
+    message: `${formatCount(sessions)} sessions over ${formatCount(days)} days, ${formatCount(clicks)} clicks with a click_id, ${formatCount(signups)} signups${dimsSkipped ? "; country, device and browser breakdowns skipped this run" : ""}`,
   };
 }

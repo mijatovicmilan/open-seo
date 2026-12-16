@@ -79,7 +79,10 @@ export function DrawerCrawls({ data }: { data: DiscoveryPageData }) {
               key: kind.kind,
               label: KIND_LABEL[kind.kind],
               value: kind.requests,
-              sub: errorsOf(kind.errors),
+              sub:
+                kind.kind === "probably_ai"
+                  ? "not in AI"
+                  : errorsOf(kind.errors),
             }))}
           />
         ) : (

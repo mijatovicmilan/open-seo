@@ -1,8 +1,10 @@
 import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
-import type {
-  CrawlerGrouping,
-  CrawlerKind,
+import { InfoTip } from "@/client/features/dashboard/parts";
+import {
+  UNCONFIRMED_AI_NOTE,
+  type CrawlerGrouping,
+  type CrawlerKind,
 } from "@/types/schemas/hub-crawlers";
 import { fmtCount, fmtDay, fmtPercent, fmtShare } from "../viz/format";
 import { KpiBoard, type KpiTile } from "../viz/KpiBoard";
@@ -226,15 +228,15 @@ export function CrawlerBoard({
       footer:
         totals.probablyAi > 0 ? (
           <span
-            title={`${fmtShare(totals.ai, totals.requests)} of requests. Not counted: ${fmtCount(totals.probablyAi)} requests from bots that only look like AI.`}
+            title={`${fmtShare(totals.ai, totals.requests)} of requests. Not in this total: ${fmtCount(totals.probablyAi)} requests from unconfirmed AI bots.`}
           >
-            {fmtShare(totals.ai, totals.requests)} ·{" "}
-            {fmtCount(totals.probablyAi)} probably AI
+            {fmtShare(totals.ai, totals.requests)} · +
+            {fmtCount(totals.probablyAi)} unconfirmed, not counted
           </span>
         ) : (
           `${fmtShare(totals.ai, totals.requests)} of requests`
         ),
-      info: "AI training, AI search and AI user fetches: the AI reads the overview counts. Bots that only look like AI are counted apart, as probably AI.",
+      info: `AI training, AI search and AI user fetches: the AI reads the overview counts. Unconfirmed AI is kept outside this total: ${UNCONFIRMED_AI_NOTE}`,
       color: KIND_COLOR.ai_search,
       trend: grouped("ai", (t) => t.ai),
     },
@@ -316,6 +318,14 @@ export function CrawlerBoard({
           <p className="o-hubc-foot">
             No changes: the {data.range.days} days before are not stored
             (Cloudflare keeps 31 days). The 7-day range compares.
+          </p>
+        ) : null}
+        {data.totals.probablyAi > 0 ? (
+          <p className="o-hubc-foot">
+            Unconfirmed AI is outside the AI crawlers total.{" "}
+            <InfoTip label="About unconfirmed AI">
+              {UNCONFIRMED_AI_NOTE}
+            </InfoTip>
           </p>
         ) : null}
       </KpiBoard>

@@ -14,7 +14,7 @@ import { AI_CHANNEL } from "@/types/schemas/hub-traffic";
 import { hubConnector } from "../connectors";
 import { CrawlersRepository } from "../crawlers/CrawlersRepository";
 import { crawlerKind } from "../crawlers/CrawlersService";
-import { addDays, utcDay, utcDaysBefore } from "../hubDb";
+import { addDays, settledSearchEnd, utcDay, utcDaysBefore } from "../hubDb";
 import { GscAiRepository } from "../index/GscAiRepository";
 import { IndexService } from "../index/IndexService";
 import {
@@ -156,7 +156,7 @@ export type DiscoveryFreshness = {
 };
 
 /** Which sources are connected, and how fresh each one is. */
-export async function loadSources(project: HubProject) {
+export async function loadSources(project: HubProject, now: Date) {
   const [all, gscState, gscBounds] = await Promise.all([
     HubConnectorService.getSources(project.id, project.organizationId),
     GscHistoryRepository.getSyncState(project.id),
@@ -207,8 +207,12 @@ export async function loadSources(project: HubProject) {
   return {
     sources,
     freshness,
-    searchThrough: gscState?.settledThrough ?? gscBounds.newest,
-    searchNewest: gscBounds.newest,
+    /** Search Console's last counted day, as on Flow and the breakdowns. */
+    searchThrough: settledSearchEnd(
+      gscBounds.newest,
+      gscState?.settledThrough,
+      now,
+    ),
   };
 }
 
@@ -231,8 +235,8 @@ export async function loadPages(project: HubProject, days: number, now: Date) {
   const utcFrom = utcDaysBefore(now, days - 1);
   const utcTo = utcDay(now);
 
-  const context = await loadSources(project);
-  const searchEnd = context.searchNewest;
+  const context = await loadSources(project, now);
+  const searchEnd = context.searchThrough;
   const [
     index,
     botRoles,

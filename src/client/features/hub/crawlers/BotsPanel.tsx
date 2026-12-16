@@ -12,6 +12,7 @@ import {
 } from "@/client/components/optic";
 import { OTHER_OPERATOR_ID } from "@/shared/trafficSources";
 import type { CrawlerKind } from "@/types/schemas/hub-crawlers";
+import { UNCONFIRMED_AI_NOTE } from "@/types/schemas/hub-crawlers";
 import { fmtCount, fmtShare } from "../viz/format";
 import { Sparkline } from "../viz/Sparkline";
 import {
@@ -87,11 +88,7 @@ function columns(today: string): GridColumn<CrawlerBotRow>[] {
         <span
           className="o-hubc-pill"
           style={cssVars({ "--c": KIND_COLOR[bot.kind] })}
-          title={
-            bot.kind === "probably_ai"
-              ? "Its user agent or Cloudflare's category points to AI, but no list says who runs it."
-              : undefined
-          }
+          title={bot.kind === "probably_ai" ? UNCONFIRMED_AI_NOTE : undefined}
         >
           {KIND_LABEL[bot.kind]}
         </span>

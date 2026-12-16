@@ -40,7 +40,9 @@ export function DashboardSearch({
   );
   if (loading)
     return (
-      <DashPanel id="search" title="Search" wide>
+      // Held at the loaded card's height, so nothing below it moves when
+      // the cards and chart land.
+      <DashPanel id="search" title="Search" wide className="o-dash-search-hold">
         <div className="o-dash-body" aria-busy>
           <div className="o-dash-stats">
             {[64, 56, 72, 48].map((width, index) => (

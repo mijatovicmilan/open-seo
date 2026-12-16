@@ -72,13 +72,18 @@ export function FlowStrip({
               <span
                 className={cn(
                   "o-ovw-conv",
-                  drop && into?.from === drop.id && "o-bad",
+                  // A ratio across units is never good or bad.
+                  drop && into?.from === drop.id && !into.ratio && "o-bad",
                 )}
-                title={into ? `${pct(into.share)} ${into.label}` : undefined}
+                title={
+                  into
+                    ? `${pct(into.share)} ${into.label}${into.ratio ? ". A ratio between different units, not people moving on." : ""}`
+                    : undefined
+                }
               >
                 {index === 0 || !steps ? null : into ? (
                   <>
-                    <CaretRightIcon aria-hidden />
+                    {into.ratio ? null : <CaretRightIcon aria-hidden />}
                     {pct(into.share)}
                   </>
                 ) : (

@@ -1,3 +1,4 @@
+import type { FlowChannel } from "@/types/schemas/hub-flow";
 import { AI_CHANNEL, UNKNOWN_CHANNEL } from "@/types/schemas/hub-traffic";
 
 // Seenly growth hub, charts (fork feature, see FORK-CHANGES.md): the
@@ -40,4 +41,32 @@ const LABELS: Record<string, string> = {
 export function channelLabel(channel: string): string {
   if (!channel) return LABELS[UNKNOWN_CHANNEL] ?? channel;
   return LABELS[channel] ?? channel.charAt(0) + channel.slice(1).toLowerCase();
+}
+
+/** Flow's channels (search split by engine) in the same names and
+ *  colours: every search engine wears Search's colour. */
+const FLOW_CHANNELS: Record<FlowChannel, { label: string; color: string }> = {
+  ai: { label: channelLabel(AI_CHANNEL), color: channelColor(AI_CHANNEL) },
+  google: { label: "Google search", color: channelColor("Organic Search") },
+  bing: { label: "Bing search", color: channelColor("Organic Search") },
+  other_search: {
+    label: "Other search",
+    color: channelColor("Organic Search"),
+  },
+  direct: { label: channelLabel("Direct"), color: channelColor("Direct") },
+  referral_social: {
+    label: "Referral and social",
+    color: channelColor("Referral"),
+  },
+  other: { label: OTHER_CHANNEL, color: OTHER_COLOR },
+  unknown: { label: channelLabel(UNKNOWN_CHANNEL), color: OTHER_COLOR },
+};
+
+/** A Flow channel's name and colour, or null for any other key. */
+export function flowChannel(
+  key: string,
+): { label: string; color: string } | null {
+  return Object.hasOwn(FLOW_CHANNELS, key)
+    ? FLOW_CHANNELS[key as FlowChannel]
+    : null;
 }

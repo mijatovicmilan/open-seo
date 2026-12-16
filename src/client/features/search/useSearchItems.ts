@@ -10,6 +10,7 @@ import {
   PlugsConnectedIcon,
   TrayIcon,
 } from "@phosphor-icons/react";
+import { fmtInt } from "@/client/components/optic";
 import { getProjectNavGroups } from "@/client/navigation/items";
 import { hubSourcesOptions } from "@/client/features/hub/hubQueries";
 import {
@@ -86,7 +87,9 @@ export function useSearchItems(projectId: string, open: boolean) {
       kind: "page",
       title: row.path,
       context: "Discovery",
-      meta: row.visits.total ? `${row.visits.total} visits` : undefined,
+      meta: row.visits.total
+        ? `${fmtInt(row.visits.total)} ${row.visits.total === 1 ? "visit" : "visits"}`
+        : undefined,
       href: `${p}/discovery?page=${encodeURIComponent(row.path)}`,
       icon: FileTextIcon,
     });

@@ -50,7 +50,12 @@ const DROPPED: Partial<Record<FlowStepId, Dropped>> = {
   indexed: {
     title: "Indexed, no search impressions",
     valueHead: "Crawls",
-    pick: (page) => page.google === "indexed" && page.search.impressions === 0,
+    // The pages the stage's share counts: sitemap pages Google indexed,
+    // over the same search days, so the two numbers always agree.
+    pick: (page) =>
+      page.inSitemap &&
+      page.google === "indexed" &&
+      page.search.impressions === 0,
     value: (page) => page.crawl.total,
   },
   shown: {

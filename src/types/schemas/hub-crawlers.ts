@@ -25,11 +25,15 @@ export const KIND_LABEL: Record<CrawlerKind, string> = {
   ai_search: "AI search",
   user_fetch: "AI user fetch",
   training: "AI training",
-  probably_ai: "Probably AI",
+  probably_ai: "Unconfirmed AI",
   other: "Other bots",
 };
 
-/** AI reads: the confirmed AI kinds, without "probably AI". Every screen's
+/** What "Unconfirmed AI" means, wherever the kind is named. */
+export const UNCONFIRMED_AI_NOTE =
+  "Bots whose user agent or Cloudflare category points to AI, but no list says who runs them. Not counted in the AI total.";
+
+/** AI reads: the confirmed AI kinds, without "unconfirmed AI". Every screen's
  *  AI crawl count (Overview, Crawlers, Flow, Discovery) uses this one set. */
 export const AI_READ_KINDS: ReadonlySet<CrawlerKind> = new Set([
   "training",

@@ -35,8 +35,9 @@
   --o-seq-4: light-dark(#2370cd, #84b9f3);
   --o-seq-5: light-dark(#0f4a96, #cce3fd);
   --o-seq-none: light-dark(rgba(20, 36, 52, 0.07), rgba(255, 255, 255, 0.06));
-  /* The soft bar behind a rank-list row. */
-  --o-viz-bar: light-dark(rgba(37, 125, 224, 0.1), rgba(51, 140, 237, 0.14));
+  /* The soft bar behind a rank-list row: faint, so where it ends inside
+     the label never reads as a cut. */
+  --o-viz-bar: light-dark(rgba(37, 125, 224, 0.07), rgba(51, 140, 237, 0.09));
   --o-viz-bar-on: light-dark(
     rgba(37, 125, 224, 0.18),
     rgba(51, 140, 237, 0.24)
@@ -219,15 +220,26 @@
 .o-viz-board-extra {
   padding: 0 var(--o-pad) 16px;
 }
+/* When the tiles wrap, the last row is filled: a lone or short last row's
+ * final tile spans what is left, so no empty cell sits beside it. */
 @container (max-width: 900px) {
   .o-viz-tiles[data-n="5"],
   .o-viz-tiles[data-n="6"] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .o-viz-tiles[data-n="5"] > .o-viz-tile:last-child {
+    grid-column: span 2;
+  }
 }
 @container (max-width: 600px) {
   .o-viz-tiles[data-n] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .o-viz-tiles[data-n] > .o-viz-tile:last-child {
+    grid-column: auto;
+  }
+  .o-viz-tiles[data-n] > .o-viz-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 

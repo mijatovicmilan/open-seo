@@ -31,6 +31,9 @@ import {
 // search numbers, problems first.
 
 const PAGE_SIZE = 25;
+/** Under this table width the Google state moves under the path (the
+ *  same width as the container query in hub-crawlers.css). */
+const NARROW = 480;
 const nil = <span className="o-nil">–</span>;
 
 type Filter = "all" | "problems" | "not_meant" | "unchecked";
@@ -220,22 +223,30 @@ export function IndexPagesPanel({
       id: "path",
       header: "Page",
       width: "minmax(120px, 1fr)",
+      // On a phone the Google column goes and its state sits under the
+      // path, so the path keeps the width to be read whole.
       cell: (row) => (
-        <Link
-          to="/p/$projectId/discovery"
-          params={{ projectId }}
-          search={{ page: row.path }}
-          className="o-hubi-path"
-          title={`${row.url}: open in Discovery`}
-        >
-          {row.path}
-        </Link>
+        <span className="o-hubi-cell">
+          <Link
+            to="/p/$projectId/discovery"
+            params={{ projectId }}
+            search={{ page: row.path }}
+            className="o-hubi-path"
+            title={`${row.url}: open in Discovery`}
+          >
+            {row.path}
+          </Link>
+          <span className="o-hubi-sub">
+            <GoogleCell page={row} />
+          </span>
+        </span>
       ),
     },
     {
       id: "google",
       header: "Google",
       width: "minmax(150px, 240px)",
+      hideBelow: NARROW,
       help: "URL Inspection's verdict, or why the page should not rank.",
       cell: (row) => <GoogleCell page={row} />,
     },
@@ -333,39 +344,43 @@ export function IndexPagesPanel({
         />
       ) : (
         <>
-          <DataGrid
-            label="Pages and their index state"
-            columns={columns}
-            rows={rows}
-            getRowId={(row) => row.path}
-            actionsWidth="72px"
-            rowActions={(row) => (
-              <>
-                <Btn
-                  variant="quiet"
-                  size="sm"
-                  className="o-icon-btn"
-                  aria-label={`Check ${row.path} again`}
-                  title="Check again with URL Inspection"
-                  pending={recheck.isPending && recheck.variables === row.path}
-                  icon={<ArrowClockwiseIcon aria-hidden />}
-                  onClick={() => recheck.mutate(row.path)}
-                />
-                {row.inspectionLink ? (
-                  <a
-                    href={row.inspectionLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`${btnClass("quiet", "sm")} o-icon-btn`}
-                    aria-label={`Open ${row.path} in Search Console`}
-                    title="Open the inspection in Search Console"
-                  >
-                    <ArrowSquareOutIcon aria-hidden />
-                  </a>
-                ) : null}
-              </>
-            )}
-          />
+          <div className="o-hubi-grid">
+            <DataGrid
+              label="Pages and their index state"
+              columns={columns}
+              rows={rows}
+              getRowId={(row) => row.path}
+              actionsWidth="72px"
+              rowActions={(row) => (
+                <>
+                  <Btn
+                    variant="quiet"
+                    size="sm"
+                    className="o-icon-btn"
+                    aria-label={`Check ${row.path} again`}
+                    title="Check again with URL Inspection"
+                    pending={
+                      recheck.isPending && recheck.variables === row.path
+                    }
+                    icon={<ArrowClockwiseIcon aria-hidden />}
+                    onClick={() => recheck.mutate(row.path)}
+                  />
+                  {row.inspectionLink ? (
+                    <a
+                      href={row.inspectionLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`${btnClass("quiet", "sm")} o-icon-btn`}
+                      aria-label={`Open ${row.path} in Search Console`}
+                      title="Open the inspection in Search Console"
+                    >
+                      <ArrowSquareOutIcon aria-hidden />
+                    </a>
+                  ) : null}
+                </>
+              )}
+            />
+          </div>
           <Pager page={current} pageCount={pageCount} onPage={setPage} />
         </>
       )}

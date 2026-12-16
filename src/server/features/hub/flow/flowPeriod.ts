@@ -8,7 +8,7 @@ import type { FlowChannel } from "@/types/schemas/hub-flow";
 import { CrawlersRepository } from "../crawlers/CrawlersRepository";
 import { crawlerKind } from "../crawlers/CrawlersService";
 import { AI_KINDS, pathOnSite } from "../discovery/discoveryPages";
-import { addDays, utcDay } from "../hubDb";
+import { addDays, settledSearchEnd, utcDay } from "../hubDb";
 import { GscAiRepository } from "../index/GscAiRepository";
 import type { RevenueRow } from "../revenue/RevenueRepository";
 import { StoresService } from "../stores/StoresService";
@@ -95,12 +95,16 @@ export async function loadSearchSeries(
     GscAiRepository.listDays(projectId, lookback),
     GscHistoryRepository.getSyncState(projectId),
   ]);
-  // Google's days end at its newest final day, as on Search Insights and
-  // the dashboard's Search panel (resolveInsightRange): a half-reported
-  // day is left out, so the numbers agree everywhere.
-  const settled = gscState?.settledThrough ?? addDays(utcDay(now), -3);
+  // Google's days end at its newest final day, as on Search Insights,
+  // Discovery and the breakdowns: a half-reported day is left out, so the
+  // numbers agree everywhere.
+  const settled = settledSearchEnd(
+    newestDay(google),
+    gscState?.settledThrough,
+    now,
+  );
   return {
-    google: google.filter((row) => row.date <= settled),
+    google: settled ? google.filter((row) => row.date <= settled) : [],
     bing,
     ai,
   };
@@ -206,7 +210,8 @@ function pageSum<T>(
 }
 
 /** Per page search rows: one page's numbers, or (the site's current
- *  range) which pages Google showed and every page's impressions. */
+ *  range) which pages Google showed and every page's Google impressions,
+ *  over the days Discovery's table counts. */
 function searchPages(
   projectId: string,
   perPage: boolean,
@@ -218,7 +223,7 @@ function searchPages(
     google && perPage
       ? GscHistoryRepository.aggregatePages(projectId, google, PAGE_LIMIT)
       : Promise.resolve([]),
-    bing && perPage
+    bing && onePage
       ? BingRepository.aggregateTerms(projectId, "page", bing, PAGE_LIMIT)
       : Promise.resolve([]),
     ai && onePage
@@ -332,14 +337,6 @@ export async function loadPeriod(
     tallyPage(
       pages,
       pathOnSite(row.page, site),
-      "impressions",
-      row.impressions,
-    );
-  }
-  for (const row of bingPages) {
-    tallyPage(
-      pages,
-      pathOnSite(row.term, site),
       "impressions",
       row.impressions,
     );

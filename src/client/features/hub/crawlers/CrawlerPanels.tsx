@@ -175,8 +175,8 @@ export function AiReadsPanel({
           </ul>
           {probablyAi > 0 ? (
             <p className="o-hubc-note">
-              Left out: {fmtCount(probablyAi)} requests from bots that only look
-              like AI.
+              Left out: {fmtCount(probablyAi)} requests from unconfirmed AI
+              bots.
             </p>
           ) : null}
           {!trafficConnected ? (

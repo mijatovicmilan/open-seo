@@ -294,6 +294,9 @@ export function OverviewBreakdowns({
           },
         ]}
       />
+      {/* The short lists share a row, then the long ones, so no card sits
+          mostly empty beside a taller one. */}
+      <BreakdownCard title="Devices" tabs={deviceTabs} />
       <BreakdownCard
         title="Top pages"
         tabs={[
@@ -338,7 +341,6 @@ export function OverviewBreakdowns({
         ]}
       />
       <BreakdownCard title="Countries" tabs={countryTabs} />
-      <BreakdownCard title="Devices" tabs={deviceTabs} />
     </div>
   );
 }

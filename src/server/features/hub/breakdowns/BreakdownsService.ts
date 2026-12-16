@@ -3,14 +3,14 @@ import { GscHistoryRepository } from "@/server/features/gsc-history/repositories
 import { AnalyticsSourceRepository } from "@/server/features/posthog/repositories/AnalyticsSourceRepository";
 import { alpha2FromAlpha3 } from "@/shared/countryCodes";
 import { HUB_TRAFFIC_DIMENSIONS } from "@/shared/hubEnums";
-import { addDays } from "../hubDb";
+import { addDays, settledSearchEnd } from "../hubDb";
 import { zonedDay } from "../traffic/zonedDays";
 import { BreakdownsRepository } from "./BreakdownsRepository";
 
 // Seenly growth hub, breakdowns (fork feature, see FORK-CHANGES.md): visits
 // by country, device, browser and OS (PostHog, days in its zone ending
 // today) and Google search clicks by country and device (Search Console,
-// days ending at its newest stored day, since it reports late), each for
+// days ending at Google's newest final day, as Flow counts them), each for
 // the range and the one before it.
 
 type Range = { start: string; end: string };
@@ -119,7 +119,11 @@ async function visits(projectId: string, days: number) {
 }
 
 async function search(projectId: string, days: number) {
-  const newest = await GscHistoryRepository.newestSegmentDay(projectId);
+  const [stored, state] = await Promise.all([
+    GscHistoryRepository.newestSegmentDay(projectId),
+    GscHistoryRepository.getSyncState(projectId),
+  ]);
+  const newest = settledSearchEnd(stored, state?.settledThrough, new Date());
   if (!newest) return { periods: null, country: [], device: [] };
   const periods = periodsEnding(newest, days);
   const read = (range: Range, by: "country" | "device") =>

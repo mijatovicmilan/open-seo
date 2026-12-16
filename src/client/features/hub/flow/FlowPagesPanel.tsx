@@ -91,7 +91,7 @@ function columns(fallback: boolean): Column[] {
       width: "96px",
       align: "end",
       hideBelow: 480,
-      help: "Google and Bing search impressions, each over its own days.",
+      help: "Google search impressions up to Google's newest final day, as Discovery counts them. Bing's are in the Shown stage.",
       count: (page) => page.impressions,
       cell: (page) => count(page.impressions),
     },
@@ -101,7 +101,7 @@ function columns(fallback: boolean): Column[] {
       header: "Visits",
       width: "72px",
       align: "end",
-      help: "Sessions that landed on the page (PostHog).",
+      help: "Visits that landed on the page (PostHog).",
       count: (page) => page.visits,
       cell: (page) => count(page.visits),
     },
@@ -112,7 +112,7 @@ function columns(fallback: boolean): Column[] {
       width: "88px",
       align: "end",
       help: fallback
-        ? "PostHog key events in sessions that landed on the page (fallback: no event carries click_id yet)."
+        ? "PostHog key events in visits that landed on the page. No click IDs yet, so key events stand in for clicks."
         : "CTA clicks in sessions that landed on the page.",
       count: (page) => page.clicks,
       cell: (page) => count(page.clicks),

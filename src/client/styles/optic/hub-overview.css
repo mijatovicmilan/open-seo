@@ -378,12 +378,18 @@
   background: var(--bar);
   transition: width 240ms ease;
 }
-/* The section's first stage, the scale the bars after it are measured
- * against: outlined, so a full bar of 2 accounts never reads like a full
- * bar of 52 pages. */
-.o-flw-bar[data-scale] {
-  background: color-mix(in oklab, var(--bar) 22%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--bar);
+/* The section's first stage, the base the bars after it are measured
+ * against: a thin neutral line, not a full bar, so 2 accounts never look
+ * as big as 52 pages. */
+.o-flw-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--o-line-2);
 }
 /* A stage without its source: hatched, with its fix on the bar. */
 .o-flw-hatch {
@@ -482,6 +488,18 @@
   color: var(--o-bad);
   font-weight: 600;
 }
+/* A share across units: a ratio, never good or bad. */
+.o-flw-conv[data-ratio] {
+  align-items: center;
+  gap: 0;
+  color: var(--o-ink-3);
+}
+.o-flw-conv .o-dash-info {
+  width: 20px;
+  height: 20px;
+  margin: -2px -4px -2px 0;
+  color: var(--o-ink-3);
+}
 @media (max-width: 760px) {
   .o-flw-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -509,7 +527,8 @@
     grid-area: conv;
     justify-content: flex-start;
   }
-  .o-flw-conv:empty {
+  .o-flw-conv:empty,
+  .o-flw-row[data-empty] .o-flw-conv {
     display: none;
   }
   .o-flw-controls {

@@ -9,6 +9,7 @@ import { formatRelativeTime } from "@/client/lib/relative-time";
 import type { FlowStepId } from "@/types/schemas/hub-flow";
 import { shortDay } from "../discovery/discoveryQueries";
 import { formatMoney } from "../revenue/revenueSummary";
+import { flowChannel } from "../viz/channels";
 import type { Flow, FlowStep } from "./flowQueries";
 import { CHANGE_RULE, changeOf, pct, type ViewStep } from "./flowView";
 
@@ -37,7 +38,16 @@ const COLUMNS: GridColumn<Metric>[] = [
     id: "label",
     header: "Number",
     width: "minmax(160px, 1fr)",
-    cell: (metric) => <span className="truncate">{metric.label}</span>,
+    cell: (metric) => {
+      const channel = flowChannel(metric.key);
+      if (!channel) return <span className="truncate">{metric.label}</span>;
+      return (
+        <span className="flex min-w-0 items-center gap-2">
+          <i className="o-dot" style={cssVars({ "--c": channel.color })} />
+          <span className="truncate">{channel.label}</span>
+        </span>
+      );
+    },
   },
   {
     id: "value",
@@ -179,14 +189,20 @@ export function StepFacts({ step, flow }: { step: ViewStep; flow: Flow }) {
   );
 }
 
-/** Every number behind the stage against the range before. */
+/** A channel with nothing in either range adds a row of zeros. */
+const counted = (metric: Metric) =>
+  !flowChannel(metric.key) || Boolean(metric.value) || Boolean(metric.previous);
+
+/** Every number behind the stage against the range before; channels
+ *  with nothing in either range are left out. */
 export function StepNumbers({ step }: { step: ViewStep }) {
-  if (step.metrics.length === 0) return null;
+  const rows = step.metrics.filter(counted);
+  if (rows.length === 0) return null;
   return (
     <DataGrid
       label={`${step.label} numbers`}
       columns={COLUMNS}
-      rows={step.metrics}
+      rows={rows}
       getRowId={(metric) => metric.key}
     />
   );

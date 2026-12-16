@@ -17,10 +17,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { niceTicks } from "@/client/features/charts/TimeSeriesChart";
 import { useChartWidth } from "@/client/features/charts/useChartWidth";
 import { fmtCount, fmtDay } from "./format";
-import { ChartTip, TrendLegend } from "./TrendParts";
+import { ChartTip, edgeLine, svgId, TrendLegend, yScale } from "./TrendParts";
 
 export type TrendSeries = {
   key: string;
@@ -84,7 +83,8 @@ const TICK = {
 const positive = (point: TrendPoint | undefined, key: string) =>
   (point?.values[key] ?? 0) > 0;
 
-/** Values per series as drawn: shares in percent mode, split into the
+/** Values per series as drawn: shares in percent mode (null on a day
+ *  whose total is 0, so it is a gap), split into the
  *  solid part and the dashed part that carries on from the last complete
  *  point, so the line has no gap. Stacked, each series also gets its
  *  band's top edge (`__edge_solid`, `__edge_dash`), drawn only where the
@@ -114,8 +114,13 @@ function toRows(
     let top = 0;
     for (const s of series) {
       const raw = point.values[s.key] ?? null;
+      // A day with nothing to share out is a gap, not a 0% day.
       const value =
-        raw !== null && percent ? (total > 0 ? (raw / total) * 100 : 0) : raw;
+        raw !== null && percent
+          ? total > 0
+            ? (raw / total) * 100
+            : null
+          : raw;
       row[`${s.key}__raw`] = raw;
       row[`${s.key}__solid`] = point.partial ? null : value;
       row[`${s.key}__dash`] = dashed ? value : null;
@@ -135,65 +140,8 @@ function toRows(
   });
 }
 
-function yScale(
-  rows: Row[],
-  series: TrendSeries[],
-  stacked: boolean,
-  percent: boolean,
-) {
-  if (percent)
-    return {
-      domain: [0, 100] as [number, number],
-      ticks: [0, 25, 50, 75, 100],
-    };
-  let max = 0;
-  for (const row of rows) {
-    const values = series.map((s) => Number(row[`${s.key}__raw`] ?? 0));
-    const top = stacked
-      ? values.reduce((a, b) => a + b, 0)
-      : Math.max(0, ...values);
-    max = Math.max(max, top, Number(row.__prev ?? 0));
-  }
-  // Whole-number ticks for counts; any fraction makes it a rate.
-  const integer = rows.every((row) =>
-    [row.__prev, ...series.map((s) => row[`${s.key}__raw`])].every(
-      (value) => value === null || Number.isInteger(Number(value)),
-    ),
-  );
-  const ticks = niceTicks(Math.max(max, integer ? 4 : 0), integer);
-  return { domain: [0, ticks.at(-1) ?? 1] as [number, number], ticks };
-}
-
 /** The chart; see TrendChartProps. Draws its own legend for two or more
  *  series, and names the previous and dashed parts when present. */
-// Series keys are labels ("AI Assistant"); an SVG id can't hold spaces.
-function svgId(key: string): string {
-  return key.replace(/[^\w-]/g, "_");
-}
-
-/** Stacked: a band's own top edge, drawn over all the fills. */
-function edgeLine(s: TrendSeries, part: "solid" | "dash") {
-  return (
-    <Line
-      key={`${s.key}-${part}-edge`}
-      dataKey={`${s.key}__edge_${part}`}
-      type="monotone"
-      stroke={s.color}
-      strokeWidth={2}
-      strokeOpacity={part === "dash" ? 0.7 : 1}
-      strokeDasharray={part === "dash" ? "4 4" : undefined}
-      dot={false}
-      activeDot={
-        part === "dash"
-          ? false
-          : { r: 4, strokeWidth: 2, stroke: "var(--o-slab-solid)" }
-      }
-      connectNulls={false}
-      isAnimationActive={false}
-    />
-  );
-}
-
 export function TrendChart({
   points,
   series,
@@ -214,13 +162,16 @@ export function TrendChart({
   const isStacked = stacked || percent;
   const area = kind === "area";
   const edges = area && isStacked;
+  // Shares are drawn straight between days: a smoothed curve across a gap
+  // in a 100% stack draws wedges no day had.
+  const curve = percent ? ("linear" as const) : ("monotone" as const);
   const rows = useMemo(
     () => toRows(points, series, percent, edges),
     [points, series, percent, edges],
   );
   const scale = useMemo(
-    () => yScale(rows, series, isStacked, percent),
-    [rows, series, isStacked, percent],
+    () => yScale(rows, series, isStacked, percent, height),
+    [rows, series, isStacked, percent, height],
   );
   const hasData = points.some((p) =>
     series.some(
@@ -256,7 +207,7 @@ export function TrendChart({
     const key = `${s.key}-${part}`;
     const common = {
       dataKey: `${s.key}__${part}`,
-      type: "monotone" as const,
+      type: curve,
       stroke: s.color,
       strokeWidth: 2,
       strokeOpacity: dash ? 0.7 : 1,
@@ -340,6 +291,7 @@ export function TrendChart({
               tickLine={false}
               axisLine={false}
               width={yWidth}
+              interval={0}
             />
             <Tooltip
               cursor={{ stroke: "var(--o-chart-cursor)", strokeWidth: 1 }}
@@ -386,9 +338,11 @@ export function TrendChart({
             {hasPartial ? series.map((s) => shape(s, "dash")) : null}
             {/* Top band first: where a thin band's edge meets the one
                 below, the bigger band's colour stays on top. */}
-            {edges ? reverse(series).map((s) => edgeLine(s, "solid")) : null}
+            {edges
+              ? reverse(series).map((s) => edgeLine(s, "solid", curve))
+              : null}
             {edges && hasPartial
-              ? reverse(series).map((s) => edgeLine(s, "dash"))
+              ? reverse(series).map((s) => edgeLine(s, "dash", curve))
               : null}
           </ComposedChart>
         ) : null}

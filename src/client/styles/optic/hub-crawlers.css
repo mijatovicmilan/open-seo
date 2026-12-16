@@ -475,3 +475,34 @@
 .o-hubc-board[data-marks] .o-viz-tile[data-on]::after {
   background: var(--o-accent);
 }
+
+/* Index pages on a phone: the Google state under the path (the column
+ * hides under 480px, IndexPagesPanel's NARROW), the path wrapping whole. */
+.o-hubi-grid {
+  container-type: inline-size;
+}
+.o-hubi-sub {
+  display: none;
+}
+@container (max-width: 479.98px) {
+  .o-hubi-grid .o-row {
+    height: auto;
+    min-height: var(--o-row);
+  }
+  .o-hubi-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    padding: 8px 0;
+  }
+  .o-hubi-path {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .o-hubi-sub {
+    display: flex;
+    max-width: 100%;
+  }
+}

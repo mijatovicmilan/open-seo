@@ -60,7 +60,7 @@ function ClicksRow({ status }: { status: Status }) {
             {lastAt
               ? `${fmtInt(count)} ${count === 1 ? "click" : "clicks"} with a click_id in the last ${status.days} days${seen(lastAt)}.`
               : events.length > 0
-                ? `None seen yet. Until one arrives, Flow and the dashboard count the PostHog key events (${events.join(", ")}) instead, marked as a fallback.`
+                ? `None seen yet. Until one arrives, Flow and the dashboard count the PostHog key events (${events.join(", ")}) instead, marked "Key events".`
                 : "None seen yet, and no PostHog key events are picked to stand in."}
           </span>
         </>

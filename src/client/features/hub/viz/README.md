@@ -172,7 +172,7 @@ it as their own typed input.
     periods: { current: { start, end }, previous: { start, end } },
     country, device, browser, os: Row[],   // [] when nothing is stored
   },
-  search: {               // Search Console segments, ending at its newest stored day
+  search: {               // Search Console segments, ending at Google's newest final day
     periods: { current, previous } | null, // null before the first sync
     country, device: SearchRow[],
   },

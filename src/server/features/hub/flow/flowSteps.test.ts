@@ -155,7 +155,7 @@ describe("flow steps", () => {
     const step = clicked(
       input({ clicks: { kind: "key_events", events: ["signup_clicked"] } }),
     );
-    expect(step.unit).toBe("key events (fallback)");
+    expect(step.unit).toBe("key events, standing in for clicks");
     expect(step.notes[0]).toContain("PostHog key events (signup_clicked)");
   });
 

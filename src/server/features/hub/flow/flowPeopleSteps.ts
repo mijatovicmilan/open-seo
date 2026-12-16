@@ -39,8 +39,9 @@ const NO_SIGNUPS: FlowEmpty = {
 };
 
 const NO_STORE: FlowEmpty = {
-  reason: "No app store connected.",
-  fix: "Connect App Store Connect or Google Play if the product has an app",
+  reason:
+    "No app store connected. Connect App Store Connect or Google Play if the product has an app.",
+  fix: "Connect an app store",
   href: "#sources",
 };
 
@@ -86,8 +87,7 @@ function visited(input: FlowInput): FlowStep {
   return step({
     id: "visited",
     label: "Visited",
-    unit:
-      input.scope === "page" ? "sessions that landed on the page" : "sessions",
+    unit: input.scope === "page" ? "visits that landed on the page" : "visits",
     value: total(current.visits),
     previous: total(previous.visits),
     metrics: channelMetrics(current.visits, previous.visits),
@@ -102,7 +102,7 @@ function visited(input: FlowInput): FlowStep {
           ? null
           : share(total(previous.clicks), total(previous.visits)),
       label: fallback
-        ? "key events per visit (fallback)"
+        ? "key events per visit"
         : "of visits clicked a call to action",
     },
     states: [input.sources.posthog],
@@ -117,7 +117,7 @@ function clicked(input: FlowInput): FlowStep {
   return step({
     id: "clicked",
     label: "Clicked",
-    unit: fallback ? "key events (fallback)" : "CTA clicks",
+    unit: fallback ? "key events, standing in for clicks" : "CTA clicks",
     value: total(current.clicks),
     previous: total(previous.clicks),
     metrics: channelMetrics(current.clicks, previous.clicks),
@@ -136,7 +136,7 @@ function clicked(input: FlowInput): FlowStep {
     fallback,
     notes: fallback
       ? [
-          `Fallback: PostHog key events (${clicks.events.join(", ")}), counted per event and read live from PostHog. No site event carries a click_id yet: see Attribution in Settings → Integrations.`,
+          `No click IDs yet, so key events stand in for clicks: PostHog key events (${clicks.events.join(", ")}), counted per event and read live from PostHog. See Attribution in Settings → Integrations.`,
         ]
       : ["The first site event carrying each click_id."],
   });

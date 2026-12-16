@@ -38,7 +38,18 @@ export function DrawerSearch({
   const annotations = data.annotations.filter(
     (note) => note.date >= first && note.date <= last,
   );
-  const shown = total("impressions") + before("impressions") > 0;
+  if (total("impressions") + before("impressions") === 0) {
+    return (
+      <section className="o-disc-sec" aria-labelledby="disc-search">
+        <div className="o-disc-sec-head">
+          <h3 id="disc-search">Google search</h3>
+        </div>
+        <p className="o-disc-quiet">
+          Not shown in Google in the last {days} days or the {days} before.
+        </p>
+      </section>
+    );
+  }
   return (
     <section className="o-disc-sec" aria-labelledby="disc-search">
       <div className="o-disc-sec-head">
@@ -87,7 +98,6 @@ export function DrawerSearch({
         ]}
         previousLabel={`Previous ${days} days`}
         annotations={annotations}
-        empty={shown ? undefined : "Not shown in Google in the range"}
       />
     </section>
   );

@@ -53,19 +53,39 @@ export function SourceChips({
     );
   }
   const now = Date.now();
+  const sources = data.freshness.sources;
+  const tones = sources.map((source) => tone(source, now));
+  const worst =
+    tones.find((color) => color === "var(--o-bad)") ??
+    tones.find((color) => color === "var(--o-warn)") ??
+    "var(--o-good)";
+  const behind = tones.filter((color) => color !== "var(--o-good)").length;
   return (
     <span className="o-disc-srcs">
-      {data.freshness.sources.map((source) => (
+      {sources.map((source, index) => (
         <span
           key={source.id}
           className="o-disc-src"
-          style={cssVars({ "--c": tone(source, now) })}
+          style={cssVars({ "--c": tones[index] ?? "" })}
           title={`${source.label}: ${detail(source)}`}
         >
           <i aria-hidden />
           {SHORT[source.id] ?? source.label}
         </span>
       ))}
+      {/* Narrow screens: one chip for all of them. */}
+      <span
+        className="o-disc-src o-disc-src-all"
+        style={cssVars({ "--c": worst })}
+        title={sources
+          .map((source) => `${source.label}: ${detail(source)}`)
+          .join("\n")}
+      >
+        <i aria-hidden />
+        {behind
+          ? `${behind} of ${sources.length} sources behind`
+          : `${sources.length} sources up to date`}
+      </span>
     </span>
   );
 }

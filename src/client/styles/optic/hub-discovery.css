@@ -4,12 +4,14 @@
    drawer's sections and the inbox cards. */
 
 /* ═══════════════ Header ═══════════════ */
+/* One line at every width, so the chips never take more room than their
+   ghost did: under 720px one chip stands for them all. */
 .o-disc-srcs {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  min-height: 20px;
+  gap: 14px;
+  height: 20px;
+  overflow: hidden;
 }
 .o-disc-src {
   display: inline-flex;
@@ -19,6 +21,17 @@
   font-size: var(--o-t-xs);
   line-height: 20px;
   white-space: nowrap;
+}
+.o-disc-src-all {
+  display: none;
+}
+@media (max-width: 720px) {
+  .o-disc-src {
+    display: none;
+  }
+  .o-disc-src-all {
+    display: inline-flex;
+  }
 }
 :is(.o-disc-src, .o-disc-pill, .o-disc-issue, .o-disc-sev) > i {
   flex: none;
@@ -188,7 +201,9 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--o-slab);
+  /* The panel face is translucent; the canvas under it keeps rows from
+     showing through. */
+  background: linear-gradient(var(--o-slab), var(--o-slab)), var(--o-canvas);
 }
 
 /* ═══════════════ Cells ═══════════════ */
@@ -272,7 +287,7 @@
   font-size: var(--o-t-xs);
   line-height: 16px;
 }
-.o-disc-verdict-fix {
+.o-disc-verdict > .o-disc-verdict-fix {
   margin: 10px 0 0 32px;
   color: var(--o-ink-2);
   font-size: 13px;
@@ -578,7 +593,7 @@
     grid-template-columns: 112px minmax(0, 1fr);
     margin-left: 0;
   }
-  .o-disc-verdict-fix {
+  .o-disc-verdict > .o-disc-verdict-fix {
     margin-left: 0;
   }
 }

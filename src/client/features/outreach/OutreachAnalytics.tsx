@@ -117,13 +117,14 @@ export function OutreachAnalytics({
           </span>
         </PanelHead>
         <Numbers analytics={analytics} />
-        <div className="px-5 pb-5">
-          {analytics.everSent ? (
+        {/* A SectionMessage brings its own padding: straight in the panel. */}
+        {analytics.everSent ? (
+          <div className="px-5 pb-5">
             <ActivityChart buckets={analytics.perWeek} view="week" />
-          ) : (
-            <NothingSent />
-          )}
-        </div>
+          </div>
+        ) : (
+          <NothingSent />
+        )}
       </Panel>
     );
   }

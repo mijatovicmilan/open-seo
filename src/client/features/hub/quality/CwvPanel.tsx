@@ -60,7 +60,7 @@ const PAGE_COLUMNS: GridColumn<PageRow>[] = [
   {
     id: "path",
     header: "Page",
-    width: "minmax(200px, 1fr)",
+    width: "minmax(120px, 1fr)",
     cell: (row) => (
       <span className="truncate" title={row.path}>
         {row.path}
@@ -72,7 +72,8 @@ const PAGE_COLUMNS: GridColumn<PageRow>[] = [
       id: metric,
       header: CWV_LABEL[metric],
       help: CWV_HELP[metric],
-      width: "96px",
+      width: "88px",
+      hideBelow: metric === "cls" ? 440 : undefined,
       align: "end",
       cell: (row) => <Rated metric={metric} p75={row.p75[metric] ?? null} />,
     }),

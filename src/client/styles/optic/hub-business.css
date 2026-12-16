@@ -15,6 +15,7 @@
 }
 .o-biz-bar-note {
   margin-right: auto;
+  padding-left: var(--o-pad);
   color: var(--o-ink-3);
   font-size: var(--o-t-xs);
   line-height: 16px;
@@ -26,6 +27,12 @@
   font-size: var(--o-t-md);
   font-weight: 600;
   line-height: 24px;
+}
+/* A rank row's page views give way to its label on phones. */
+@media (max-width: 560px) {
+  .o-biz-views {
+    display: none;
+  }
 }
 .o-biz-foot {
   margin: 0;

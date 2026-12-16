@@ -32,7 +32,7 @@ function viewsAndRate(row: Row) {
   const conversion = rate(row.downloads, row.pageViews);
   return (
     <span title="Page views, and downloads per page view">
-      {fmtCount(row.pageViews)} views
+      <span className="o-biz-views">{fmtCount(row.pageViews)} views</span>
       {conversion === null ? null : ` → ${fmtPercent(conversion)}`}
     </span>
   );

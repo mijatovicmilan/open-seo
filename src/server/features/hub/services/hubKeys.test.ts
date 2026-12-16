@@ -8,6 +8,9 @@ import { envSecret } from "./hubKeys";
 
 // The connectors' runs write through it; only their key fields are read.
 vi.mock("../stores/StoresRepository", () => ({ StoresRepository: {} }));
+vi.mock("../breakdowns/BreakdownsRepository", () => ({
+  BreakdownsRepository: {},
+}));
 
 // The store keys as the owner's .env holds them: one line each, in single
 // quotes, which dotenv and Docker Compose take literally, so the .p8 key's

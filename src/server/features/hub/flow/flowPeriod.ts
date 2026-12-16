@@ -296,7 +296,7 @@ export async function loadPeriod(
     if (kind === "search_engine") read.search.add(row.path);
     // AI reads leave out the unconfirmed "probably AI" bots, as the
     // overview's AI reads and the Crawlers screen's AI numbers do.
-    if (AI_KINDS.has(kind) && kind !== "probably_ai") read.ai.add(row.path);
+    if (AI_KINDS.has(kind)) read.ai.add(row.path);
   }
 
   const visits = emptyChannels();

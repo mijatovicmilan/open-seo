@@ -1,6 +1,6 @@
 import { AnalyticsSourceRepository } from "@/server/features/posthog/repositories/AnalyticsSourceRepository";
 import { MONITORING_OPERATOR } from "@/shared/trafficSources";
-import type { CrawlerKind } from "@/types/schemas/hub-crawlers";
+import { AI_READ_KINDS } from "@/types/schemas/hub-crawlers";
 import type { FlowRange } from "@/types/schemas/hub-flow";
 import { AI_CHANNEL } from "@/types/schemas/hub-traffic";
 import { CrawlersRepository } from "../crawlers/CrawlersRepository";
@@ -22,14 +22,6 @@ import {
 // source keeps the days the Flow counts: the analytics zone for visits and
 // signups, UTC for crawls and revenue, Search Console's own days ending at
 // its newest one.
-
-/** The crawler kinds the overview counts as AI reads (Flow's "from AI
- *  crawlers" share). */
-const AI_READ_KINDS: ReadonlySet<CrawlerKind> = new Set([
-  "training",
-  "ai_search",
-  "user_fetch",
-]);
 
 export type OverviewSeries = {
   /** The current range's days, oldest first. */

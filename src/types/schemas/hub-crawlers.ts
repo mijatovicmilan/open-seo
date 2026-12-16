@@ -29,13 +29,13 @@ export const KIND_LABEL: Record<CrawlerKind, string> = {
   other: "Other bots",
 };
 
-/** AI of any kind, the unconfirmed ones included. */
-export const AI_KINDS: readonly CrawlerKind[] = [
+/** AI reads: the confirmed AI kinds, without "probably AI". Every screen's
+ *  AI crawl count (Overview, Crawlers, Flow, Discovery) uses this one set. */
+export const AI_READ_KINDS: ReadonlySet<CrawlerKind> = new Set([
+  "training",
   "ai_search",
   "user_fetch",
-  "training",
-  "probably_ai",
-];
+]);
 
 /** How the requests chart splits its series. */
 export const CRAWLER_GROUPINGS = ["kind", "operator", "bot"] as const;

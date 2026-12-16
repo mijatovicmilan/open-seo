@@ -4,7 +4,7 @@ import { AnalyticsSourceRepository } from "@/server/features/posthog/repositorie
 import { HUB_CONNECTOR_IDS, type HubConnectorId } from "@/shared/hubConnectors";
 import { normalizeHost, normalizePath } from "@/shared/hubPath";
 import { MONITORING_OPERATOR } from "@/shared/trafficSources";
-import type { CrawlerKind } from "@/types/schemas/hub-crawlers";
+import { AI_READ_KINDS, type CrawlerKind } from "@/types/schemas/hub-crawlers";
 import {
   DISCOVERY_FILTERS,
   matchesFilter,
@@ -39,12 +39,7 @@ import type { HubProject } from "../types";
 
 const SEARCH_PAGE_LIMIT = 5_000;
 
-export const AI_KINDS: ReadonlySet<CrawlerKind> = new Set([
-  "training",
-  "ai_search",
-  "user_fetch",
-  "probably_ai",
-]);
+export const AI_KINDS = AI_READ_KINDS;
 
 export const VISIT_GROUPS = [
   "ai",

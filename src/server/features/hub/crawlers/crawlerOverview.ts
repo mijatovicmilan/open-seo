@@ -7,7 +7,7 @@ import {
   type BotRole,
 } from "@/shared/trafficSources";
 import {
-  AI_KINDS,
+  AI_READ_KINDS,
   CRAWLER_GROUPINGS,
   isAssetPath,
   KIND_LABEL,
@@ -46,7 +46,7 @@ export function crawlerKind(role: BotRole, operator: string): CrawlerKind {
 /** AI reads, as the overview and Flow count them: the declared AI kinds.
  *  Bots that only look like AI are counted apart. */
 function isAiRead(kind: CrawlerKind): boolean {
-  return kind !== "probably_ai" && AI_KINDS.includes(kind);
+  return AI_READ_KINDS.has(kind);
 }
 
 type Row = Awaited<ReturnType<typeof CrawlersRepository.dailyRows>>[number];

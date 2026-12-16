@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { cssVars, fmtInt } from "@/client/components/optic";
+import { Delta } from "../viz/Delta";
 import type { DiscoveryRow } from "./discoveryQueries";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
@@ -34,6 +36,7 @@ const BING_LABEL: Record<DiscoveryRow["bing"], string> = {
   unknown: "Unknown",
 };
 
+/** A status pill: a dot and a short label on a faint tint of its colour. */
 export function State({
   color,
   label,
@@ -44,9 +47,31 @@ export function State({
   title?: string;
 }) {
   return (
-    <span className="o-tag max-w-full" title={title ?? label}>
-      <i className="o-dot" style={cssVars({ "--c": color })} />
-      <span className="truncate">{label}</span>
+    <span
+      className="o-disc-pill"
+      style={cssVars({ "--c": color })}
+      title={title ?? label}
+    >
+      <i aria-hidden />
+      <span>{label}</span>
+    </span>
+  );
+}
+
+/** A number with a quiet second line under it (a change, a share). */
+export function Num({
+  value,
+  sub,
+  title,
+}: {
+  value: ReactNode;
+  sub?: ReactNode;
+  title?: string;
+}) {
+  return (
+    <span className="o-disc-num" title={title}>
+      <span>{value}</span>
+      {sub ? <span className="o-disc-num-sub">{sub}</span> : null}
     </span>
   );
 }
@@ -82,27 +107,52 @@ export function BingState({ row }: { row: DiscoveryRow }) {
   return <State color={color} label={BING_LABEL[row.bing]} />;
 }
 
-export function VisitsCell({ row }: { row: DiscoveryRow }) {
-  if (row.visits.total === 0) return nil;
+export function VisitsCell({
+  row,
+  previous,
+  partial,
+}: {
+  row: DiscoveryRow;
+  previous: number | null;
+  partial: boolean;
+}) {
+  if (row.visits.total === 0 && !previous) return nil;
   const title = VISIT_PARTS.filter((part) => row.visits[part.key] > 0)
     .map((part) => `${part.label} ${fmtInt(row.visits[part.key])}`)
     .join(" · ");
   return (
-    <span className="flex w-full items-center justify-end gap-2" title={title}>
-      <span className="flex h-1.5 w-12 overflow-hidden rounded-full bg-(--o-slab-edge)">
-        {VISIT_PARTS.map((part) =>
-          row.visits[part.key] > 0 ? (
-            <span
-              key={part.key}
-              style={{
-                width: `${(row.visits[part.key] / row.visits.total) * 100}%`,
-                background: part.color,
+    <span className="flex w-full items-center justify-end gap-2.5">
+      {row.visits.total > 0 ? (
+        <span className="o-disc-mix" aria-hidden>
+          {VISIT_PARTS.map((part) =>
+            row.visits[part.key] > 0 ? (
+              <span
+                key={part.key}
+                style={{
+                  width: `${(row.visits[part.key] / row.visits.total) * 100}%`,
+                  background: part.color,
+                }}
+              />
+            ) : null,
+          )}
+        </span>
+      ) : null}
+      <Num
+        title={title || undefined}
+        value={row.visits.total ? fmtInt(row.visits.total) : nil}
+        sub={
+          previous === null ? null : (
+            <Delta
+              delta={{
+                current: row.visits.total,
+                previous,
+                better: "up",
+                partial,
               }}
             />
-          ) : null,
-        )}
-      </span>
-      <span className="o-tnum">{fmtInt(row.visits.total)}</span>
+          )
+        }
+      />
     </span>
   );
 }
@@ -115,19 +165,27 @@ export function CrawlCell({ row }: { row: DiscoveryRow }) {
         `${bot.bot} ${fmtInt(bot.requests)}${bot.bad ? ` (${fmtInt(bot.bad)} errors)` : ""}`,
     )
     .join(" · ");
-  return (
-    <span className="flex w-full items-center justify-end gap-2" title={title}>
-      {row.crawl.errors > 0 ? (
-        <span className="text-xs text-(--o-bad)">
-          {fmtInt(row.crawl.errors)} err
-        </span>
-      ) : null}
-      <span className="o-tnum">
-        {fmtInt(row.crawl.total)}
-        {row.crawl.ai > 0 ? (
-          <span className="text-(--o-ink-3)"> · {fmtInt(row.crawl.ai)} AI</span>
-        ) : null}
+  const parts = [
+    row.crawl.ai > 0 ? `${fmtInt(row.crawl.ai)} AI` : null,
+    row.crawl.errors > 0 ? (
+      <span key="err" className="text-(--o-bad)">
+        {fmtInt(row.crawl.errors)} err
       </span>
-    </span>
+    ) : null,
+  ].filter(Boolean);
+  return (
+    <Num
+      title={title}
+      value={fmtInt(row.crawl.total)}
+      sub={
+        parts.length > 0 ? (
+          <>
+            {parts[0]}
+            {parts[1] ? " · " : null}
+            {parts[1]}
+          </>
+        ) : null
+      }
+    />
   );
 }

@@ -5,8 +5,8 @@ import {
   getDiscoveryPages,
 } from "@/serverFunctions/hub-discovery";
 import type {
-  DiscoveryFilter,
   DiscoveryRange,
+  DiscoveryViewFilter,
 } from "@/types/schemas/hub-discovery";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
@@ -20,7 +20,7 @@ export type InboxItem = DiscoveryInboxData["open"][number];
 
 export type DiscoveryView = {
   days: DiscoveryRange;
-  filter: DiscoveryFilter;
+  filter: DiscoveryViewFilter;
   q: string;
   page: string | null;
   change: string | null;

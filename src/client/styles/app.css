@@ -28,6 +28,8 @@
 @import "./optic/hub-viz.css";
 /* Fork addition (FORK-CHANGES.md): the hub Traffic screen. */
 @import "./optic/hub-traffic.css";
+/* Fork addition (FORK-CHANGES.md): the hub's Discovery screen. */
+@import "./optic/hub-discovery.css";
 
 /* shadcn components here are built on Base UI. The shadcn variables below are
    the source of truth for theme colors. */

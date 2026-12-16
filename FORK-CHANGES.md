@@ -241,10 +241,15 @@ upstream's version and re-apply the marked lines (each carries a
     (Index, Crawlers, GSC history and AI search, Traffic with first/last
     page signup credit, Stores campaigns), each column headed by its source
     and shown only when that source is connected; 7/28/90-day range,
-    filters, path search, and freshness as the stalest source that ever
-    synced (a source whose last run failed says so). The page
-    drawer (`?page=`, `?change=` in the URL) has a daily timeline and a
-    change read for an annotated day: 14 and 28 days before and after
+    counts that filter the table (indexed, shown in Google, visited,
+    signups) and problem chips, path search, clicks, impressions and
+    visits against the period before, and one freshness chip per source.
+    The page drawer (`?page=`, `?change=` in the URL) follows URL
+    Inspection's order: verdict (reason, who can fix it, canonicals,
+    sitemap, last Google crawl, Bing), search by day against the period
+    before with releases marked, crawls by kind and bot, AI reads and
+    visits by assistant, top queries, the flow strip, the inbox insights
+    naming the page, a daily log and a change read for an annotated day: 14 and 28 days before and after
     against same-section pages, with a placebo test and a confidence. The
     `insights` connector (core, daily) runs seven rules into
     `hub_insights` by stable key (value, effort, dismiss reason added;
@@ -363,7 +368,8 @@ Our own files:
   `src/serverFunctions/hub.ts` and `hub-*.ts`, `src/types/schemas/hub.ts`
   and `hub-*.ts`,
   `src/client/features/hub/`, `src/client/styles/optic/hub.css`,
-  `src/client/styles/optic/hub-viz.css`, `src/shared/countryCodes.ts`,
+  `src/client/styles/optic/hub-viz.css`, `hub-discovery.css`,
+  `src/shared/countryCodes.ts`,
   `src/routes/_app/p/$projectId/discovery.tsx`, `flow.tsx`, `crawlers.tsx`,
   `indexing.tsx`, `traffic.tsx`, `stores.tsx`, `revenue.tsx`, `quality.tsx`
 - Bing: `src/db/bing.schema.ts` (+ `src/db/pg/` mirror),

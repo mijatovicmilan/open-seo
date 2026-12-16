@@ -1,5 +1,6 @@
 import { fmtInt, type GridColumn } from "@/client/components/optic";
-import { BingState, CrawlCell, GoogleState, VisitsCell } from "./cells";
+import { Delta } from "../viz/Delta";
+import { CrawlCell, GoogleState, Num, VisitsCell } from "./cells";
 import {
   shortDay,
   type DiscoveryPagesData,
@@ -7,11 +8,15 @@ import {
 } from "./discoveryQueries";
 
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
-// pages table's columns, each headed by its source, and how they sort.
+// pages table's columns and how they sort. Only the columns whose source
+// is connected; the source of each is in its header's tooltip. Numbers sit
+// right with the change against the period before under them; Bing's
+// state lives in the drawer and the "Bing, not Google" filter.
 
 const nil = <span className="o-nil">–</span>;
 
 export type Sources = DiscoveryPagesData["sources"];
+type Previous = DiscoveryPagesData["previous"];
 
 /** The first day with crawler data, when it is inside the range: a range
  *  longer than the Cloudflare history counts only the days it has. */
@@ -22,15 +27,38 @@ export function crawlersSince(
   return from && data && from > data.range.crawls.start ? from : null;
 }
 
-export function columnsFor(
-  sources: Sources,
-  crawlersFrom: string | null,
-): GridColumn<DiscoveryRow>[] {
+/** A count with its change under it; a dash when both periods are 0. */
+function counted(current: number, previous: number | null) {
+  if (!current && !previous) return nil;
+  return (
+    <Num
+      value={current ? fmtInt(current) : nil}
+      sub={
+        previous === null ? null : (
+          <Delta delta={{ current, previous, better: "up" }} />
+        )
+      }
+    />
+  );
+}
+
+export function columnsFor(input: {
+  sources: Sources;
+  crawlersFrom: string | null;
+  /** Each page's totals in the period before; null while loading. */
+  previous: Previous | null;
+  days: number;
+}): GridColumn<DiscoveryRow>[] {
+  const { sources, crawlersFrom, previous, days } = input;
+  const before = (row: DiscoveryRow) =>
+    previous
+      ? (previous[row.path] ?? { clicks: 0, impressions: 0, visits: 0 })
+      : null;
   const columns: (GridColumn<DiscoveryRow> | false)[] = [
     {
       id: "path",
       header: "Page",
-      width: "minmax(120px, 1fr)",
+      width: "minmax(160px, 1fr)",
       sortable: true,
       cell: (row) => (
         <span className="flex min-w-0 flex-col">
@@ -38,65 +66,54 @@ export function columnsFor(
             {row.path}
           </span>
           {row.inSitemap ? null : (
-            <span className="text-xs text-(--o-ink-3)">Not in the sitemap</span>
+            <span className="o-disc-num-sub text-left">Not in the sitemap</span>
           )}
         </span>
       ),
     },
     sources.inspection && {
       id: "google",
-      header: "Google · Inspection",
-      width: "minmax(130px, 200px)",
+      header: "Google",
+      width: "minmax(120px, 184px)",
       hideBelow: 560,
-      help: "Google's index verdict from URL Inspection, or why the page should not rank.",
+      help: "Google's index state from URL Inspection, or why the page is not meant to rank.",
       cell: (row) => <GoogleState row={row} />,
-    },
-    sources.bing && {
-      id: "bing",
-      header: "Bing",
-      width: "132px",
-      hideBelow: 900,
-      help: "Bing Webmaster Tools. Indexed: shown in Bing's results in 90 days. Crawled, no proof: fetched but never shown.",
-      cell: (row) => <BingState row={row} />,
     },
     sources.crawlers && {
       id: "crawl",
       header: crawlersFrom
-        ? `Crawlers · since ${shortDay(crawlersFrom)}`
-        : "Crawlers · Cloudflare",
-      width: crawlersFrom ? "168px" : "136px",
+        ? `Crawls since ${shortDay(crawlersFrom)}`
+        : "Crawls",
+      width: crawlersFrom ? "128px" : "96px",
       align: "end",
       sortable: true,
       hideBelow: 720,
-      help: `Crawler requests in the range (UTC days, from Cloudflare), the AI crawlers' share, and 4xx/5xx answers.${crawlersFrom ? ` Cloudflare data starts ${shortDay(crawlersFrom)}, so the days before it count nothing.` : ""}`,
+      help: `Crawler requests in the range (Cloudflare, UTC days), with the AI crawlers' share and 4xx/5xx answers under it.${crawlersFrom ? ` Cloudflare data starts ${shortDay(crawlersFrom)}, so the days before it count nothing.` : ""}`,
       cell: (row) => <CrawlCell row={row} />,
     },
     sources.search && {
-      id: "clicks",
-      header: "Search · GSC",
-      width: "112px",
+      id: "impressions",
+      header: "Impr.",
+      width: "84px",
       align: "end",
       sortable: true,
-      help: "Search Console clicks and impressions in the range (Pacific days).",
+      hideBelow: 640,
+      help: `Search Console impressions in the range (Pacific days), against the ${days} days before.`,
       cell: (row) =>
-        row.search.impressions > 0 ? (
-          <span
-            className="o-tnum"
-            title={`${fmtInt(row.search.impressions)} impressions`}
-          >
-            {fmtInt(row.search.clicks)}
-            <span className="text-(--o-ink-3)">
-              {" "}
-              / {fmtInt(row.search.impressions)}
-            </span>
-          </span>
-        ) : (
-          nil
-        ),
+        counted(row.search.impressions, before(row)?.impressions ?? null),
+    },
+    sources.search && {
+      id: "clicks",
+      header: "Clicks",
+      width: "80px",
+      align: "end",
+      sortable: true,
+      help: `Search Console clicks in the range (Pacific days), against the ${days} days before.`,
+      cell: (row) => counted(row.search.clicks, before(row)?.clicks ?? null),
     },
     sources.ai && {
       id: "ai",
-      header: "AI search · GSC",
+      header: "AI Overviews",
       width: "104px",
       align: "end",
       sortable: true,
@@ -106,33 +123,38 @@ export function columnsFor(
     },
     sources.traffic && {
       id: "visits",
-      header: "Visits · PostHog",
-      width: "116px",
+      header: "Visits",
+      width: "120px",
       align: "end",
       sortable: true,
-      help: "Sessions that landed on the page, by channel: AI assistants, Google, Bing, direct, other.",
-      cell: (row) => <VisitsCell row={row} />,
+      help: `Sessions that landed on the page (PostHog), against the ${days} days before. The bar splits them by channel: AI assistants, Google, Bing, direct, other.`,
+      cell: (row) => (
+        <VisitsCell
+          row={row}
+          previous={before(row)?.visits ?? null}
+          partial={days === 7}
+        />
+      ),
     },
     sources.traffic && {
       id: "signups",
-      header: "Signups · PostHog",
-      width: "112px",
+      header: "Signups",
+      width: "84px",
       align: "end",
       sortable: true,
       hideBelow: 640,
-      help: "Signups credited to the page: first page (the session landed here) · last page (the CTA was clicked here).",
+      help: "Signups from sessions that landed here (first page); under it, signups whose CTA was clicked on this page (last page).",
       cell: (row) =>
         row.cta.signupsFirst + row.cta.signupsLast + row.cta.clicksLast > 0 ? (
-          <span
-            className="o-tnum"
+          <Num
             title={`CTA clicks here: ${fmtInt(row.cta.clicksLast)}; from sessions landing here: ${fmtInt(row.cta.clicksFirst)}`}
-          >
-            {fmtInt(row.cta.signupsFirst)}
-            <span className="text-(--o-ink-3)">
-              {" "}
-              · {fmtInt(row.cta.signupsLast)}
-            </span>
-          </span>
+            value={row.cta.signupsFirst ? fmtInt(row.cta.signupsFirst) : nil}
+            sub={
+              row.cta.signupsLast
+                ? `${fmtInt(row.cta.signupsLast)} last page`
+                : null
+            }
+          />
         ) : (
           nil
         ),
@@ -140,22 +162,16 @@ export function columnsFor(
     sources.stores && {
       id: "store",
       header: "Store",
-      width: "96px",
+      width: "88px",
       align: "end",
       hideBelow: 1100,
-      help: "App Store and Google Play listing views and downloads from campaigns named after the page.",
+      help: "App Store and Google Play downloads from campaigns named after the page; listing views under it.",
       cell: (row) =>
         row.store ? (
-          <span
-            className="o-tnum"
-            title={`${fmtInt(row.store.pageViews)} listing views, ${fmtInt(row.store.downloads)} downloads`}
-          >
-            {fmtInt(row.store.downloads)}
-            <span className="text-(--o-ink-3)">
-              {" "}
-              / {fmtInt(row.store.pageViews)}
-            </span>
-          </span>
+          <Num
+            value={fmtInt(row.store.downloads)}
+            sub={`${fmtInt(row.store.pageViews)} views`}
+          />
         ) : (
           nil
         ),
@@ -170,6 +186,7 @@ export const SORT_VALUE: Record<
 > = {
   path: (row) => row.path,
   crawl: (row) => row.crawl.total,
+  impressions: (row) => row.search.impressions,
   clicks: (row) => row.search.clicks,
   ai: (row) => row.aiImpressions,
   visits: (row) => row.visits.total,

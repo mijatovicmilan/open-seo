@@ -1,0 +1,599 @@
+/* Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
+   source chips under the title, the pages panel (counts that filter,
+   problem chips, the table's two-line numbers and status pills), the page
+   drawer's sections and the inbox cards. */
+
+/* ═══════════════ Header ═══════════════ */
+/* One line at every width, so the chips never take more room than their
+   ghost did: under 720px one chip stands for them all. */
+.o-disc-srcs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 20px;
+  overflow: hidden;
+}
+.o-disc-src {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 20px;
+  white-space: nowrap;
+}
+.o-disc-src-all {
+  display: none;
+}
+@media (max-width: 720px) {
+  .o-disc-src {
+    display: none;
+  }
+  .o-disc-src-all {
+    display: inline-flex;
+  }
+}
+:is(.o-disc-src, .o-disc-pill, .o-disc-issue, .o-disc-sev) > i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+/* ═══════════════ Pages panel ═══════════════ */
+.o-disc-pages {
+  container-type: inline-size;
+}
+.o-disc-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  border-radius: var(--o-r-panel) var(--o-r-panel) 0 0;
+  list-style: none;
+}
+.o-disc-tiles > li {
+  min-width: 0;
+  box-shadow:
+    -1px 0 0 var(--o-line),
+    0 -1px 0 var(--o-line);
+}
+.o-disc-tiles button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 14px var(--o-pad) 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.o-disc-tiles button:hover:not(:disabled) {
+  background: var(--o-hover);
+}
+.o-disc-tiles button:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-disc-tiles button:disabled {
+  cursor: default;
+}
+.o-disc-tiles > li[data-on] button {
+  background: var(--o-sel);
+  box-shadow: inset 0 -2px 0 var(--o-accent-line);
+}
+.o-disc-tile-label {
+  overflow: hidden;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-disc-tile-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-disc-tile-value.o-nil {
+  color: var(--o-ink-3);
+}
+.o-disc-tile-value small {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@container (max-width: 640px) {
+  .o-disc-tiles {
+    grid-template-columns: repeat(5, minmax(116px, 1fr));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+.o-disc-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 56px;
+  padding: 10px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-disc-search {
+  flex: none;
+  width: 240px;
+}
+.o-disc-issues {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.o-disc-issue {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--o-raised);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.o-disc-issue:hover {
+  color: var(--o-ink);
+}
+.o-disc-issue:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+.o-disc-issue > span {
+  color: var(--o-ink);
+  font-weight: 600;
+}
+.o-disc-issue[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--c) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 55%, transparent);
+  color: var(--o-ink);
+}
+.o-disc-bar-count {
+  margin-left: auto;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+@container (max-width: 640px) {
+  .o-disc-bar {
+    flex-wrap: wrap;
+  }
+  .o-disc-search {
+    flex: 1;
+    width: auto;
+  }
+  .o-disc-issues {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+/* The header row stays in view while the table scrolls with the page. */
+.o-disc-pages .o-thead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  /* The panel face is translucent; the canvas under it keeps rows from
+     showing through. */
+  background: linear-gradient(var(--o-slab), var(--o-slab)), var(--o-canvas);
+}
+
+/* ═══════════════ Cells ═══════════════ */
+.o-disc-num {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 100%;
+  line-height: 16px;
+  vertical-align: middle;
+}
+.o-disc-num > span:first-child {
+  font-variant-numeric: tabular-nums;
+}
+.o-disc-num-sub {
+  display: block;
+  overflow: hidden;
+  color: var(--o-ink-3);
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-disc-num-sub .o-viz-delta {
+  font-size: 11px;
+}
+.o-disc-mix {
+  display: flex;
+  flex: none;
+  width: 40px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--o-slab-edge);
+}
+.o-disc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 9px 0 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--c) 14%, transparent);
+  color: var(--o-ink);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.o-disc-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ═══════════════ Page drawer ═══════════════ */
+.o-disc-verdict {
+  padding: 18px var(--sp-pad, 24px) 18px;
+}
+.o-disc-verdict-head {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+.o-disc-verdict-head > svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--c);
+}
+.o-disc-verdict-head h3 {
+  margin: 0;
+  color: var(--o-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.o-disc-verdict-head p {
+  margin: 0;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-disc-verdict > .o-disc-verdict-fix {
+  margin: 10px 0 0 32px;
+  color: var(--o-ink-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+.o-disc-facts {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 14px 0 0 32px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.o-disc-facts dt {
+  color: var(--o-ink-3);
+}
+.o-disc-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--o-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.o-disc-sec {
+  padding: 18px var(--sp-pad, 24px) 4px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-disc-sec-flush {
+  padding-right: 0;
+  padding-left: 0;
+}
+.o-disc-sec-flush > .o-disc-sec-head {
+  padding: 0 var(--sp-pad, 24px);
+}
+.o-disc-sec-flow {
+  padding: 0 0 4px;
+}
+.o-disc-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 10px;
+}
+.o-disc-sec-head h3 {
+  margin: 0;
+  color: var(--o-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.o-disc-sec-n {
+  margin-left: 6px;
+  color: var(--o-ink-3);
+  font-weight: 400;
+}
+.o-disc-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-bottom: 12px;
+}
+.o-disc-stats > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.o-disc-stats span:first-child {
+  grid-column: 1 / -1;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-disc-stats strong {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.o-disc-sec .o-viz-rank {
+  --o-pad: var(--sp-pad, 24px);
+  margin: 8px calc(-1 * var(--sp-pad, 24px)) 0;
+}
+.o-disc-quiet {
+  margin: 0 0 14px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-disc-reads {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.o-disc-reads > li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.o-disc-read-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-disc-read-text {
+  color: var(--o-ink-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+.o-disc-read-why {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-disc-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.o-disc-mini-list > li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+}
+.o-disc-mini-list strong {
+  display: block;
+  color: var(--o-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-disc-mini-list strong + span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.o-disc-log {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-disc-log > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 var(--sp-pad, 24px);
+  color: var(--o-ink);
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.o-disc-log > summary::-webkit-details-marker {
+  display: none;
+}
+.o-disc-log > summary:hover {
+  background: var(--o-hover);
+}
+.o-disc-log > summary:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-disc-log > summary svg {
+  color: var(--o-ink-3);
+  transition: transform 0.15s;
+}
+.o-disc-log[open] > summary svg {
+  transform: rotate(90deg);
+}
+.o-disc-log > summary .o-disc-sec-n {
+  margin-left: 0;
+}
+
+/* ═══════════════ Inbox ═══════════════ */
+.o-disc-tab-n {
+  margin-left: 6px;
+  color: var(--o-ink-3);
+}
+.o-disc-tab-n:empty {
+  display: none;
+}
+.o-disc-sev {
+  display: grid;
+  place-items: center;
+  height: 20px;
+}
+.o-disc-card {
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr) auto;
+  column-gap: var(--o-lead-gap);
+  padding: 12px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-disc-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.o-disc-card-head h3 {
+  min-width: 0;
+  margin: 0;
+  color: var(--o-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.o-disc-card-state {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+}
+.o-disc-card-state[data-new] {
+  color: var(--o-accent-text);
+  font-weight: 500;
+}
+.o-disc-card-why {
+  margin: 0;
+  overflow: hidden;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-disc-card-why[data-more] {
+  white-space: normal;
+}
+.o-disc-card-facts {
+  margin: 4px 0 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-disc-card-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+}
+.o-disc-page-link,
+.o-disc-card-more {
+  max-width: 280px;
+  height: 22px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--o-r-xs, 4px);
+  background: var(--o-hover);
+  color: var(--o-ink-2);
+  font: inherit;
+  font-size: var(--o-t-xs);
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.o-disc-page-link:hover {
+  background: var(--o-sel);
+  color: var(--o-accent-text);
+}
+.o-disc-card-more {
+  background: none;
+  color: var(--o-ink-3);
+}
+.o-disc-card-more:hover {
+  color: var(--o-ink);
+}
+:is(.o-disc-page-link, .o-disc-card-more):focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 1px;
+}
+.o-disc-card-acts {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding-left: 12px;
+}
+@media (max-width: 640px) {
+  .o-disc-card {
+    grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  }
+  .o-disc-card-acts {
+    grid-column: 2;
+    margin-top: 8px;
+    padding-left: 0;
+  }
+  .o-disc-facts {
+    grid-template-columns: 112px minmax(0, 1fr);
+    margin-left: 0;
+  }
+  .o-disc-verdict > .o-disc-verdict-fix {
+    margin-left: 0;
+  }
+}

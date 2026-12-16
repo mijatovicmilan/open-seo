@@ -30,7 +30,17 @@ export const DISCOVERY_FILTER_LABELS: Record<DiscoveryFilter, string> = {
   converts: "Brought signups",
 };
 
-/** The fields a filter reads, so the screen and the MCP tool agree. */
+/** The screen's summary tiles also filter the table by coverage: pages
+ *  Google indexed, shown in search, visited. Screen only; the MCP tool
+ *  keeps the problem filters above. */
+export const DISCOVERY_COVERAGE = [
+  "indexed",
+  "impressions",
+  "visited",
+] as const;
+export type DiscoveryCoverage = (typeof DISCOVERY_COVERAGE)[number];
+export type DiscoveryViewFilter = DiscoveryFilter | DiscoveryCoverage;
+
 /** AI-bot reads that count as "read by AI bots": every few days, not one
  *  weekly sitemap sweep. The filter and the inbox insight share it. */
 export const AI_READ_MIN_CRAWLS = 10;
@@ -109,7 +119,10 @@ export const insightSeenSchema = z.object({
  *  with the change it reads. */
 export const discoverySearchSchema = z.object({
   days: rangeSchema.optional().catch(undefined),
-  filter: z.enum(DISCOVERY_FILTERS).optional().catch(undefined),
+  filter: z
+    .enum([...DISCOVERY_FILTERS, ...DISCOVERY_COVERAGE])
+    .optional()
+    .catch(undefined),
   q: z.string().max(200).optional().catch(undefined),
   page: pathSchema.optional().catch(undefined),
   change: daySchema.optional().catch(undefined),

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { FlowGroup } from "@/types/schemas/hub-flow";
+import { FLOW_STEPS, type FlowGroup } from "@/types/schemas/hub-flow";
 import type { FlowStep } from "./flowQueries";
 import { biggestDropOff, changeOf, viewSteps } from "./flowView";
+import { conversionInto } from "./stageModel";
 
 const groups = (over: Partial<Record<FlowGroup, number>>) => ({
   ai: 0,
@@ -128,5 +129,43 @@ describe("changeOf", () => {
       direction: "up",
       tone: "flat",
     });
+  });
+});
+
+const share = (value: number, label: string) => ({
+  share: value,
+  previous: null,
+  label,
+});
+
+describe("conversionInto", () => {
+  it("takes Paying's share from Signed up, Store's from its own page views, and none next to an empty stage", () => {
+    const all = viewSteps(
+      FLOW_STEPS.map((id) =>
+        step({
+          id,
+          toNext:
+            id === "signed_up"
+              ? share(0.2, "of signups started paying")
+              : id === "store"
+                ? share(0.5, "of page views became a download")
+                : share(0.9, `${id} moves on`),
+          empty:
+            id === "indexed"
+              ? { reason: "Not connected.", fix: "Connect", href: "#x" }
+              : null,
+        }),
+      ),
+      "all",
+    );
+    const into = (id: string) =>
+      conversionInto(
+        all,
+        all.findIndex((entry) => entry.id === id),
+      );
+    expect(into("paying")).toMatchObject({ share: 0.2, from: "signed_up" });
+    expect(into("store")).toMatchObject({ share: 0.5, from: "store" });
+    expect(into("shown")).toBeNull();
+    expect(into("visited")).toMatchObject({ share: 0.9, ratio: true });
   });
 });

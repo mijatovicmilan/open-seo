@@ -7,10 +7,16 @@ import {
   HeartbeatIcon,
   PlusCircleIcon,
 } from "@phosphor-icons/react";
-import { Btn, fmtInt, SectionMessage } from "@/client/components/optic";
+import {
+  Btn,
+  cssVars,
+  fmtInt,
+  SectionMessage,
+} from "@/client/components/optic";
 import {
   DashPanel,
   Ghost,
+  InfoTip,
   PanelError,
   PanelLink,
 } from "@/client/features/dashboard/parts";
@@ -25,9 +31,9 @@ import {
 
 // Seenly growth hub, dashboard overview (fork feature, see
 // FORK-CHANGES.md): how complete the data is. What is missing to see the
-// whole flow, each with where to fix it, then every source with its
-// status: connected and fresh, stale, failing with its message, or not
-// connected with what it would add.
+// whole flow, one line each with where to fix it, then every source as a
+// status dot, its name and when it synced; the long words (the failure,
+// what an unconnected source adds) sit in the row's title or its (i).
 
 const icon = <HeartbeatIcon className="o-dash-src-ic" aria-hidden />;
 
@@ -43,15 +49,6 @@ const KIND_LABEL = {
   optional: "Optional",
 } as const;
 
-const TONE: Record<HealthStatus, "ok" | "warn" | "bad" | undefined> = {
-  failing: "bad",
-  setup: "warn",
-  stale: "warn",
-  waiting: undefined,
-  ok: "ok",
-  off: undefined,
-};
-
 const ACTION: Record<HealthStatus, string> = {
   failing: "Fix",
   setup: "Set up",
@@ -59,6 +56,15 @@ const ACTION: Record<HealthStatus, string> = {
   waiting: "",
   ok: "",
   off: "Connect",
+};
+
+const TONE_COLOR: Record<HealthStatus, string> = {
+  failing: "var(--o-bad)",
+  setup: "var(--o-warn)",
+  stale: "var(--o-warn)",
+  waiting: "var(--o-ink-3)",
+  ok: "var(--o-good)",
+  off: "var(--o-ink-3)",
 };
 
 function Checklist({
@@ -80,23 +86,18 @@ function Checklist({
     );
   }
   return (
-    <ul className="o-hub-todo" aria-label="What is missing">
+    <ul className="o-ovw-todo" aria-label="What is missing">
       {items.map((item) => {
         const Icon = KIND_ICON[item.kind];
         return (
-          <li key={item.key}>
-            <span
-              className="o-hub-todo-ic"
-              data-kind={item.kind}
-              title={KIND_LABEL[item.kind]}
-            >
-              <Icon aria-hidden />
-              <span className="o-sr">{KIND_LABEL[item.kind]}</span>
+          <li key={item.key} data-kind={item.kind}>
+            <Icon aria-hidden />
+            <span className="o-sr">{KIND_LABEL[item.kind]}</span>
+            <span className="o-ovw-todo-title" title={item.detail}>
+              {item.title}
             </span>
-            <div className="min-w-0">
-              <h3>{item.title}</h3>
-              <p>{item.detail}</p>
-            </div>
+            <InfoTip label={`About ${item.title}`}>{item.detail}</InfoTip>
+            <span className="o-grow" />
             {item.href ? (
               <Link
                 to={needHref(projectId, item.href)}
@@ -104,7 +105,9 @@ function Checklist({
               >
                 {item.kind === "optional" ? "Connect" : "Open"}
               </Link>
-            ) : null}
+            ) : (
+              <span className="o-ovw-todo-wait">{KIND_LABEL[item.kind]}</span>
+            )}
           </li>
         );
       })}
@@ -160,33 +163,60 @@ function SourceAction({
   );
 }
 
+/** "Synced 15 hours ago" for a source that synced, its status otherwise. */
+function shortStatus(row: SourceHealth): string {
+  if (row.status === "ok" || row.status === "stale") {
+    const synced = row.text.split(" · ")[0] ?? "";
+    return row.status === "stale" ? `Stale · ${synced}` : synced;
+  }
+  return HEALTH_LABEL[row.status];
+}
+
 function Sources({
   projectId,
   rows,
+  newErrors,
 }: {
   projectId: string;
   rows: SourceHealth[];
+  newErrors: number | null;
 }) {
   return (
-    <ul className="o-hub-sources" aria-label="Sources">
+    <ul className="o-ovw-sources" aria-label="Sources">
       {rows.map((row) => (
-        <li key={row.id} className="o-hub-source">
-          <span className="o-hub-source-name">
-            <span>{row.label}</span>
-            <span className="o-ws-status" data-tone={TONE[row.status]}>
-              {HEALTH_LABEL[row.status]}
+        <li key={row.id} data-status={row.status}>
+          <i
+            className="o-dot"
+            style={cssVars({ "--c": TONE_COLOR[row.status] })}
+            aria-hidden
+          />
+          <span className="o-ovw-src-name">{row.label}</span>
+          {row.testData ? (
+            <span
+              className="o-ws-status"
+              data-tone="warn"
+              title={SANDBOX_TITLE}
+            >
+              {SANDBOX_LABEL}
             </span>
-            {row.testData ? (
-              <span
-                className="o-ws-status"
-                data-tone="warn"
-                title={SANDBOX_TITLE}
-              >
-                {SANDBOX_LABEL}
-              </span>
-            ) : null}
+          ) : null}
+          <span className="o-ovw-src-status" title={row.text}>
+            {shortStatus(row)}
           </span>
-          <span className="o-hub-line o-hub-wrap-line">{row.text}</span>
+          {row.id === "sentry" && newErrors !== null && row.status !== "off" ? (
+            <Link
+              to="/p/$projectId/quality"
+              params={{ projectId }}
+              className="o-ovw-src-errors"
+              title="Sentry issues first seen in the last 28 days"
+            >
+              {fmtInt(newErrors)} new {newErrors === 1 ? "error" : "errors"}
+            </Link>
+          ) : null}
+          {row.status === "failing" || row.status === "setup" ? (
+            <InfoTip label={`About ${row.label}`}>{row.text}</InfoTip>
+          ) : null}
+          <span className="o-grow" />
           <SourceAction projectId={projectId} row={row} />
         </li>
       ))}
@@ -210,31 +240,18 @@ function summary(rows: SourceHealth[]): string {
 function GhostBody() {
   return (
     <div aria-hidden>
-      <ul className="o-hub-todo">
+      <ul className="o-ovw-todo">
         {[56, 44, 64].map((width) => (
           <li key={width}>
-            <span />
-            <div className="min-w-0">
-              <h3 className="flex h-5 items-center">
-                <Ghost width={`${width}%`} />
-              </h3>
-              <p className="flex h-4 items-center">
-                <Ghost width={`${width + 20}%`} height={6} />
-              </p>
-            </div>
+            <Ghost width={`${width}%`} height={8} />
           </li>
         ))}
       </ul>
       <h3 className="o-hub-sub px-(--o-pad)">Sources</h3>
-      <ul className="o-hub-sources">
-        {[0, 1, 2, 3].map((index) => (
-          <li key={index} className="o-hub-source">
-            <span className="o-hub-source-name">
-              <Ghost width={96} />
-            </span>
-            <span className="o-hub-line o-hub-ghost-line">
-              <Ghost width="70%" height={6} />
-            </span>
+      <ul className="o-ovw-sources">
+        {[0, 1, 2, 3, 4, 5].map((index) => (
+          <li key={index}>
+            <Ghost width={`${40 + (index % 3) * 10}%`} height={8} />
           </li>
         ))}
       </ul>
@@ -246,6 +263,7 @@ export function DataHealthPanel({
   projectId,
   checklist,
   sources,
+  newErrors,
   error,
   onRetry,
   retrying,
@@ -255,6 +273,9 @@ export function DataHealthPanel({
   checklist: ChecklistItem[] | null;
   /** Null while loading. */
   sources: SourceHealth[] | null;
+  /** Sentry's new issues in the range, shown on its row; null while
+   *  loading or unknown. */
+  newErrors: number | null;
   error: unknown;
   onRetry: () => void;
   retrying: boolean;
@@ -293,7 +314,7 @@ export function DataHealthPanel({
             <Checklist projectId={projectId} items={checklist} />
           ) : null}
           <h3 className="o-hub-sub px-(--o-pad)">Sources</h3>
-          <Sources projectId={projectId} rows={sources} />
+          <Sources projectId={projectId} rows={sources} newErrors={newErrors} />
         </>
       )}
     </DashPanel>

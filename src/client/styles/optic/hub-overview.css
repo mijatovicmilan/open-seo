@@ -1,0 +1,576 @@
+/* Fork addition (FORK-CHANGES.md): the dashboard's Seenly overview
+   (src/client/features/hub/overview/) and the Flow screen
+   (src/client/features/hub/flow/). The KPI board and the breakdown cards
+   are hub-viz.css's; this file has the footnote, the flow strip, data
+   health's compact lists, the stage bars and the stage drawer. */
+
+/* ═══════════════ Overview: the board ═══════════════ */
+/* Tiles and chart hold their loaded size while they load (a tile with
+   a sparkline, the chart with its legend), so nothing moves. */
+.o-ovw-board .o-viz-tile {
+  min-height: 164px;
+}
+.o-ovw-board .o-viz-board-chart {
+  min-height: 292px;
+}
+
+.o-ovw-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-3);
+}
+.o-ovw-foot .o-dash-info {
+  width: 20px;
+  height: 20px;
+}
+
+/* ═══════════════ Overview: the flow strip ═══════════════ */
+.o-ovw-stages {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  list-style: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+/* Cells divided by hairlines, as the KPI tiles are. */
+.o-ovw-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 12px 12px var(--o-pad);
+  box-shadow:
+    -1px 0 0 var(--o-line),
+    0 -1px 0 var(--o-line);
+}
+.o-ovw-stage-name {
+  overflow: hidden;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-ovw-stage-v {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--o-ink);
+  font-variant-numeric: tabular-nums;
+}
+.o-ovw-stage-v .o-nil {
+  color: var(--o-ink-3);
+  font-weight: 500;
+}
+/* The share that moved on into the stage. */
+.o-ovw-conv {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 16px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-ovw-conv svg {
+  width: 10px;
+  height: 10px;
+}
+.o-ovw-conv.o-bad {
+  color: var(--o-bad);
+  font-weight: 600;
+}
+.o-ovw-stage[data-empty] .o-ovw-stage-name {
+  color: var(--o-ink-3);
+}
+.o-ovw-drop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0;
+  padding: 10px var(--o-pad);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  color: var(--o-ink-2);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-ovw-drop > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-ovw-drop svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--o-bad);
+}
+.o-ovw-drop b {
+  font-weight: 600;
+  color: var(--o-ink);
+}
+@media (max-width: 900px) {
+  .o-ovw-stages {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .o-ovw-drop > span {
+    white-space: normal;
+  }
+}
+
+/* ═══════════════ Overview: data health ═══════════════ */
+.o-ovw-todo,
+.o-ovw-sources {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.o-ovw-todo {
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-ovw-todo li,
+.o-ovw-sources li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 2px var(--o-pad);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-ovw-todo li > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--o-warn);
+}
+.o-ovw-todo li[data-kind="waiting"] > svg,
+.o-ovw-todo li[data-kind="optional"] > svg {
+  color: var(--o-ink-3);
+}
+.o-ovw-todo-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--o-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-ovw-todo li > .o-grow,
+.o-ovw-sources li > .o-grow {
+  flex: 1;
+}
+.o-ovw-todo-wait {
+  flex: none;
+  font-size: var(--o-t-xs);
+  color: var(--o-ink-3);
+}
+.o-ovw-todo .o-dash-info,
+.o-ovw-sources .o-dash-info {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.o-ovw-sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 8px;
+}
+.o-ovw-sources li .o-dot {
+  flex: none;
+}
+.o-ovw-src-name {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--o-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-ovw-src-status {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--o-t-xs);
+  color: var(--o-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-ovw-src-errors {
+  flex: none;
+  font-size: var(--o-t-xs);
+  color: var(--o-ink-2);
+  text-decoration: none;
+}
+.o-ovw-src-errors:hover {
+  color: var(--o-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-ovw-sources li[data-status="failing"] .o-ovw-src-status {
+  color: var(--o-bad);
+}
+.o-ovw-sources li[data-status="setup"] .o-ovw-src-status,
+.o-ovw-sources li[data-status="stale"] .o-ovw-src-status {
+  color: var(--o-warn);
+}
+@media (max-width: 900px) {
+  .o-ovw-sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ═══════════════ Flow: the stage bars ═══════════════ */
+.o-flw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.o-flw-drop {
+  display: flex;
+  align-items: flex-start;
+  min-height: 32px;
+  gap: 8px;
+  margin: 0;
+  padding: 0 var(--o-pad) 12px;
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  color: var(--o-ink-2);
+}
+.o-flw-drop svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--o-bad);
+}
+.o-flw-drop b {
+  font-weight: 600;
+  color: var(--o-ink);
+}
+.o-flw-list {
+  --flw-cols: 148px minmax(0, 1fr) 140px 64px 128px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+/* Where the unit changes: a hairline with the unit's name. */
+.o-flw-sep {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 0 var(--o-pad);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 16px;
+  text-transform: uppercase;
+  color: var(--o-ink-3);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.o-flw-sep .o-dash-info {
+  width: 20px;
+  height: 20px;
+  color: var(--o-ink-3);
+}
+.o-flw-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--flw-cols);
+  align-items: center;
+  column-gap: 16px;
+  min-height: 44px;
+  padding: 4px var(--o-pad);
+}
+.o-flw-hit {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.o-flw-hit:hover {
+  background: var(--o-hover);
+}
+.o-flw-hit:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-flw-row > :not(.o-flw-hit) {
+  position: relative;
+  pointer-events: none;
+}
+.o-flw-row a,
+.o-flw-row button:not(.o-flw-hit) {
+  pointer-events: auto;
+}
+.o-flw-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--o-t-sm);
+  font-weight: 500;
+  color: var(--o-ink);
+}
+.o-flw-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-flw-all {
+  flex: none;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--o-ink-3);
+}
+.o-flw-row[data-dim] .o-flw-bar {
+  opacity: 0.45;
+}
+.o-flw-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  border-radius: 5px;
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-flw-ghost,
+.o-flw-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--w);
+  min-width: 2px;
+  border-radius: 5px;
+}
+.o-flw-ghost {
+  background: color-mix(in oklab, var(--o-chart-1) 20%, transparent);
+}
+.o-flw-bar {
+  background: var(--o-chart-1);
+  transition: width 240ms ease;
+}
+.o-flw-bar[data-unit="impressions"] {
+  background: var(--o-chart-3);
+}
+.o-flw-bar[data-unit="visits"] {
+  background: var(--o-chart-7);
+}
+.o-flw-bar[data-unit="people"] {
+  background: var(--o-chart-6);
+}
+.o-flw-row:has(.o-flw-bar[data-unit="impressions"]) .o-flw-ghost {
+  background: color-mix(in oklab, var(--o-chart-3) 16%, transparent);
+}
+.o-flw-row:has(.o-flw-bar[data-unit="visits"]) .o-flw-ghost {
+  background: color-mix(in oklab, var(--o-chart-7) 18%, transparent);
+}
+.o-flw-row:has(.o-flw-bar[data-unit="people"]) .o-flw-ghost {
+  background: color-mix(in oklab, var(--o-chart-6) 16%, transparent);
+}
+/* A stage without its source: hatched, with its fix on the bar. */
+.o-flw-hatch {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--o-line-2) 0 1px,
+    transparent 1px 7px
+  );
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+.o-flw-fix,
+.o-flw-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--o-canvas);
+  box-shadow: 0 0 0 1px var(--o-line);
+}
+.o-flw-fix {
+  color: var(--o-accent);
+  text-decoration: none;
+}
+.o-flw-fix:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-flw-fix svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.o-flw-wait {
+  color: var(--o-ink-2);
+}
+.o-flw-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.o-flw-value b {
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  color: var(--o-ink);
+  font-variant-numeric: tabular-nums;
+}
+.o-flw-value b.o-nil {
+  color: var(--o-ink-3);
+  font-weight: 500;
+}
+.o-flw-value small {
+  overflow: hidden;
+  font-size: var(--o-t-xs);
+  color: var(--o-ink-3);
+  text-overflow: ellipsis;
+}
+.o-flw-delta {
+  display: flex;
+  justify-content: flex-end;
+  font-size: var(--o-t-xs);
+}
+.o-flw-quiet {
+  font-size: var(--o-t-xs);
+  color: var(--o-ink-3);
+}
+.o-flw-conv {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: var(--o-t-xs);
+  color: var(--o-ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.o-flw-lost {
+  color: var(--o-ink-3);
+}
+.o-flw-conv[data-drop] .o-flw-lost {
+  color: var(--o-bad);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .o-flw-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "name value delta"
+      "track track track"
+      "conv conv conv";
+    row-gap: 6px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .o-flw-name {
+    grid-area: name;
+  }
+  .o-flw-track {
+    grid-area: track;
+  }
+  .o-flw-value {
+    grid-area: value;
+  }
+  .o-flw-delta {
+    grid-area: delta;
+  }
+  .o-flw-conv {
+    grid-area: conv;
+    justify-content: flex-start;
+  }
+  .o-flw-conv:empty {
+    display: none;
+  }
+  .o-flw-controls {
+    justify-content: flex-start;
+  }
+  /* The sentence wraps to three lines on a phone; its ghost holds them. */
+  .o-flw-drop {
+    min-height: 72px;
+  }
+}
+
+/* ═══════════════ Flow: the stage drawer ═══════════════ */
+.o-flw-dr {
+  --sp-pad: 24px;
+}
+.o-flw-dr-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 18px var(--sp-pad) 16px;
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-flw-dr-v {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.o-flw-dr-v b {
+  font-size: var(--o-t-xl);
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--o-ink);
+  font-variant-numeric: tabular-nums;
+}
+.o-flw-dr-v span {
+  color: var(--o-ink-2);
+}
+.o-flw-dr-next {
+  flex-basis: 100%;
+  color: var(--o-ink-2);
+}
+.o-flw-dr-next b {
+  color: var(--o-ink);
+  font-weight: 600;
+}
+.o-flw-dr-sec {
+  padding: 16px 0 8px;
+}
+.o-flw-dr-sec > h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 var(--sp-pad) 8px;
+}
+.o-flw-dr-sec .o-viz-rank {
+  --o-pad: var(--sp-pad);
+}
+.o-flw-dr-grid {
+  padding-top: 0;
+}
+.o-flw-dr .o-flow-facts {
+  padding-left: var(--sp-pad);
+  padding-right: var(--sp-pad);
+}

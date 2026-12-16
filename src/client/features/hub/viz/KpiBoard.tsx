@@ -82,9 +82,7 @@ export function KpiTileBody({
             <Ghost width={56} height={16} />
           </span>
           <span className="o-viz-tile-meta">
-            <span className="o-viz-tile-cmp">
-              <Ghost width={72} height={8} />
-            </span>
+            <Ghost width={40} height={8} />
           </span>
         </div>
         {sparkRow ? <div className="o-viz-tile-spark" /> : null}
@@ -93,7 +91,9 @@ export function KpiTileBody({
   }
   const format = tile.format ?? fmtCount;
   const empty = state === "notConnected" || state === "noData";
-  const context = tile.compareText ?? compareText;
+  // The board's own compare text ("vs prior 28d") is the change's tooltip,
+  // so the value and its change share one line; a tile's own text ("of 52
+  // in sitemap") stays on the tile.
   return (
     <>
       <div className="o-viz-tile-label">
@@ -131,9 +131,15 @@ export function KpiTileBody({
           </span>
         ) : (
           <span className="o-viz-tile-meta">
-            {tile.change ?? (tile.delta ? <Delta delta={tile.delta} /> : null)}
-            {/* Always there: a narrow tile keeps its line. */}
-            <span className="o-viz-tile-cmp">{context}</span>
+            <span title={compareText}>
+              {tile.change ??
+                (tile.delta ? <Delta delta={tile.delta} /> : null)}
+            </span>
+            {tile.compareText ? (
+              <span className="o-viz-tile-cmp" title={tile.compareText}>
+                {tile.compareText}
+              </span>
+            ) : null}
           </span>
         )}
       </div>

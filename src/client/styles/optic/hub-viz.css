@@ -173,7 +173,6 @@
 /* The number, then its change and context on the same baseline. */
 .o-viz-tile-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   column-gap: 8px;
   min-width: 0;
@@ -191,8 +190,8 @@
 .o-viz-tile-value.o-nil {
   color: var(--o-ink-3);
 }
-/* The change and its context after the number; a narrow tile keeps the
-   change beside the number and puts the context on a line of its own. */
+/* The change and the tile's own context after the number, on one line;
+   context that doesn't fit ends in an ellipsis (its full text on hover). */
 .o-viz-tile-meta {
   display: flex;
   flex: 1 1 0;
@@ -216,15 +215,6 @@
   line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-@container o-tile (max-width: 199.98px) {
-  .o-viz-tile-meta {
-    display: contents;
-  }
-  .o-viz-tile-cmp {
-    flex-basis: 100%;
-    min-height: 16px;
-  }
 }
 .o-viz-tile-msg {
   color: var(--o-ink-2);

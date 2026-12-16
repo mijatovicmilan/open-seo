@@ -29,6 +29,9 @@ function addDays(day: string, days: number): string {
     .slice(0, 10);
 }
 
+/** The tile's chart has something to draw. */
+const draws = (tile: KpiTile) => (tile.trend?.points.length ?? 0) > 0;
+
 type DayValue = { date: string; value: number; second?: number };
 
 /** The last `WINDOW` days ending at the newest stored day, each with the
@@ -244,7 +247,6 @@ export function IndexBoard({
   const charted = tiles.filter(
     (tile) => tile.trend && (tile.state ?? "ok") === "ok",
   );
-  const draws = (tile: KpiTile) => (tile.trend?.points.length ?? 0) > 0;
   const opening = charted.find(draws)?.id ?? "ai";
   // The tile the board shows, as KpiBoard picks it.
   const current =

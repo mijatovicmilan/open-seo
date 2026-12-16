@@ -135,7 +135,14 @@ export function FlowScreen({
         // The ghost holds the line while the flow loads; a flow that could
         // not load leaves the area's chips.
         header || query.isPending ? (
-          <SourceChips period={header?.period} sources={header?.sources} />
+          <SourceChips
+            period={
+              header?.period ?? (
+                <span className="o-ghost" style={{ width: 210 }} />
+              )
+            }
+            sources={header?.sources}
+          />
         ) : undefined
       }
     >

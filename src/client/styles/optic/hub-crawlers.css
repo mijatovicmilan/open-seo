@@ -26,6 +26,9 @@
   min-height: 24px;
 }
 .o-hubsrc-period {
+  display: inline-flex;
+  align-items: center;
+  min-height: 16px;
   color: var(--o-ink-2);
   font-size: var(--o-t-xs);
   line-height: 16px;

@@ -46,6 +46,8 @@ const COLUMNS: GridColumn<Reason>[] = [
     header: "Fixable by",
     help: "Website: you can fix it. Google: Google's call, which better pages and links can change.",
     width: "104px",
+    // A phone keeps the reason whole; who fixes it is in the drawer.
+    hideBelow: 480,
     cell: (reason) => (
       <span className="o-hubi-src" data-src={reason.source}>
         {SOURCE_LABEL[reason.source]}

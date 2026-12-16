@@ -114,15 +114,13 @@ export function HubScreen({
           description={
             // While sources load, the chips' ghost holds the line's place,
             // so the head does not change height.
-            query.isPending ? (
-              <SourceChips sources={undefined} />
-            ) : connected.length === 0 ? (
-              description
-            ) : (
-              (freshness ?? (
-                <SourceChips sources={connected.map(chipSource)} />
-              ))
-            )
+            query.isPending
+              ? (freshness ?? <SourceChips sources={undefined} />)
+              : connected.length === 0
+                ? description
+                : (freshness ?? (
+                    <SourceChips sources={connected.map(chipSource)} />
+                  ))
           }
           actions={actions}
         />

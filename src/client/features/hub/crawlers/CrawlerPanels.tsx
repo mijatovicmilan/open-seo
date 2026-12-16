@@ -104,9 +104,9 @@ export function AiReadsPanel({
             <p>
               AI crawls (training, AI search and user fetches) per operator,
               next to the visits its assistant sent: ChatGPT for OpenAI,
-              Perplexity, Claude and the rest, from PostHog. The reads add up
-              to the AI crawlers tile; bots that only look like AI have no
-              known operator and are left out.
+              Perplexity, Claude and the rest, from PostHog. The reads add up to
+              the AI crawlers tile; bots that only look like AI have no known
+              operator and are left out.
             </p>
             <p>
               Reads per visit is what each operator takes for every visit it
@@ -175,8 +175,8 @@ export function AiReadsPanel({
           </ul>
           {probablyAi > 0 ? (
             <p className="o-hubc-note">
-              Left out: {fmtCount(probablyAi)} requests from bots that only
-              look like AI.
+              Left out: {fmtCount(probablyAi)} requests from bots that only look
+              like AI.
             </p>
           ) : null}
           {!trafficConnected ? (

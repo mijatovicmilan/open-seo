@@ -48,13 +48,24 @@ function toneOf(source: ChipSource, now: number): Tone {
   return stale ? "warn" : "ok";
 }
 
+/** "Dec 16" for a "2026-12-16" day. */
+function day(value: string): string {
+  const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 function detail(source: ChipSource): string {
   return [
     source.lastSuccessAt
       ? `Synced ${formatRelativeTime(source.lastSuccessAt)}`
       : "Not synced yet",
     source.failing ? "last run failed" : null,
-    source.dataThrough ? `data through ${source.dataThrough}` : null,
+    source.dataThrough ? `data through ${day(source.dataThrough)}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -75,9 +86,12 @@ export function SourceChips({
   period?: ReactNode;
 }) {
   if (!sources) {
+    // The chips' shape, after the period's when there is one, so the line
+    // wraps as the loaded one will.
     return (
       <span className="o-hubsrc-row" aria-hidden>
-        <span className="o-ghost" style={{ width: 220, height: 12 }} />
+        {period ? <span className="o-hubsrc-period">{period}</span> : null}
+        <span className="o-ghost" style={{ width: 150, height: 24 }} />
       </span>
     );
   }
@@ -96,8 +110,8 @@ export function SourceChips({
   const summary = only
     ? `${only.label}: ${detail(only)}`
     : behind.length > 0
-        ? `${sources.length} sources, ${behind.length} behind`
-        : `${sources.length} sources, all up to date`;
+      ? `${sources.length} sources, ${behind.length} behind`
+      : `${sources.length} sources, all up to date`;
   return (
     <span
       className="o-hubsrc-row"

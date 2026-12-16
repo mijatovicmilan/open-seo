@@ -60,7 +60,7 @@
 }
 @container (max-width: 640px) {
   .o-disc-tiles {
-    grid-template-columns: repeat(5, minmax(132px, 1fr));
+    grid-template-columns: repeat(5, minmax(152px, 1fr));
     overflow-x: auto;
     scrollbar-width: none;
   }

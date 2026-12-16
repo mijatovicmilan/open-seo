@@ -1,39 +1,9 @@
 /* Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the
-   source chips under the title, the pages panel (counts that filter,
-   problem chips, the table's two-line numbers and status pills), the page
-   drawer's sections and the inbox cards. */
+   pages panel (counts that filter, problem chips, the table's two-line
+   numbers and status pills), the page drawer's sections and the inbox
+   cards. */
 
-/* ═══════════════ Header ═══════════════ */
-/* One line at every width, so the chips never take more room than their
-   ghost did: under 720px one chip stands for them all. */
-.o-disc-srcs {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 20px;
-  overflow: hidden;
-}
-.o-disc-src {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--o-ink-2);
-  font-size: var(--o-t-xs);
-  line-height: 20px;
-  white-space: nowrap;
-}
-.o-disc-src-all {
-  display: none;
-}
-@media (max-width: 720px) {
-  .o-disc-src {
-    display: none;
-  }
-  .o-disc-src-all {
-    display: inline-flex;
-  }
-}
-:is(.o-disc-src, .o-disc-pill, .o-disc-issue, .o-disc-sev) > i {
+:is(.o-disc-pill, .o-disc-issue, .o-disc-sev) > i {
   flex: none;
   width: 6px;
   height: 6px;

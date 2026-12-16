@@ -3,9 +3,50 @@
    screens add lives here. */
 
 /* ═══════════════ Source chips under the title ═══════════════ */
+/* Every hub screen's (SourceChips.tsx). One line of chips; when they would
+   not fit (more than four, or the row is narrower than they need), one
+   "N sources" chip stands for them all. Flow's period may wrap above the
+   chips on a phone; the chips never wrap or truncate. */
+/* The head's text column takes the room the actions leave, so the row can
+   measure it. */
+.o-page-head-text:has(.o-hubsrc-row) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.o-page-head-text > p:has(> .o-hubsrc-row) {
+  max-width: none;
+}
 .o-hubsrc-row {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 24px;
+}
+.o-hubsrc-period {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-hubsrc-hit {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.o-hubsrc-hit:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-hubsrc-each {
+  display: inline-flex;
   gap: 6px;
 }
 .o-hubsrc {
@@ -13,7 +54,7 @@
   align-items: center;
   gap: 6px;
   height: 24px;
-  padding: 0 2px 0 10px;
+  padding: 0 10px;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--o-line);
   color: var(--o-ink-2);
@@ -21,19 +62,23 @@
   line-height: 16px;
   white-space: nowrap;
 }
+.o-hubsrc-hit:hover .o-hubsrc {
+  background: var(--o-hover);
+}
 .o-hubsrc-dot {
+  flex: none;
   width: 6px;
   height: 6px;
   border-radius: 999px;
   background: var(--o-ink-3);
 }
-.o-hubsrc[data-tone="ok"] .o-hubsrc-dot {
+[data-tone="ok"] > .o-hubsrc-dot {
   background: var(--o-good);
 }
-.o-hubsrc[data-tone="warn"] .o-hubsrc-dot {
+[data-tone="warn"] > .o-hubsrc-dot {
   background: var(--o-warn);
 }
-.o-hubsrc[data-tone="bad"] .o-hubsrc-dot {
+[data-tone="bad"] > .o-hubsrc-dot {
   background: var(--o-bad);
 }
 .o-hubsrc-name {
@@ -43,13 +88,67 @@
 .o-hubsrc-when {
   color: var(--o-ink-3);
 }
-.o-hubsrc .o-dash-info {
-  width: 20px;
-  height: 20px;
+.o-hubsrc-all {
+  display: none;
 }
-.o-hubsrc .o-dash-info svg {
-  width: 13px;
-  height: 13px;
+.o-hubsrc-row[data-n="many"] .o-hubsrc-each {
+  display: none;
+}
+.o-hubsrc-row[data-n="many"] .o-hubsrc-all {
+  display: inline-flex;
+}
+/* The widths the chips need, about 230px each with the gaps. */
+@container (max-width: 480px) {
+  .o-hubsrc-row:not([data-n="1"]) .o-hubsrc-each {
+    display: none;
+  }
+  .o-hubsrc-row:not([data-n="1"]) .o-hubsrc-all {
+    display: inline-flex;
+  }
+}
+@container (max-width: 720px) {
+  .o-hubsrc-row:is([data-n="3"], [data-n="4"]) .o-hubsrc-each {
+    display: none;
+  }
+  .o-hubsrc-row:is([data-n="3"], [data-n="4"]) .o-hubsrc-all {
+    display: inline-flex;
+  }
+}
+@container (max-width: 960px) {
+  .o-hubsrc-row[data-n="4"] .o-hubsrc-each {
+    display: none;
+  }
+  .o-hubsrc-row[data-n="4"] .o-hubsrc-all {
+    display: inline-flex;
+  }
+}
+.o-hubsrc-pop ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-hubsrc-pop li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.o-hubsrc-pop li > .o-hubsrc-dot {
+  transform: translateY(-1px);
+}
+.o-hubsrc-pop li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.o-hubsrc-pop b {
+  color: var(--o-ink);
+  font-weight: 500;
+}
+.o-hubsrc-pop li > span > span {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
 }
 
 /* ═══════════════ Toolbar above the board ═══════════════ */
@@ -354,23 +453,4 @@
 }
 .o-hubc-ops-head:empty {
   visibility: hidden;
-}
-/* One line of chips on phones: the times move behind the (i). */
-@media (max-width: 640px) {
-  /* One line as wide as the page's text column; the chips shrink. */
-  .o-hubsrc-row {
-    flex-wrap: nowrap;
-    max-width: calc(100vw - 2 * var(--o-pad) - 2 * var(--o-gutter, 0px));
-  }
-  .o-hubsrc {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  .o-hubsrc-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .o-hubsrc-when {
-    display: none;
-  }
 }

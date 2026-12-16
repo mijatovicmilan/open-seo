@@ -17,7 +17,6 @@ import { IndexBoard } from "../index/IndexBoard";
 import { bingAiOptions, indexOverviewOptions } from "../index/indexQueries";
 import { IndexPagesPanel } from "../index/IndexPagesPanel";
 import { GoogleAiCard, ReasonsPanel } from "../index/IndexReasons";
-import { useSourceChips } from "../index/SourceChips";
 import { KpiBoard } from "../viz/KpiBoard";
 
 // Seenly growth hub, area B (fork feature, see FORK-CHANGES.md): the Index
@@ -169,7 +168,6 @@ function IndexContent({
 }
 
 export function IndexScreen({ projectId }: { projectId: string }) {
-  const chips = useSourceChips(projectId, "index");
   return (
     <HubScreen
       projectId={projectId}
@@ -177,7 +175,6 @@ export function IndexScreen({ projectId }: { projectId: string }) {
       title="Index"
       description="Whether Google and Bing have indexed each page, and how AI search shows it."
       icon={ListChecksIcon}
-      freshness={chips}
     >
       {(connected) => (
         <IndexContent projectId={projectId} connected={connected} />

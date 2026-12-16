@@ -11,8 +11,8 @@ import {
 } from "@/client/components/optic";
 import { LoadError } from "@/client/features/settings/optic/layout";
 import { connectorsInArea, type HubArea } from "@/shared/hubConnectors";
-import { HubFreshness } from "./HubFreshness";
 import { hubSourcesOptions, needHref, type HubSource } from "./hubQueries";
+import { chipSource, SourceChips } from "./SourceChips";
 
 // Seenly growth hub (fork feature, see FORK-CHANGES.md): the frame of every
 // hub screen. It shows the screen's Connect state, with the reason, until
@@ -91,7 +91,8 @@ export function HubScreen({
    *  from, for areas with more than one (instead of their descriptions). */
   connectText?: string;
   /** The line under the title when the screen reads other sources than
-   *  its area's connectors (Flow reads every step's). */
+   *  its area's connectors: its own SourceChips (Discovery and Flow read
+   *  every source they join). By default, the area's connected sources. */
   freshness?: ReactNode;
   /** Controls on the title row (the range). */
   actions?: ReactNode;
@@ -111,20 +112,17 @@ export function HubScreen({
         <PageHead
           title={title}
           description={
-            freshness ??
-            // While sources load, a one-line ghost holds the freshness
-            // line's place, so the head does not change height.
-            (query.isPending ? (
-              <span
-                className="o-ghost inline-block"
-                style={{ width: 220, height: 12 }}
-                aria-hidden
-              />
-            ) : connected.length > 0 ? (
-              <HubFreshness sources={connected} />
-            ) : (
+            // While sources load, the chips' ghost holds the line's place,
+            // so the head does not change height.
+            query.isPending ? (
+              <SourceChips sources={undefined} />
+            ) : connected.length === 0 ? (
               description
-            ))
+            ) : (
+              (freshness ?? (
+                <SourceChips sources={connected.map(chipSource)} />
+              ))
+            )
           }
           actions={actions}
         />

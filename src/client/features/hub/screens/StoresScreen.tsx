@@ -127,7 +127,13 @@ function StoresBody({
   return (
     <>
       {range}
-      <StoresBoard overview={overview} days={days} />
+      <StoresBoard
+        overview={overview}
+        days={days}
+        connected={HUB_STORES.filter((store) =>
+          stores.some((source) => source.id === store),
+        )}
+      />
       <StoreFunnels stores={overview?.stores} connected={stores.length} />
       <div className="o-viz-grid">
         <SourcesCard overview={overview} />

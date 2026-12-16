@@ -168,10 +168,12 @@ export function RevenueBoard({
     };
   });
   return (
-    <KpiBoard label="Revenue numbers" compareText={compareText} tiles={tiles}>
-      <p className="o-biz-foot">
-        Days are UTC. Today is still coming in, drawn dashed.
-      </p>
-    </KpiBoard>
+    <div className="o-biz-kpi">
+      <KpiBoard label="Revenue numbers" compareText={compareText} tiles={tiles}>
+        <p className="o-biz-foot">
+          Days are UTC. Today is still coming in, drawn dashed.
+        </p>
+      </KpiBoard>
+    </div>
   );
 }

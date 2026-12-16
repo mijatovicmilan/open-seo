@@ -369,3 +369,9 @@
   line-height: 20px;
   box-shadow: inset 0 1px 0 var(--o-line);
 }
+
+/* A KPI board whose tiles carry sparklines: loading tiles hold the same
+   height, so the chart under them does not move when the numbers land. */
+.o-biz-kpi .o-viz-tile {
+  min-height: 138px;
+}

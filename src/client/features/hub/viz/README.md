@@ -30,7 +30,8 @@ secondary panels (tables, funnels)
 
 **`KpiBoard`** `{ tiles: KpiTile[]; compareText; selected?; onSelect?; chartHeight? = 260; label?; children? }`.
 `KpiTile`: `id, label, value: number | null, format?, delta?: { current, previous, better: "up"|"down"|"none", partial? }, compareText?, spark?: number[], color?, info?: ReactNode, footer?: ReactNode, state?: "ok"|"loading"|"notConnected"|"noData", cta?: { label, href }, reason?, trend?: TrendChartProps`.
-A tile is selectable (button, `aria-pressed`) when it has `trend` and state ok.
+A tile is selectable (button, `aria-pressed`) when it has `trend` and state ok;
+a selectable tile shows a small chart mark, so the others don't read as buttons.
 
 ```tsx
 <KpiBoard
@@ -67,7 +68,8 @@ A tile is selectable (button, `aria-pressed`) when it has `trend` and state ok.
 `TrendPoint`: `{ date: "YYYY-MM-DD", values: Record<seriesKey, number|null>, previous?: number|null, partial?: boolean, tick?, label? }`.
 `previous` is the previous period's total at the same position (grey line);
 `partial` points are drawn dashed; `percent` stacks shares of 100% and hides
-the previous line. Draws its own legend.
+the previous line. Stacked, each series outlines only its own band (no edge
+where its band is 0). Draws its own legend.
 
 ```tsx
 <TrendChart
@@ -124,6 +126,11 @@ One look in the place of missing content; notConnected's action is primary.
 **`Delta`** `{ delta: DeltaInput }`: arrow + change, the hub rule from
 `flowView.changeOf` (difference when previous < 20, else whole %), green or red
 by `better`, grey when `partial` or `better: "none"`.
+
+**Channels** (`channels.ts`): the visit channels as every screen names and
+colours them, keyed by PostHog's `$channel_type` (AI assistants split out):
+`channelLabel("Organic Search")` → "Search", `channelColor(channel)`,
+`CHANNEL_COLORS` (stack order), `OTHER_CHANNEL`, `OTHER_COLOR`.
 
 **Numbers** (`format.ts`): `fmtCount` (9,812 · 12.3K), `fmtPercent(0..1)`
 (4.2%, 38%), `fmtShare(part, whole)`, `fmtDay("2026-12-14")` → "Dec 14".

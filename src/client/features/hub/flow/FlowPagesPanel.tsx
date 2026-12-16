@@ -16,8 +16,8 @@ import type { Flow, FlowPage } from "./flowQueries";
 // Seenly growth hub, Flow (fork feature, see FORK-CHANGES.md): the site's
 // top pages by visits, each with its own flow (crawled, indexed, shown,
 // visited, clicked, signed up; the sessions that landed on it). A column
-// shows only when its step has numbers; a row opens the page's drawer on
-// the Discovery screen.
+// shows only when its step has a source and some page has a number in it;
+// a row opens the page's drawer on the Discovery screen.
 
 const nil = <span className="o-nil">–</span>;
 const count = (value: number) =>
@@ -43,7 +43,12 @@ function IndexState({ page }: { page: FlowPage }) {
   return nil;
 }
 
-type Column = GridColumn<FlowPage> & { step: FlowStepId | null };
+/** `count`: the column's number, so a column no page has a number in
+ *  can step aside. */
+type Column = GridColumn<FlowPage> & {
+  step: FlowStepId | null;
+  count?: (page: FlowPage) => number;
+};
 
 function columns(fallback: boolean): Column[] {
   return [
@@ -66,13 +71,15 @@ function columns(fallback: boolean): Column[] {
       align: "end",
       hideBelow: 560,
       help: "Crawler requests for the page (Cloudflare, UTC days); uptime monitors left out.",
+      count: (page) => page.crawls,
       cell: (page) => count(page.crawls),
     },
     {
       id: "indexed",
       step: "indexed",
       header: "Indexed",
-      width: "minmax(104px, 160px)",
+      // Room for the longest reason chip ("Discovered, not crawled").
+      width: "minmax(184px, 224px)",
       hideBelow: 640,
       help: "Google's index state today (URL Inspection).",
       cell: (page) => <IndexState page={page} />,
@@ -85,6 +92,7 @@ function columns(fallback: boolean): Column[] {
       align: "end",
       hideBelow: 480,
       help: "Google and Bing search impressions, each over its own days.",
+      count: (page) => page.impressions,
       cell: (page) => count(page.impressions),
     },
     {
@@ -94,6 +102,7 @@ function columns(fallback: boolean): Column[] {
       width: "72px",
       align: "end",
       help: "Sessions that landed on the page (PostHog).",
+      count: (page) => page.visits,
       cell: (page) => count(page.visits),
     },
     {
@@ -105,6 +114,7 @@ function columns(fallback: boolean): Column[] {
       help: fallback
         ? "PostHog key events in sessions that landed on the page (fallback: no event carries click_id yet)."
         : "CTA clicks in sessions that landed on the page.",
+      count: (page) => page.clicks,
       cell: (page) => count(page.clicks),
     },
     {
@@ -115,6 +125,7 @@ function columns(fallback: boolean): Column[] {
       align: "end",
       hideBelow: 400,
       help: "Accounts whose click came from a session that landed on the page.",
+      count: (page) => page.signups,
       cell: (page) => count(page.signups),
     },
   ];
@@ -133,11 +144,18 @@ export function FlowPagesPanel({
   const navigate = useNavigate();
   const steps = new Map(flow?.steps.map((step) => [step.id, step]));
   const fallback = steps.get("clicked")?.fallback ?? false;
-  // Until the flow lands, every column holds its place.
-  const shown = columns(fallback).filter(
-    (column) => !flow || !column.step || !steps.get(column.step)?.empty,
-  );
   const pages = flow?.pages;
+  // Until the flow lands, every column holds its place; then a column
+  // whose step has no source, or that no page has a number in, steps aside.
+  const shown = columns(fallback).filter(
+    (column) =>
+      !flow ||
+      !column.step ||
+      (!steps.get(column.step)?.empty &&
+        (!column.count ||
+          !pages?.length ||
+          pages.some((page) => (column.count?.(page) ?? 0) > 0))),
+  );
   return (
     <Panel labelledBy="hub-flow-pages">
       <PanelHead

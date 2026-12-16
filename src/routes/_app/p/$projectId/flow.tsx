@@ -32,7 +32,9 @@ function FlowRoute() {
             ...(merged.channel !== "all" ? { channel: merged.channel } : {}),
             ...(merged.step ? { step: merged.step } : {}),
           },
-          replace: true,
+          // Opening a stage's drawer is a history entry, so Back closes
+          // it; closing it, the range and the channel switch replace.
+          replace: !merged.step || merged.step === view.step,
         });
       }}
     />

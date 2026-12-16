@@ -12,7 +12,7 @@ import { DataHealthPanel } from "./DataHealthPanel";
 import { FlowStrip } from "./FlowStrip";
 import { InboxGhost, InboxSummary } from "./InboxSummary";
 import { OverviewBreakdowns } from "./OverviewBreakdowns";
-import { checklist, sourceHealth } from "./overviewHealth";
+import { checklist, sourceHealth, sourceRowCount } from "./overviewHealth";
 import { OVERVIEW_DAYS, overviewTiles, partialStarts } from "./overviewModel";
 import { newErrorsOptions, overviewSeriesOptions } from "./overviewQueries";
 
@@ -47,7 +47,7 @@ function Footnote({ flow }: { flow: Flow | null }) {
       <InfoTip label="How changes are counted">
         A change is {CHANGE_RULE}. Each source counts its own days: PostHog in
         its time zone, Cloudflare and billing in UTC, Search Console and Bing up
-        to their newest reported day.
+        to Google's newest final day, as the Search panel below.
         {partial.length > 0 ? ` Partly covered: ${partial.join(" · ")}.` : ""}
       </InfoTip>
     </p>
@@ -106,7 +106,6 @@ export function HubOverview({ projectId }: { projectId: string }) {
       )}
       <OverviewBreakdowns
         projectId={projectId}
-        flow={flow}
         traffic={trafficQuery.data}
         breakdowns={breakdownsQuery.data}
       />
@@ -115,7 +114,12 @@ export function HubOverview({ projectId }: { projectId: string }) {
       <DataHealthPanel
         projectId={projectId}
         checklist={flow && sources ? checklist(flow, sources) : null}
-        sources={sources ? sourceHealth(sources, flow) : null}
+        // The list waits for the flow (it adds Search Console and Bing and
+        // the checklist), so it lands once, at its full height.
+        sources={
+          sources && (flow || flowError) ? sourceHealth(sources, flow) : null
+        }
+        ghostRows={sources ? sourceRowCount(sources) : undefined}
         newErrors={
           errors
             ? errors.web.current + errors.api.current + errors.app.current
@@ -146,7 +150,6 @@ export function HubOverviewSkeleton() {
       </div>
       <OverviewBreakdowns
         projectId=""
-        flow={null}
         traffic={undefined}
         breakdowns={undefined}
       />

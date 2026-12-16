@@ -1,10 +1,10 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { getTrafficOverview } from "@/serverFunctions/hub-traffic";
-import { AI_CHANNEL, type TrafficRange } from "@/types/schemas/hub-traffic";
+import type { TrafficRange } from "@/types/schemas/hub-traffic";
 import type { FlowResult, FlowStep } from "../flow/flowQueries";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the
-// Traffic screen's one query, and the channel colours its parts share.
+// Traffic screen's one query (channel names and colours: viz/channels.ts).
 
 export type TrafficOverview = Awaited<ReturnType<typeof getTrafficOverview>>;
 
@@ -43,25 +43,4 @@ export function flowPeople(
   const clicked = step("clicked");
   const signedUp = step("signed_up");
   return clicked && signedUp ? { clicked, signedUp } : null;
-}
-
-/** Channels with their own colour, in the order they stack; everything
- *  else is "Other". The same order as the hub's channel groups elsewhere
- *  (AI first, then search, direct, referral, social). */
-export const CHANNEL_COLORS: ReadonlyArray<{ channel: string; color: string }> =
-  [
-    { channel: AI_CHANNEL, color: "var(--o-chart-1)" },
-    { channel: "Organic Search", color: "var(--o-chart-2)" },
-    { channel: "Direct", color: "var(--o-chart-3)" },
-    { channel: "Referral", color: "var(--o-chart-4)" },
-    { channel: "Organic Social", color: "var(--o-chart-5)" },
-  ];
-export const OTHER_COLOR = "var(--o-chart-other)";
-export const OTHER_CHANNEL = "Other";
-
-export function channelColor(channel: string): string {
-  return (
-    CHANNEL_COLORS.find((entry) => entry.channel === channel)?.color ??
-    OTHER_COLOR
-  );
 }

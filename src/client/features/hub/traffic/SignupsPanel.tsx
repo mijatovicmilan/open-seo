@@ -16,11 +16,8 @@ import { fmtShare } from "../viz/format";
 import { RankList, type RankRow } from "../viz/RankList";
 import type { TrafficFilters } from "./TrafficBoard";
 import { Scope, scopeNote } from "./TrafficBreakdowns";
-import {
-  channelColor,
-  type FlowPeople,
-  type TrafficOverview,
-} from "./trafficQueries";
+import { channelColor, channelLabel } from "../viz/channels";
+import type { FlowPeople, TrafficOverview } from "./trafficQueries";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): signups
 // credited to the CTA click that led to them, by the visit's entry channel
@@ -51,14 +48,14 @@ function unknownText(signups: Signups): string {
 
 function toRows(rows: Row[], channels: boolean): RankRow[] {
   return rows.map((row) => {
-    const label = row.key ?? UNKNOWN_CHANNEL;
+    const key = row.key ?? UNKNOWN_CHANNEL;
     return {
       key: row.key ?? "\u0000unknown",
-      label,
+      label: channels ? channelLabel(key) : key,
       icon: channels ? (
         <span
           className="o-hub-traffic-dot"
-          style={cssVars({ "--c": channelColor(label) })}
+          style={cssVars({ "--c": channelColor(key) })}
         />
       ) : undefined,
       value: row.signups,

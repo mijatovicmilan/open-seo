@@ -11,7 +11,9 @@ import type { Sources } from "./pageColumns";
 // Seenly growth hub, Discovery (fork feature, see FORK-CHANGES.md): the top
 // of the pages panel. A row of counts (every page, indexed, shown in
 // Google, visited, brought signups) that are also the table's filters,
-// and under it the problem filters that have pages, as chips.
+// set like the hub's KPI tiles, and under it the problem filters that have
+// pages, as chips. Indexed is a share of the sitemap's pages, as the
+// overview and Flow count it; the rest are shares of every page.
 
 export function matchesView(
   row: DiscoveryRow,
@@ -19,7 +21,8 @@ export function matchesView(
 ): boolean {
   switch (filter) {
     case "indexed":
-      return row.google === "indexed";
+      // Of the sitemap's pages, as the tile counts them.
+      return row.google === "indexed" && row.inSitemap;
     case "impressions":
       return row.search.impressions > 0;
     case "visited":
@@ -47,7 +50,7 @@ const TILES: Tile[] = [
     id: "indexed",
     label: "Indexed by Google",
     source: "inspection",
-    help: "Google's URL Inspection says the page is indexed.",
+    help: "Google's URL Inspection says the page is indexed, of the pages in the sitemap (the ones Google is asked to index).",
   },
   {
     id: "impressions",
@@ -100,12 +103,25 @@ export function PageSummary({
   const count = (id: DiscoveryViewFilter) =>
     pages.filter((row) => matchesView(row, id)).length;
   const total = pages.length;
+  const sitemap = pages.filter((row) => row.inSitemap);
+  const sub = (id: DiscoveryViewFilter, value: number) => {
+    if (id === "all") {
+      return sitemap.length < total
+        ? `${fmtInt(sitemap.length)} in sitemap`
+        : null;
+    }
+    if (id === "indexed") {
+      return `of ${fmtInt(sitemap.length)} in sitemap`;
+    }
+    return value > 0 ? `${Math.round((value / total) * 100)}% of pages` : null;
+  };
   return (
     <ul className="o-disc-tiles" aria-label="Pages by state">
       {TILES.map((tile) => {
         const off = tile.source ? !sources[tile.source] : false;
         const value = count(tile.id);
         const on = filter === tile.id && tile.id !== "all";
+        const line = data && !off ? sub(tile.id, value) : null;
         return (
           <li key={tile.id} data-on={on ? "" : undefined}>
             <button
@@ -115,19 +131,21 @@ export function PageSummary({
               title={tile.help}
               onClick={() => onFilter(on ? "all" : tile.id)}
             >
-              <span className="o-disc-tile-label">{tile.label}</span>
+              <span className="o-viz-tile-label">
+                <span>{tile.label}</span>
+              </span>
               {!data ? (
-                <span className="o-disc-tile-value">
-                  <span className="o-ghost" style={{ width: 48, height: 18 }} />
+                <span className="o-viz-tile-value">
+                  <span className="o-ghost" style={{ width: 48, height: 20 }} />
                 </span>
               ) : (
-                <span className={cn("o-disc-tile-value", off && "o-nil")}>
+                <span className={cn("o-viz-tile-value", off && "o-nil")}>
                   {off ? "–" : fmtInt(value)}
-                  {!off && tile.id !== "all" && value > 0 ? (
-                    <small>{Math.round((value / total) * 100)}%</small>
-                  ) : null}
                 </span>
               )}
+              <span className="o-viz-tile-change">
+                <span>{line}</span>
+              </span>
             </button>
           </li>
         );

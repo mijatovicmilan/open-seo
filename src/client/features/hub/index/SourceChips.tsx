@@ -37,7 +37,16 @@ function Chip({ source }: { source: HubSource }) {
 /** The area's connected sources as chips; nothing until one is connected,
  *  so the screen's description shows instead. */
 export function useSourceChips(projectId: string, area: HubArea) {
-  const sources = useQuery(hubSourcesOptions(projectId)).data?.sources ?? [];
+  const query = useQuery(hubSourcesOptions(projectId));
+  if (!query.data) {
+    // Holds the row's height, so nothing moves when the chips land.
+    return (
+      <span className="o-hubsrc-row" aria-hidden>
+        <span className="o-ghost" style={{ width: 180, height: 24 }} />
+      </span>
+    );
+  }
+  const sources = query.data.sources;
   const ids: readonly string[] = connectorsInArea(area);
   const connected = sources.filter(
     (source) => ids.includes(source.id) && source.connected,

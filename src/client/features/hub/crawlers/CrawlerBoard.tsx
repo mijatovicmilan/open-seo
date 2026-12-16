@@ -109,19 +109,21 @@ export function CrawlerBoard({
     ? "vs previous period"
     : data.previous.covered
       ? `vs previous ${data.range.days} days`
-      : "No earlier days kept";
+      : "";
   if (!data) {
     return (
-      <KpiBoard
-        label="Crawler numbers"
-        compareText={compareText}
-        tiles={ids.map((id) => ({
-          id,
-          label: id,
-          value: null,
-          state: "loading",
-        }))}
-      />
+      <div className="o-hubc-board">
+        <KpiBoard
+          label="Crawler numbers"
+          compareText={compareText}
+          tiles={ids.map((id) => ({
+            id,
+            label: id,
+            value: null,
+            state: "loading",
+          }))}
+        />
+      </div>
     );
   }
 
@@ -286,20 +288,27 @@ export function CrawlerBoard({
   const dataFrom = data.coverage.dataFrom;
   const short = dataFrom !== null && dataFrom > data.range.from;
   return (
-    <KpiBoard
-      label="Crawler numbers"
-      compareText={compareText}
-      tiles={tiles}
-      selected={selected}
-      onSelect={(id) => onSelect(id as CrawlerTileId)}
-    >
-      {short ? (
-        <p className="o-hubc-foot">
-          {data.coverage.loading
-            ? `Data from ${fmtDay(dataFrom)}; older days are still loading.`
-            : `Cloudflare has crawler data from ${fmtDay(dataFrom)} on.`}
-        </p>
-      ) : null}
-    </KpiBoard>
+    <div className="o-hubc-board">
+      <KpiBoard
+        label="Crawler numbers"
+        compareText={compareText}
+        tiles={tiles}
+        selected={selected}
+        onSelect={(id) => onSelect(id as CrawlerTileId)}
+      >
+        {short ? (
+          <p className="o-hubc-foot">
+            {data.coverage.loading
+              ? `Data from ${fmtDay(dataFrom)}; older days are still loading.`
+              : `Cloudflare has crawler data from ${fmtDay(dataFrom)} on.`}
+          </p>
+        ) : !data.previous.covered ? (
+          <p className="o-hubc-foot">
+            No changes: the {data.range.days} days before are not stored
+            (Cloudflare keeps 31 days). The 7-day range compares.
+          </p>
+        ) : null}
+      </KpiBoard>
+    </div>
   );
 }

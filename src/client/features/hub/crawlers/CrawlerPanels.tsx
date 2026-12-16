@@ -62,6 +62,9 @@ export function StatusPanel({ data }: { data: CrawlerOverview | undefined }) {
   );
 }
 
+/** Operators listed; the panel keeps this many rows' height. */
+const ROWS = 7;
+
 export function AiReadsPanel({
   data,
   projectId,
@@ -95,17 +98,20 @@ export function AiReadsPanel({
         }
       />
       {!data ? (
-        <ul className="o-hubc-ops" aria-busy>
-          {[70, 52, 36].map((width) => (
-            <li key={width}>
-              <span className="o-ghost" style={{ width: `${width}%` }} />
-            </li>
-          ))}
-        </ul>
+        <div className="o-hubc-ops-body" aria-busy>
+          <div className="o-hubc-ops-head" />
+          <ul className="o-hubc-ops">
+            {[72, 60, 50, 42, 34, 28, 22].map((width) => (
+              <li key={width}>
+                <span className="o-ghost" style={{ width: `${width}%` }} />
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : rows.length === 0 ? (
         <p className="o-viz-rank-empty">No AI crawls or AI visits yet.</p>
       ) : (
-        <>
+        <div className="o-hubc-ops-body">
           <div className="o-hubc-ops-head" aria-hidden>
             <span>Operator</span>
             <span>Reads</span>
@@ -113,7 +119,7 @@ export function AiReadsPanel({
             <span>Reads / visit</span>
           </div>
           <ul className="o-hubc-ops">
-            {rows.slice(0, 8).map((row) => (
+            {rows.slice(0, ROWS).map((row) => (
               <li
                 key={row.operator}
                 data-on={row.operator === selectedOperator ? "" : undefined}
@@ -152,7 +158,7 @@ export function AiReadsPanel({
               to see the visits AI assistants send.
             </p>
           ) : null}
-        </>
+        </div>
       )}
     </Panel>
   );

@@ -250,3 +250,127 @@
     display: none;
   }
 }
+
+/* ═══════════════ Index ═══════════════ */
+.o-hubi-src {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.o-hubi-src[data-src="website"] {
+  background: color-mix(in oklab, var(--o-accent) 16%, transparent);
+  color: var(--o-accent-text);
+}
+.o-hubi-src[data-src="google"] {
+  background: color-mix(in oklab, var(--o-ink-3) 18%, transparent);
+  color: var(--o-ink-2);
+}
+.o-hubi-reason p {
+  margin: 0 0 8px;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-hubi-reason .o-hubi-reason-src {
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-hubi-paths {
+  max-height: min(50vh, 420px);
+  margin: 12px 0 8px;
+  padding: 4px 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--o-line);
+  border-bottom: 1px solid var(--o-line);
+  list-style: none;
+}
+.o-hubi-paths a {
+  display: block;
+  padding: 6px 0;
+  overflow: hidden;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-hubi-paths a:hover {
+  color: var(--o-accent-text);
+  text-decoration: underline;
+}
+.o-hubi-path {
+  display: block;
+  overflow: hidden;
+  color: var(--o-ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-hubi-path:hover {
+  color: var(--o-accent-text);
+  text-decoration: underline;
+}
+.o-hubi-period {
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  white-space: nowrap;
+}
+.o-hubi-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--o-ink-3) 16%, transparent);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+}
+
+/* ═══════════════ No layout shift while loading ═══════════════ */
+/* Tiles keep the height of a tile with a footer; the chart's ghost keeps
+   its legend's room. */
+.o-hubc-board .o-viz-tile {
+  min-height: 132px;
+}
+.o-hubc-board .o-viz-chart-ghost {
+  margin-bottom: 24px;
+}
+.o-hubc-chart .o-viz-chart-ghost {
+  margin-bottom: 44px;
+}
+@media (max-width: 640px) {
+  .o-hubc-board .o-viz-chart-ghost {
+    margin-bottom: 64px;
+  }
+}
+.o-hubc-ops-body {
+  min-height: calc(28px + 7 * 34px + 12px);
+}
+.o-hubc-ops-head:empty {
+  visibility: hidden;
+}
+/* One line of chips on phones: the times move behind the (i). */
+@media (max-width: 640px) {
+  /* One line as wide as the page's text column; the chips shrink. */
+  .o-hubsrc-row {
+    flex-wrap: nowrap;
+    max-width: calc(100vw - 2 * var(--o-pad) - 2 * var(--o-gutter, 0px));
+  }
+  .o-hubsrc {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .o-hubsrc-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .o-hubsrc-when {
+    display: none;
+  }
+}

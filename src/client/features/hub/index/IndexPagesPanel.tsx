@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { sort } from "remeda";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { ArrowClockwiseIcon, ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
@@ -29,7 +30,7 @@ import {
 // page with Google's verdict and reason, Bing's state and the page's AI
 // search numbers, problems first.
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 25;
 const nil = <span className="o-nil">–</span>;
 
 type Filter = "all" | "problems" | "not_meant" | "unchecked";
@@ -67,8 +68,11 @@ function State({
   title?: string;
 }) {
   return (
-    <span className="o-tag max-w-full" title={title ?? label}>
-      <i className="o-dot" style={cssVars({ "--c": color })} />
+    <span
+      className="o-hubc-pill max-w-full"
+      style={cssVars({ "--c": color })}
+      title={title ?? label}
+    >
       <span className="truncate">{label}</span>
     </span>
   );
@@ -217,12 +221,15 @@ export function IndexPagesPanel({
       header: "Page",
       width: "minmax(120px, 1fr)",
       cell: (row) => (
-        <span
-          className="block truncate font-medium text-(--o-ink)"
-          title={row.url}
+        <Link
+          to="/p/$projectId/discovery"
+          params={{ projectId }}
+          search={{ page: row.path }}
+          className="o-hubi-path"
+          title={`${row.url}: open in Discovery`}
         >
           {row.path}
-        </span>
+        </Link>
       ),
     },
     {
@@ -245,7 +252,7 @@ export function IndexPagesPanel({
           {
             id: "bing",
             header: "Bing",
-            width: "148px",
+            width: "168px",
             hideBelow: 720,
             help: "Indexed: Bing showed the page in results in the last 90 days. Crawled, no proof: Bing fetched it but never showed it.",
             cell: (row: IndexPage) => <BingCell page={row} />,

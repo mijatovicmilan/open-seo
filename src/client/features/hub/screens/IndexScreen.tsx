@@ -13,17 +13,17 @@ import { connectorsInArea } from "@/shared/hubConnectors";
 import { HubScreen } from "../HubScreen";
 import { hubSourcesOptions, needHref, type HubSource } from "../hubQueries";
 import { BingAiPanel } from "../index/BingAiPanel";
-import { indexOverviewOptions } from "../index/indexQueries";
+import { IndexBoard } from "../index/IndexBoard";
+import { bingAiOptions, indexOverviewOptions } from "../index/indexQueries";
 import { IndexPagesPanel } from "../index/IndexPagesPanel";
-import {
-  AiSearchPanel,
-  IndexSummaryPanel,
-  NotIndexedReasonsPanel,
-} from "../index/IndexSummary";
+import { GoogleAiCard, ReasonsPanel } from "../index/IndexReasons";
+import { useSourceChips } from "../index/SourceChips";
+import { KpiBoard } from "../viz/KpiBoard";
 
 // Seenly growth hub, area B (fork feature, see FORK-CHANGES.md): the Index
-// screen. Per page: Google's verdict and reason, Bing's state, and AI
-// search numbers; the reasons pages are not indexed with their fixes; and
+// screen, after Search Console's Page indexing report. The KPI board (Google
+// index, Bing proof, AI impressions and citations), why pages are not
+// indexed with who can fix it, Google's AI search, every page's state, and
 // Bing's AI Performance uploads. Sources that are not connected say so in
 // place of their numbers.
 
@@ -81,6 +81,7 @@ function IndexContent({
 }) {
   const ids = new Set<string>(connected.map((source) => source.id));
   const query = useQuery(indexOverviewOptions(projectId));
+  const bingAi = useQuery(bingAiOptions(projectId));
   const inspectionConnected = ids.has("url_inspection");
   const aiConnected = ids.has("gsc_ai");
   const bingConnected = ids.has("bing_index");
@@ -100,31 +101,15 @@ function IndexContent({
   if (!query.data) {
     return (
       <>
-        <Panel>
-          <PanelHead title="Index" />
-          <div className="px-5 pb-5">
-            <dl className="o-metrics mt-0!" role="status" aria-label="Loading">
-              {[0, 1, 2].map((index) => (
-                <div key={index} className="o-metric">
-                  <dt>
-                    <span className="o-ghost" style={{ width: 96 }} />
-                  </dt>
-                  <dd>
-                    <span
-                      className="o-ghost"
-                      style={{ width: 64, height: 24 }}
-                    />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {inspectionConnected ? (
-              <p className="mt-3 text-xs leading-[18px]">
-                <span className="o-ghost" style={{ width: 360 }} />
-              </p>
-            ) : null}
-          </div>
-        </Panel>
+        <div className="o-hubc-board">
+          <KpiBoard
+            label="Index numbers"
+            compareText="vs previous 28 days"
+            tiles={["indexed", "not-indexed", "bing", "ai", "bing-ai"].map(
+              (id) => ({ id, label: id, value: null, state: "loading" }),
+            )}
+          />
+        </div>
         <Panel>
           <PanelHead title="Pages" />
           <DataGrid
@@ -142,13 +127,6 @@ function IndexContent({
                 width: "minmax(150px, 240px)",
                 cell: () => null,
               },
-              {
-                id: "crawl",
-                header: "Last crawl",
-                width: "96px",
-                hideBelow: 900,
-                cell: () => null,
-              },
             ]}
             rows={[]}
             getRowId={() => ""}
@@ -162,15 +140,22 @@ function IndexContent({
   const overview = query.data;
   return (
     <>
-      <IndexSummaryPanel
+      <MissingSources projectId={projectId} connectedIds={ids} />
+      <IndexBoard
         overview={overview}
+        bingAi={bingAi.data}
+        projectId={projectId}
+        inspectionConnected={inspectionConnected}
         bingConnected={bingConnected}
         aiConnected={aiConnected}
-        inspectionConnected={inspectionConnected}
       />
-      <MissingSources projectId={projectId} connectedIds={ids} />
-      {inspectionConnected ? (
-        <NotIndexedReasonsPanel overview={overview} />
+      {inspectionConnected || aiConnected ? (
+        <div className="o-viz-grid">
+          {inspectionConnected ? (
+            <ReasonsPanel overview={overview} projectId={projectId} />
+          ) : null}
+          {aiConnected ? <GoogleAiCard overview={overview} /> : null}
+        </div>
       ) : null}
       <IndexPagesPanel
         projectId={projectId}
@@ -178,13 +163,13 @@ function IndexContent({
         bingConnected={bingConnected}
         aiConnected={aiConnected}
       />
-      {aiConnected ? <AiSearchPanel overview={overview} /> : null}
       <BingAiPanel projectId={projectId} />
     </>
   );
 }
 
 export function IndexScreen({ projectId }: { projectId: string }) {
+  const chips = useSourceChips(projectId, "index");
   return (
     <HubScreen
       projectId={projectId}
@@ -192,6 +177,7 @@ export function IndexScreen({ projectId }: { projectId: string }) {
       title="Index"
       description="Whether Google and Bing have indexed each page, and how AI search shows it."
       icon={ListChecksIcon}
+      freshness={chips}
     >
       {(connected) => (
         <IndexContent projectId={projectId} connected={connected} />

@@ -226,6 +226,22 @@ async function listLatest(projectId: string): Promise<InspectionRow[]> {
   return rows.map((entry) => entry.row);
 }
 
+/** Every answer kept, oldest first: what the index looked like each day. */
+async function listHistory(projectId: string) {
+  return db
+    .select({
+      path: ins.path,
+      inspectedAt: ins.inspectedAt,
+      verdict: ins.verdict,
+      coverageState: ins.coverageState,
+      indexingState: ins.indexingState,
+      pageFetchState: ins.pageFetchState,
+    })
+    .from(ins)
+    .where(eq(ins.projectId, projectId))
+    .orderBy(asc(ins.inspectedAt));
+}
+
 /** The queue, for each page's next check and last error. */
 async function listQueue(projectId: string): Promise<QueueRow[]> {
   return db.select().from(q).where(eq(q.projectId, projectId));
@@ -257,5 +273,6 @@ export const InspectionRepository = {
   record,
   requeue,
   listLatest,
+  listHistory,
   listQueue,
 } as const;

@@ -12,6 +12,7 @@ import {
   type BingUrlInfoRow,
 } from "./BingIndexRepository";
 import { GscAiRepository } from "./GscAiRepository";
+import { indexHistory } from "./indexHistory";
 import { DAILY_BUDGET } from "./inspectionSync";
 import {
   InspectionRepository,
@@ -23,6 +24,7 @@ import {
   IN_SITEMAP_BY_MISTAKE,
   notIndexedReason,
   notMeantToRank,
+  type ReasonSource,
 } from "./pageStatus";
 
 // Seenly growth hub, Index (fork feature, see FORK-CHANGES.md): the Index
@@ -35,6 +37,8 @@ const AI_DAYS = 28;
 const CHART_DAYS = 90;
 const BING_PROOF_DAYS = 90;
 const MAX_UPLOAD_ROWS = 50_000;
+/** Example pages listed per reason. */
+const MAX_REASON_PAGES = 100;
 
 function urlFor(domain: string | null, path: string): string {
   return domain ? `https://${normalizeHost(domain)}${path}` : path;
@@ -105,13 +109,14 @@ async function getOverview(projectId: string, now = new Date()) {
         end: utcDay(now),
       }),
     ]);
-  const [surfaces, used, queueStatus] = await Promise.all([
+  const [surfaces, used, queueStatus, answers] = await Promise.all([
     GscAiRepository.listSurfaces(projectId, aiRange),
     InspectionRepository.countSince(
       projectId,
       new Date(now.getTime() - 86_400_000).toISOString(),
     ),
     InspectionRepository.queueStatus(projectId, nowIso),
+    InspectionRepository.listHistory(projectId),
   ]);
 
   const bingImpressions = new Map<string, number>();
@@ -156,27 +161,37 @@ async function getOverview(projectId: string, now = new Date()) {
     };
   });
 
+  const history = indexHistory(
+    answers,
+    new Map(bingInfo.map((row) => [row.path, row.httpStatus])),
+    now,
+  );
   const reasons = new Map<
     string,
     {
       key: string;
       label: string;
       fix: string;
+      source: ReasonSource;
       count: number;
-      examples: string[];
+      /** The first pages with this reason, for the list it opens. */
+      paths: string[];
+      /** Pages with this reason at the end of each history day. */
+      trend: number[];
     }
   >();
   const addReason = (
-    reason: { key: string; label: string; fix: string },
+    reason: { key: string; label: string; fix: string; source: ReasonSource },
     path: string,
   ) => {
     const entry = reasons.get(reason.key) ?? {
       ...reason,
       count: 0,
-      examples: [],
+      paths: [],
+      trend: history.reasons.get(reason.key) ?? [],
     };
     entry.count += 1;
-    if (entry.examples.length < 3) entry.examples.push(path);
+    if (entry.paths.length < MAX_REASON_PAGES) entry.paths.push(path);
     reasons.set(reason.key, entry);
   };
   for (const page of pages) {
@@ -195,6 +210,9 @@ async function getOverview(projectId: string, now = new Date()) {
   return {
     pages,
     reasons: sort([...reasons.values()], (a, b) => b.count - a.count),
+    /** Indexed and not indexed (should rank) at the end of each day since
+     *  the first inspection, up to 90 days. */
+    history: history.days,
     summary: {
       pages: pages.length,
       indexed: count((page) => page.google === "indexed"),

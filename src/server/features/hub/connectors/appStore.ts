@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { logDryOutbound } from "@/server/lib/dryOutbound";
-import { utcDaysBefore } from "../hubDb";
+import {
+  BreakdownsRepository,
+  type StoreTerritoryRow,
+} from "../breakdowns/BreakdownsRepository";
+import { utcDay, utcDaysBefore } from "../hubDb";
 import {
   appStoreKey,
   appStoreToken,
@@ -26,7 +30,8 @@ import { defineConnector, HubSetupError } from "../types";
 // connector's only write) and later runs read the detailed Discovery and
 // Engagement report (impressions, page views) and App Downloads report
 // (first-time downloads, redownloads) by source type, referrer and
-// campaign. Each run re-reads the last WINDOW_DAYS processing days, since
+// campaign into hub_store_daily, and by territory into
+// hub_store_territory_daily. Each run re-reads the last WINDOW_DAYS processing days, since
 // Apple adds late events to later days' files.
 // The key file cannot be read from disk in a Worker: the private key is
 // pasted (or set as APP_STORE_CONNECT_PRIVATE_KEY in .env).
@@ -126,6 +131,7 @@ export const appStoreConnector = defineConnector<Config>({
     const reports = await listReports(token, request.id);
     const fromDate = utcDaysBefore(now, WINDOW_DAYS);
     const rows = new Map<string, StoreDailyRow>();
+    const territories = new Map<string, StoreTerritoryRow>();
     let waiting = false;
     for (const kind of APP_STORE_REPORT_KINDS) {
       const report = reports.find(
@@ -139,7 +145,7 @@ export const appStoreConnector = defineConnector<Config>({
       if (instances.length === 0) waiting = true;
       for (const instance of instances) {
         for (const text of await downloadInstance(token, instance.id)) {
-          addAppStoreReport(rows, kind, text, fromDate);
+          addAppStoreReport(rows, territories, kind, text, fromDate);
         }
       }
     }
@@ -157,6 +163,12 @@ export const appStoreConnector = defineConnector<Config>({
       "app_store",
       fromDate,
       values,
+    );
+    await BreakdownsRepository.replaceStoreTerritories(
+      project.id,
+      "app_store",
+      [...territories.values()],
+      { start: fromDate, end: utcDay(now) },
     );
     const downloads = values.reduce(
       (sum, row) => sum + (row.downloads ?? 0),

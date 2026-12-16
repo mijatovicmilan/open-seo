@@ -1,7 +1,10 @@
+import type { StoreTerritoryRow } from "../breakdowns/BreakdownsRepository";
 import {
   addToRow,
+  addToTerritory,
   cleanDimension,
   countOf,
+  territoryCode,
   type StoreDailyRow,
   type StoreMetrics,
 } from "./storeRows";
@@ -10,7 +13,9 @@ import {
 // App Store Connect analytics reports the Stores screen reads, and how a
 // row of each becomes a hub_store_daily metric. Apple's detailed reports
 // are tab-separated with a header row; they add Source Info (the app or
-// web referrer) and Campaign (the ct token) to the standard ones.
+// web referrer) and Campaign (the ct token) to the standard ones. Each row
+// is summed twice: by source and campaign (Territory folded away) into
+// hub_store_daily, and by Territory into hub_store_territory_daily.
 
 export const APP_STORE_REPORTS = {
   /** Impressions and product page views. */
@@ -45,9 +50,11 @@ function downloadMetric(
   return null; // Updates and restores are not new users.
 }
 
-/** Folds one report file into `rows`, keeping days from `fromDate` on. */
+/** Folds one report file into `rows` and `territories`, keeping days from
+ *  `fromDate` on. */
 export function addAppStoreReport(
   rows: Map<string, StoreDailyRow>,
+  territories: Map<string, StoreTerritoryRow>,
   kind: AppStoreReportKind,
   tsv: string,
   fromDate: string,
@@ -77,5 +84,13 @@ export function addAppStoreReport(
       },
       metrics,
     );
+    if (metrics.redownloads === undefined) {
+      addToTerritory(
+        territories,
+        date,
+        territoryCode(row["Territory"]),
+        metrics,
+      );
+    }
   }
 }

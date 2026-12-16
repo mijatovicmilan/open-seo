@@ -1,4 +1,4 @@
-import { sort } from "remeda";
+import { reverse, sort } from "remeda";
 import type { HubRevenueRow } from "./revenueQueries";
 
 // Seenly growth hub, area E (fork feature, see FORK-CHANGES.md): the
@@ -75,6 +75,10 @@ export function dayTotals(
   currency: string,
 ): RevenueDayTotals[] {
   const byDate = groupBy(rows, (row) => row.date);
+  const newest = rows.reduce(
+    (latest, row) => (row.date > latest ? row.date : latest),
+    "",
+  );
   const days: RevenueDayTotals[] = [];
   for (
     let t = Date.parse(`${from}T00:00:00Z`);
@@ -83,17 +87,22 @@ export function dayTotals(
   ) {
     const date = new Date(t).toISOString().slice(0, 10);
     const list = byDate.get(date);
-    // A day without rows had nothing: no paying subscription either.
+    // A day without rows had nothing: no paying subscription either. A
+    // day after the newest read is not known yet.
     days.push(
       list
         ? { ...totalsOf(list, currency), date }
-        : { ...totalsOf([], currency), activeSubscriptions: 0, date },
+        : {
+            ...totalsOf([], currency),
+            activeSubscriptions: date > newest ? null : 0,
+            date,
+          },
     );
   }
   return days;
 }
 
-/** The period's sums; active subscriptions as of its last day. */
+/** The period's sums; active subscriptions as of its last day read. */
 export function periodTotals(days: RevenueDayTotals[]): RevenueTotals {
   const add = (pick: (day: RevenueDayTotals) => number) =>
     days.reduce((total, day) => total + pick(day), 0);
@@ -104,7 +113,9 @@ export function periodTotals(days: RevenueDayTotals[]): RevenueTotals {
     revenue: add((day) => day.revenue),
     refunds: add((day) => day.refunds),
     refundCount: add((day) => day.refundCount),
-    activeSubscriptions: days.at(-1)?.activeSubscriptions ?? null,
+    activeSubscriptions:
+      reverse(days).find((day) => day.activeSubscriptions !== null)
+        ?.activeSubscriptions ?? null,
   };
 }
 
@@ -144,4 +155,24 @@ export function formatMajor(major: number, currency: string): string {
 /** "$12.50" from minor units. */
 export function formatMoney(minor: number, currency: string): string {
   return formatMajor(toMajor(minor, currency), currency);
+}
+
+/** For tiles and axes: "$12.50" under 1,000 ("$800" when whole), "$12.3K"
+ *  from there. */
+export function formatMajorShort(major: number, currency: string): string {
+  if (Math.abs(major) < 1000) {
+    return Number.isInteger(major)
+      ? new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency,
+          maximumFractionDigits: 0,
+        }).format(major)
+      : formatMajor(major, currency);
+  }
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(major);
 }

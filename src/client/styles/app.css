@@ -32,6 +32,8 @@
 @import "./optic/hub-discovery.css";
 /* Fork addition (FORK-CHANGES.md): the hub overview and the Flow screen. */
 @import "./optic/hub-overview.css";
+/* Fork addition (FORK-CHANGES.md): Stores, Revenue and Quality parts. */
+@import "./optic/hub-business.css";
 
 /* shadcn components here are built on Base UI. The shadcn variables below are
    the source of truth for theme colors. */

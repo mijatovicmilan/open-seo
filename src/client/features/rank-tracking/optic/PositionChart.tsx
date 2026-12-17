@@ -17,9 +17,10 @@ const LANE = 36;
 
 function niceMax(max: number, depth: number) {
   for (const step of [10, 20, 30, 50, 100]) {
-    if (max <= step) return Math.min(step, depth);
+    // Older checks went deeper than today's depth: fit the axis to them.
+    if (max <= step) return max > depth ? step : Math.min(step, depth);
   }
-  return depth;
+  return Math.max(max, depth);
 }
 
 function ticksFor(max: number) {

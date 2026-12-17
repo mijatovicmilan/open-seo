@@ -48,7 +48,7 @@ beforeAll(async () => {
       id INTEGER PRIMARY KEY, run_id TEXT, tracking_keyword_id TEXT, keyword TEXT,
       device TEXT, position INTEGER, url TEXT, serp_features TEXT, checked_at TEXT
     );
-    INSERT INTO rank_tracking_configs (id, project_id) VALUES ('config', 'project');
+    INSERT INTO rank_tracking_configs (id, project_id, serp_depth) VALUES ('config', 'project', 30);
     INSERT INTO rank_tracking_keywords (id, config_id, keyword)
       VALUES ('keyword', 'config', 'example query');
   `);
@@ -102,6 +102,19 @@ describe.each(["d1", "postgres"])(
       expect(result.rows[0].mobile).toMatchObject({
         position: null,
         previousPosition: 1,
+      });
+    });
+
+    it("reads positions past the tracker's depth as not found", async () => {
+      await runtime.client!.execute(
+        "UPDATE rank_snapshots SET position = 52 WHERE run_id IN ('previous', 'latest')",
+      );
+
+      const result = await getLatestResults("config", "project", "7d");
+
+      expect(result.rows[0].mobile).toMatchObject({
+        position: null,
+        previousPosition: null,
       });
     });
 

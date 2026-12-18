@@ -5,7 +5,7 @@ import {
   DeviceTabletIcon,
   QuestionIcon,
 } from "@phosphor-icons/react";
-import { cssVars, Favicon } from "@/client/components/optic";
+import { cssVars, Favicon, Panel, PanelHead } from "@/client/components/optic";
 import { TRAFFIC_OPERATORS } from "@/shared/trafficOperators";
 import { AI_CHANNEL } from "@/types/schemas/hub-traffic";
 import type { HubBreakdowns } from "../breakdownsQueries";
@@ -279,41 +279,36 @@ export function CountriesCard({
   const select = (code: string) => {
     if (code) onSelect("country", code);
   };
+  const mapped = listed.filter((row) => row.code);
   return (
-    <BreakdownCard
-      title="Countries"
-      actions={<Scope note={scopeNote(filters, ["country"])} />}
-      tabs={[
-        {
-          id: "list",
-          label: "List",
-          content: (
-            <CountryList
-              rows={listed}
-              valueHead="Visits"
-              loading={!visits}
-              onSelect={select}
-              selectedKey={filters.country}
-              empty="No countries stored yet. They fill in with the next PostHog sync."
-            />
-          ),
-        },
-        {
-          id: "map",
-          label: "Map",
-          content: (
-            <WorldMap
-              rows={listed
-                .filter((row) => row.code)
-                .map((row) => ({ code: row.code, value: row.value / total }))}
-              format={fmtPercent}
-              valueLabel="Share of visits"
-              onSelect={select}
-            />
-          ),
-        },
-      ]}
-    />
+    <Panel className="o-viz-card">
+      <PanelHead
+        title="Countries"
+        actions={<Scope note={scopeNote(filters, ["country"])} />}
+      />
+      <div className="o-traffic-countries">
+        <CountryList
+          rows={listed}
+          valueHead="Visits"
+          loading={!visits}
+          onSelect={select}
+          selectedKey={filters.country}
+          empty="No countries stored yet. They fill in with the next PostHog sync."
+        />
+        {!visits || mapped.length > 0 ? (
+          <WorldMap
+            rows={mapped.map((row) => ({
+              code: row.code,
+              value: row.value / total,
+            }))}
+            format={fmtPercent}
+            valueLabel="Share of visits"
+            onSelect={select}
+            selectedKey={filters.country}
+          />
+        ) : null}
+      </div>
+    </Panel>
   );
 }
 

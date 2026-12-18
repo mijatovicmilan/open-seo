@@ -275,23 +275,29 @@ async function getOverview(
   };
 }
 
-/** The Attribution card's live status over the last 28 days, in the
- *  PostHog project's time zone: whether site clicks carry a click_id,
- *  whether the app sends account_created with one, and the key events
- *  that stand in for clicks until then. */
+/** Apply the same seven-day credit rule as Acquisition, returning only totals. */
 async function getAttribution(projectId: string) {
   const analytics = await AnalyticsSourceRepository.get(projectId);
   const timeZone = analytics?.posthogTimeZone ?? "UTC";
   const end = zonedDay(new Date(), timeZone);
   const start = addDays(end, -(ATTRIBUTION_DAYS - 1));
-  const counts = await TrafficRepository.attributionCounts(
-    projectId,
-    zonedDayStart(start, timeZone),
-    zonedDayStart(addDays(end, 1), timeZone),
+  const from = zonedDayStart(start, timeZone);
+  const to = zonedDayStart(addDays(end, 1), timeZone);
+  const [signupRows, clickRows] = await Promise.all([
+    TrafficRepository.signupsWithClicks(projectId, from, to),
+    TrafficRepository.clickCounts(projectId, from, to),
+  ]);
+  const { signups, clicks, matched, unmatched, noClickId } = attributeSignups(
+    signupRows,
+    clickRows,
   );
   return {
     days: ATTRIBUTION_DAYS,
-    ...counts,
+    signups,
+    clicks,
+    matched,
+    unmatched,
+    noClickId,
     keyEvents: analytics?.keyEvents ?? [],
   };
 }

@@ -30,6 +30,7 @@ import { Note } from "@/client/features/settings/optic/layout";
 import {
   ScheduledTab,
   ScheduleStrip,
+  useOutreachSchedule,
 } from "@/client/features/outreach/OutreachSchedule";
 import { OutreachAnalytics } from "@/client/features/outreach/OutreachAnalytics";
 import { OutreachProspectPanel } from "@/client/features/outreach/OutreachProspectPanel";
@@ -79,7 +80,7 @@ import {
 } from "@/shared/outreach";
 
 const DESCRIPTION =
-  "Earned links: prospects, emails you approve, replies and verified links.";
+  "Manage prospects, approve emails and track replies and earned links.";
 
 export function OutreachPage({
   projectId,
@@ -159,7 +160,7 @@ export function OutreachPage({
         head={
           <PageHead
             title="Outreach"
-            description={`Earned links for ${settings.siteUrl || "this project"}: prospects, emails you approve, replies and verified links.`}
+            description={DESCRIPTION}
             actions={
               <p
                 className="text-(--o-ink-2)"
@@ -178,7 +179,7 @@ export function OutreachPage({
           />
         }
       >
-        <div className="overflow-x-auto">
+        <div className="o-or-tabs">
           <Seg
             label="Outreach sections"
             value={tab}
@@ -326,6 +327,7 @@ function Overview({
   onProspect: (number: number) => void;
   onTab: (tab: OutreachTab) => void;
 }) {
+  const schedule = useOutreachSchedule(projectId);
   const [waitingOn, setWaitingOn] = useState<WaitingOn>("all");
   const [reasons, setReasons] = useState<string[]>([]);
   const [angleKeys, setAngleKeys] = useState<string[]>([]);
@@ -481,6 +483,16 @@ function Overview({
     },
   ];
 
+  if (schedule.isPending) {
+    return (
+      <div
+        className="o-ghost h-40"
+        role="status"
+        aria-label="Loading overview"
+      />
+    );
+  }
+
   return (
     <>
       {setupMissing || !settings.mailReady ? (
@@ -503,7 +515,13 @@ function Overview({
         </Note>
       ) : null}
 
-      <ScheduleStrip projectId={projectId} onOpen={() => onTab("scheduled")} />
+      {schedule.data ? (
+        <ScheduleStrip
+          view={schedule.data}
+          projectId={projectId}
+          onOpen={() => onTab("scheduled")}
+        />
+      ) : null}
 
       <Panel>
         <PanelHead
@@ -537,8 +555,13 @@ function Overview({
           ) : null}
         </PanelHead>
         {attention.length === 0 ? (
-          <SectionMessage icon={ChecksIcon} title="All clear" compact divider>
-            Nothing waits on you or the agent right now.
+          <SectionMessage
+            icon={ChecksIcon}
+            title="No prospects need attention"
+            compact
+            divider
+          >
+            Prospects that need a draft, approval or follow-up will appear here.
           </SectionMessage>
         ) : (
           <>

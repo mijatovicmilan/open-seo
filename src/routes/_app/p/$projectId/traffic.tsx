@@ -7,7 +7,7 @@ import { trafficSearchSchema } from "@/types/schemas/hub-traffic";
 // Seenly growth hub (fork feature, see FORK-CHANGES.md): the Traffic
 // screen. The range (?days=) and the filters (?f=) live in the URL.
 export const Route = createFileRoute("/_app/p/$projectId/traffic")({
-  head: () => pageHead("Traffic"),
+  head: () => pageHead("Acquisition"),
   validateSearch: trafficSearchSchema.extend({ f: hubFilterParam }),
   component: TrafficRoute,
 });

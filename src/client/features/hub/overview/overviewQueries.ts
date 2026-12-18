@@ -11,11 +11,13 @@ import { OVERVIEW_DAYS } from "./overviewModel";
 export type OverviewSeriesData = Awaited<ReturnType<typeof getOverviewSeries>>;
 export type DaySeries = OverviewSeriesData["visits"];
 
-export function overviewSeriesOptions(projectId: string) {
+export function overviewSeriesOptions(
+  projectId: string,
+  days: 7 | 28 | 90 = OVERVIEW_DAYS,
+) {
   return queryOptions({
-    queryKey: ["hubOverviewSeries", projectId, OVERVIEW_DAYS] as const,
-    queryFn: () =>
-      getOverviewSeries({ data: { projectId, days: OVERVIEW_DAYS } }),
+    queryKey: ["hubOverviewSeries", projectId, days] as const,
+    queryFn: () => getOverviewSeries({ data: { projectId, days } }),
     staleTime: 60_000,
   });
 }

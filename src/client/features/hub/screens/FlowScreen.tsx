@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { FunnelSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { Panel, SectionMessage } from "@/client/components/optic";
+import { useState } from "react";
+import { WebJourney } from "../../growth/WebJourney";
+import { Activation } from "../../growth/ActivityPanels";
+import { useActivity } from "../../growth/activity";
+import { Panel, SectionMessage, Seg } from "@/client/components/optic";
 import { LoadError } from "@/client/features/settings/optic/layout";
 import type {
   FlowRange,
@@ -121,6 +125,14 @@ export function FlowScreen({
   view: FlowView;
   onView: (next: Partial<FlowView>) => void;
 }) {
+  const { report } = useActivity(projectId);
+  const [mode, setMode] = useState<"web" | "app" | "stages">("web");
+  const tab =
+    view.step ||
+    (view.channel !== "all" && mode === "web") ||
+    (mode === "app" && !report)
+      ? "stages"
+      : mode;
   // The same query as the funnel's, so it reads the answer on screen.
   const query = useQuery(flowOptions(projectId, view.days));
   const flow = query.data?.ok ? query.data.value : undefined;
@@ -129,13 +141,30 @@ export function FlowScreen({
     <HubScreen
       projectId={projectId}
       area="core"
-      title="Flow"
-      description="The path from being found to paying, step by step."
+      title="Funnels"
+      description="Measure steps within a visit or compare totals across sources."
+      actions={
+        <Seg
+          label="Funnel type"
+          size="sm"
+          value={tab}
+          onChange={(value) => {
+            setMode(value);
+            if (view.step || view.channel !== "all")
+              onView({ step: null, channel: "all" });
+          }}
+          options={[
+            { value: "web", label: "Website" },
+            ...(report ? [{ value: "app" as const, label: "App" }] : []),
+            { value: "stages", label: "All stages" },
+          ]}
+        />
+      }
       icon={FunnelSimpleIcon}
       freshness={
         // The ghost holds the line while the flow loads; a flow that could
         // not load leaves the area's chips.
-        header || query.isPending ? (
+        tab === "stages" && (header || query.isPending) ? (
           <SourceChips
             period={
               header?.period ?? (
@@ -147,7 +176,20 @@ export function FlowScreen({
         ) : undefined
       }
     >
-      {() => <FlowContent projectId={projectId} view={view} onView={onView} />}
+      {() =>
+        tab === "web" ? (
+          <WebJourney projectId={projectId} />
+        ) : tab === "app" && report ? (
+          <>
+            <p className="o-growth-note">
+              {report.periodDays} days through {report.generatedAt.slice(0, 10)}
+            </p>
+            <Activation data={report} />
+          </>
+        ) : (
+          <FlowContent projectId={projectId} view={view} onView={onView} />
+        )
+      }
     </HubScreen>
   );
 }

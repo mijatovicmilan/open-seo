@@ -141,7 +141,7 @@ export function PageSummary({
               onClick={() => onFilter(on ? "all" : tile.id)}
             >
               <span className="o-viz-tile-label">
-                <span>{tile.label}</span>
+                <span title={tile.label}>{tile.label}</span>
               </span>
               <span className="o-viz-tile-line">
                 {!data ? (

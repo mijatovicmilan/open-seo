@@ -143,3 +143,22 @@
 .o-or-chip[aria-pressed="true"] .o-n {
   color: var(--o-ink-2);
 }
+
+.o-or-schedule-link:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+.o-or-tabs {
+  container-type: inline-size;
+}
+@container (max-width: 500px) {
+  .o-or-tabs .o-seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: auto;
+  }
+  .o-or-tabs .o-seg button {
+    height: 44px;
+    padding-inline: 4px;
+  }
+}

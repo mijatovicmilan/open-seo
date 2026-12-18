@@ -9,7 +9,7 @@ import { discoverySearchSchema } from "@/types/schemas/hub-discovery";
 // reads) live in the URL, so a page's drawer can be linked to. Opening a
 // page's drawer is a step Back undoes; everything else replaces.
 export const Route = createFileRoute("/_app/p/$projectId/discovery")({
-  head: () => pageHead("Discovery"),
+  head: () => pageHead("Pages"),
   validateSearch: discoverySearchSchema,
   component: DiscoveryRoute,
 });

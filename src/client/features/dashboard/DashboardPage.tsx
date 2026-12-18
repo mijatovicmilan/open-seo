@@ -1,23 +1,21 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { cn } from "cn";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { WarningIcon, LinkIcon, GearSixIcon } from "@phosphor-icons/react";
 import type { z } from "zod";
-import { AuditStatus } from "@/shared/audit-status";
+import { FLOW_RANGES, type FlowRange } from "@/types/schemas/hub-flow";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   PageFrame,
+  Seg,
   PageHead,
   SectionMessage,
   useLozenge,
 } from "@/client/components/optic";
 import type { dashboardSiteTabSchema } from "@/types/schemas/dashboard";
-import {
-  getDashboardActivation,
-  getDashboardOverview,
-} from "@/serverFunctions/dashboard";
+import { getDashboardActivation } from "@/serverFunctions/dashboard";
 import { isAgentConnected } from "./dashboardSteps";
 import {
   DashboardAgentCard,
@@ -25,9 +23,13 @@ import {
 } from "./DashboardAgentCard";
 import { WorkspaceMergeBanner } from "./WorkspaceMergeBanner";
 // Fork addition (FORK-CHANGES.md): our own Overview tab and its skeleton.
-import { DashboardOverview } from "./overview/DashboardOverview";
-import { HubOverviewSkeleton } from "@/client/features/hub/overview/HubOverview";
+
+import {
+  HubOverviewSkeleton,
+  HubOverview,
+} from "@/client/features/hub/overview/HubOverview";
 import { DashboardKeywords } from "./DashboardKeywords";
+import { DashboardLinkActivity } from "./DashboardLinkActivity";
 import { DashboardBacklinks } from "./DashboardBacklinks";
 import { Ghost } from "./parts";
 
@@ -61,15 +63,8 @@ export function DashboardPage({
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
   });
-  const overviewQuery = useQuery({
-    queryKey: ["dashboardOverview", projectId],
-    queryFn: () => getDashboardOverview({ data: { projectId } }),
-    refetchInterval: (query) =>
-      query.state.data?.audit?.status === AuditStatus.Running ? 3000 : false,
-  });
-
   const activation = activationQuery.data;
-  const overview = overviewQuery.data;
+  const [days, setDays] = useState<FlowRange>(28);
 
   if (activationQuery.isError && !activation) {
     return (
@@ -100,11 +95,7 @@ export function DashboardPage({
     );
   }
 
-  // Wait for the overview too: rendering panels from `overview === undefined`
-  // flashes their empty states once the real data lands. An overview error
-  // falls through so the page still loads, with the error in the site health
-  // panel.
-  if (!activation || overviewQuery.isPending) {
+  if (!activation) {
     return <DashboardSkeleton tab={tab} />;
   }
 
@@ -121,14 +112,27 @@ export function DashboardPage({
       tab={tab}
       onTabChange={onTabChange}
       actions={
-        <Link
-          to="/p/$projectId/settings"
-          params={{ projectId }}
-          className="o-btn o-btn-secondary o-sm"
-        >
-          <GearSixIcon aria-hidden />
-          Project settings
-        </Link>
+        tab === "overview" ? (
+          <Seg
+            label="Period"
+            size="sm"
+            value={days}
+            onChange={setDays}
+            options={FLOW_RANGES.map((value) => ({
+              value,
+              label: value + " days",
+            }))}
+          />
+        ) : (
+          <Link
+            to="/p/$projectId/settings"
+            params={{ projectId }}
+            className="o-btn o-btn-secondary o-sm"
+          >
+            <GearSixIcon aria-hidden />
+            Project settings
+          </Link>
+        )
       }
     >
       {/* The agent cards are separate from the checklist's agent step:
@@ -159,20 +163,7 @@ export function DashboardPage({
       ) : null}
 
       {tab === "overview" ? (
-        // Fork change (FORK-CHANGES.md): no "Get started" checklist, and our
-        // own Overview (search chart, trends, what needs attention) replaces
-        // upstream's panels. Only the open view mounts, so the paid backlink
-        // lists load only when their view opens.
-        <div role="tabpanel" aria-label="Overview" className="o-dash-view">
-          <DashboardOverview
-            projectId={projectId}
-            domain={activation.domain}
-            audit={overview?.audit ?? null}
-            auditError={overviewQuery.isError ? overviewQuery.error : null}
-            auditRetrying={overviewQuery.isFetching}
-            onAuditRetry={() => void overviewQuery.refetch()}
-          />
-        </div>
+        <HubOverview projectId={projectId} days={days} />
       ) : tab === "keywords" ? (
         <div role="tabpanel" aria-label="Keywords" className="o-dash-view">
           <DashboardKeywords
@@ -185,11 +176,17 @@ export function DashboardPage({
       ) : (
         <div role="tabpanel" aria-label="Backlinks" className="o-dash-view">
           {activation.domain ? (
-            <DashboardBacklinks
-              key={activation.domain}
-              projectId={projectId}
-              domain={activation.domain}
-            />
+            <>
+              <DashboardLinkActivity
+                projectId={projectId}
+                domain={activation.domain}
+              />
+              <DashboardBacklinks
+                key={activation.domain}
+                projectId={projectId}
+                domain={activation.domain}
+              />
+            </>
           ) : (
             <section className="o-panel o-thick o-cast">
               <SectionMessage
@@ -234,8 +231,17 @@ function DashboardFrame({
   return (
     <div className="o-area-dashboard">
       <PageFrame
-        head={<PageHead title="Dashboard" actions={actions} />}
-        band={<ViewTabs value={tab} onChange={onTabChange} />}
+        head={
+          <PageHead
+            title={tab === "overview" ? "Overview" : "SEO & AI"}
+            actions={actions}
+          />
+        }
+        band={
+          tab === "overview" ? null : (
+            <ViewTabs value={tab} onChange={onTabChange} />
+          )
+        }
       >
         {children}
       </PageFrame>
@@ -335,8 +341,8 @@ export function DashboardSkeleton({ tab = "overview" }: { tab?: Tab }) {
   return (
     <div className="o-area-dashboard" aria-busy>
       <PageFrame
-        head={<PageHead title="Dashboard" />}
-        band={<ViewTabs value={tab} />}
+        head={<PageHead title={tab === "overview" ? "Overview" : "SEO & AI"} />}
+        band={tab === "overview" ? null : <ViewTabs value={tab} />}
       >
         {/* Fork addition (FORK-CHANGES.md): the Overview opens on
             Seenly's panels, so their ghosts stand in for upstream's cards. */}

@@ -66,7 +66,12 @@ describe("attributeSignups", () => {
       ],
       [],
     );
-    expect(result).toMatchObject({ signups: 4, unmatched: 2, noClickId: 1 });
+    expect(result).toMatchObject({
+      signups: 4,
+      matched: 1,
+      unmatched: 2,
+      noClickId: 1,
+    });
     expect(result.byChannel).toEqual([
       { key: "Unknown", clicks: 0, signups: 3 },
       { key: "AI Assistant", clicks: 0, signups: 1 },

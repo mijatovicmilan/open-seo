@@ -50,8 +50,7 @@ export function GoogleOAuthSetupWarning({
       <div className="o-ws-note-text">
         <p>
           <b>Google OAuth client not configured.</b> Add your Google client ID
-          and secret to this OpenSEO deployment before connecting{" "}
-          {integrationName}.
+          and secret to this deployment before connecting {integrationName}.
         </p>
         <p>
           <SafeExternalLink

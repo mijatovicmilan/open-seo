@@ -50,6 +50,8 @@ export type AttributionRow<K extends string | null> = {
 export type SignupAttribution = {
   signups: number;
   clicks: number;
+  /** Signups credited to a website click within the attribution window. */
+  matched: number;
   /** Signups whose account carried no click_id. */
   noClickId: number;
   /** Signups with a click_id but no click within 7 days before them. */
@@ -114,6 +116,7 @@ export function attributeSignups(
 
   return {
     signups: signups.length,
+    matched: signups.length - noClickId - unmatched,
     clicks: clicks.reduce((total, click) => total + click.clicks, 0),
     noClickId,
     unmatched,

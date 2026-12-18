@@ -30,12 +30,9 @@ secondary panels (tables, funnels)
 
 **`KpiBoard`** `{ tiles: KpiTile[]; compareText; selected?; onSelect?; chartHeight? = 260; label?; children? }`.
 `KpiTile`: `id, label, value: number | null, format?, delta?: { current, previous, better: "up"|"down"|"none", partial? }, change?: ReactNode, compareText?, spark?: number[], color?, info?: ReactNode, source?: ReactNode, state?: "ok"|"loading"|"notConnected"|"noData", cta?: { label, href }, reason?, trend?: TrendChartProps`.
-A tile is two lines: its name, (i) and, at the end, `source` (the hub's
-`ServiceIcon` marks, whose note says how fresh the data is); then the number
-with its change and `compareText` (or a tile's own context: "of 52 in
-sitemap") on one baseline. A tile narrower than 200px of content keeps the
-change beside the number and puts the context on a line under it, decided by
-width alone so a loading tile is as tall as a loaded one. `change` replaces
+Each tile shows a name, help and source above the value and its change.
+Extra context, such as "of 52 in sitemap", wraps below when space is tight.
+Setup links replace missing values. `change` replaces
 the `Delta` (a rate's points). A tile is selectable (button, `aria-pressed`)
 when it has `trend` and state ok; when only some tiles are, the selectable
 ones without a sparkline show a small chart mark. When any tile has a
@@ -91,7 +88,7 @@ where its band is 0). Draws its own legend.
 ```
 
 **`RankList`** `{ rows: { key, label, icon?, value, sub? }[]; format?; labelHead?; valueHead?; limit? = 8; onSelect?(key); selectedKey?; title?; empty?; loading? }`.
-Sorted by value; share % on hover; "View all N" opens a dialog with search.
+Sorted by value; share % beside each value; "View all N" opens a dialog with search.
 
 ```tsx
 <RankList
@@ -106,7 +103,7 @@ Sorted by value; share % on hover; "View all N" opens a dialog with search.
 **`CountryList`**: RankList with `rows: { code /* ISO-2, "" = unknown */, value, sub? }[]`
 (flag + English name). Also exports `CountryFlag({ code })` and `countryLabel(code)`.
 
-**`WorldMap`** `{ rows: { code, value }[]; format?; valueLabel? = "Visits"; onSelect?(code) }`.
+**`WorldMap`** `{ rows: { code, value }[]; format?; valueLabel? = "Visits"; onSelect?(code); selectedKey? }`.
 Lazy: its code and the ~100 KB topology load when it first renders. Prefer
 rates or shares over raw counts.
 

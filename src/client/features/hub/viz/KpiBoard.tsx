@@ -97,7 +97,7 @@ export function KpiTileBody({
   return (
     <>
       <div className="o-viz-tile-label">
-        <span>{tile.label}</span>
+        <span title={tile.label}>{tile.label}</span>
         {tile.info ? (
           <InfoTip label={`About ${tile.label}`}>{tile.info}</InfoTip>
         ) : null}
@@ -111,41 +111,39 @@ export function KpiTileBody({
         ) : null}
       </div>
       <div className="o-viz-tile-line">
-        <span
-          className={cn(
-            "o-viz-tile-value",
-            (empty || tile.value === null) && "o-nil",
-          )}
-        >
-          {empty || tile.value === null ? "–" : format(tile.value)}
-        </span>
         {empty ? (
-          <span className="o-viz-tile-meta">
-            <span className="o-viz-tile-cmp o-viz-tile-msg">
-              {state === "notConnected" && tile.cta ? (
-                <Link to={tile.cta.href}>{tile.cta.label}</Link>
-              ) : (
-                (tile.reason ?? "No data yet")
-              )}
-            </span>
+          <span className="o-viz-tile-msg">
+            {state === "notConnected" && tile.cta ? (
+              <Link to={tile.cta.href}>{tile.cta.label}</Link>
+            ) : (
+              (tile.reason ?? "No data yet")
+            )}
           </span>
         ) : (
-          <span className="o-viz-tile-meta">
-            <span title={compareText}>
-              {tile.change ??
-                (tile.delta ? <Delta delta={tile.delta} /> : null)}
+          <>
+            <span
+              className={cn("o-viz-tile-value", tile.value === null && "o-nil")}
+            >
+              {tile.value === null ? "–" : format(tile.value)}
             </span>
+            {tile.change || tile.delta ? (
+              <span className="o-viz-tile-meta" title={compareText}>
+                {tile.change ??
+                  (tile.delta ? <Delta delta={tile.delta} /> : null)}
+              </span>
+            ) : null}
             {tile.compareText ? (
               <span className="o-viz-tile-cmp" title={tile.compareText}>
                 {tile.compareText}
               </span>
             ) : null}
-          </span>
+          </>
         )}
       </div>
       {tile.spark && !empty ? (
         <Sparkline
           points={tile.spark}
+          fill
           color={tile.color}
           className="o-viz-tile-spark w-full"
         />
@@ -158,7 +156,7 @@ export function KpiTileBody({
 
 /**
  * - `tiles`: 4 to 6, in reading order. Two per row on narrow panels.
- * - `compareText`: "vs prior 28d", after every tile's change.
+ * - `compareText`: the comparison period for each change.
  * - `selected` / `onSelect`: control the selected tile; without them the
  *   board keeps its own choice, starting at the first tile with a trend.
  * - `chartHeight`: the trend's height (260).
@@ -215,6 +213,9 @@ export function KpiBoard({
               key={tile.id}
               className="o-viz-tile"
               data-on={on && canSelect ? "" : undefined}
+              style={
+                tile.color ? cssVars({ "--tile-color": tile.color }) : undefined
+              }
             >
               {canSelect ? (
                 <button
@@ -235,16 +236,18 @@ export function KpiBoard({
           );
         })}
       </ul>
-      <div className="o-viz-board-chart">
-        <TrendChart
-          series={[]}
-          points={[]}
-          {...current?.trend}
-          loading={loading && !current ? true : current?.trend?.loading}
-          height={chartHeight}
-          label={current ? `${current.label} by day` : "Trend chart"}
-        />
-      </div>
+      {loading || current ? (
+        <div className="o-viz-board-chart">
+          <TrendChart
+            series={[]}
+            points={[]}
+            {...current?.trend}
+            loading={loading && !current ? true : current?.trend?.loading}
+            height={chartHeight}
+            label={current ? `${current.label} by day` : "Trend chart"}
+          />
+        </div>
+      ) : null}
       {children ? <div className="o-viz-board-extra">{children}</div> : null}
     </Panel>
   );

@@ -5,11 +5,32 @@
   aspect-ratio: auto;
   display: inline-flex;
   align-items: center;
+  gap: 0.3em;
   font-size: var(--o-brand-h, 1.5rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
   color: var(--o-ink, currentColor);
+}
+
+.o-wordmark-seenly svg {
+  width: 1.4em;
+  height: 1.4em;
+  color: var(--o-accent-text, currentColor);
+}
+
+.o-mobile-bar {
+  border-color: var(--o-line);
+  background: var(--o-slab);
+}
+.o-mobile-bar .o-btn {
+  width: 44px;
+  height: 48px;
+}
+.o-mobile-bar .o-btn svg {
+  width: 20px;
+  height: 20px;
+  color: var(--o-ink-2);
 }
 
 /* Growth hub (fork feature): an overview head whose controls move under the

@@ -301,12 +301,16 @@ export function FlowStages({
     step?: FlowStepId;
   }) => void;
 }) {
+  const compact = channel === "all" && steps?.some((step) => !step.empty);
+  const visible = FLOW_STEPS.filter(
+    (_, index) => !compact || !steps?.[index]?.empty,
+  );
   const [from, to] = drop ? dropPair(drop) : ["", ""];
   return (
     <Panel className="o-flw" labelledBy="hub-flow-title">
       <PanelHead
         id="hub-flow-title"
-        title="From found to paying"
+        title="Totals by stage"
         actions={
           <span className="o-flw-controls">
             <Seg
@@ -347,9 +351,10 @@ export function FlowStages({
         )}
       </p>
       <ol className="o-flw-list" aria-busy={steps ? undefined : true}>
-        {FLOW_STEPS.map((id, index) => {
+        {visible.map((id, position) => {
+          const index = FLOW_STEPS.indexOf(id);
           const unit = STAGE_UNIT[id];
-          const before = FLOW_STEPS[index - 1];
+          const before = visible[position - 1];
           const sep =
             !before || STAGE_UNIT[before] !== unit ? (
               <Separator unit={unit} first={!before} />

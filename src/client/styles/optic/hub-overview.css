@@ -1,16 +1,10 @@
 /* Fork addition (FORK-CHANGES.md): the dashboard's Seenly overview
    (src/client/features/hub/overview/) and the Flow screen
    (src/client/features/hub/flow/). The KPI board and the breakdown cards
-   are hub-viz.css's; this file has the footnote, the flow strip, data
+   are hub-viz.css's; this file has the footnote, data
    health's compact lists, the stage bars and the stage drawer. */
 
 /* ═══════════════ Overview: the board ═══════════════ */
-/* The chart holds its loaded size while it loads (with its legend), so
-   nothing moves. */
-.o-ovw-board .o-viz-board-chart {
-  min-height: 292px;
-}
-
 .o-ovw-foot {
   display: flex;
   align-items: center;
@@ -23,109 +17,6 @@
 .o-ovw-foot .o-dash-info {
   width: 20px;
   height: 20px;
-}
-
-/* ═══════════════ Overview: the flow strip ═══════════════ */
-.o-ovw-stages {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  overflow: clip;
-  list-style: none;
-  box-shadow: inset 0 1px 0 var(--o-line);
-}
-/* Cells divided by hairlines, as the KPI tiles are. */
-.o-ovw-stage {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 12px 12px 12px var(--o-pad);
-  box-shadow:
-    -1px 0 0 var(--o-line),
-    0 -1px 0 var(--o-line);
-}
-.o-ovw-stage-name {
-  overflow: hidden;
-  font-size: var(--o-t-xs);
-  line-height: 16px;
-  color: var(--o-ink-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.o-ovw-stage-v {
-  display: flex;
-  align-items: center;
-  min-height: 24px;
-  font-size: var(--o-t-md);
-  font-weight: 600;
-  line-height: 24px;
-  color: var(--o-ink);
-  font-variant-numeric: tabular-nums;
-}
-.o-ovw-stage-v .o-nil {
-  color: var(--o-ink-3);
-  font-weight: 500;
-}
-/* The share that moved on into the stage. */
-.o-ovw-conv {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 16px;
-  font-size: var(--o-t-xs);
-  line-height: 16px;
-  color: var(--o-ink-3);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.o-ovw-conv svg {
-  width: 10px;
-  height: 10px;
-}
-.o-ovw-conv.o-bad {
-  color: var(--o-bad);
-  font-weight: 600;
-}
-.o-ovw-stage[data-empty] .o-ovw-stage-name {
-  color: var(--o-ink-3);
-}
-.o-ovw-drop {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  margin: 0;
-  padding: 10px var(--o-pad);
-  font-size: var(--o-t-sm);
-  line-height: 20px;
-  color: var(--o-ink-2);
-  box-shadow: inset 0 1px 0 var(--o-line);
-}
-.o-ovw-drop > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.o-ovw-drop svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  color: var(--o-bad);
-}
-.o-ovw-drop b {
-  font-weight: 600;
-  color: var(--o-ink);
-}
-@media (max-width: 900px) {
-  .o-ovw-stages {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .o-ovw-drop > span {
-    white-space: normal;
-  }
 }
 
 /* ═══════════════ Overview: data health ═══════════════ */
@@ -161,10 +52,8 @@
 }
 .o-ovw-todo-title {
   min-width: 0;
-  overflow: hidden;
   color: var(--o-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .o-ovw-todo li > .o-grow,
 .o-ovw-sources li > .o-grow {
@@ -202,12 +91,15 @@
   white-space: nowrap;
 }
 .o-ovw-src-status {
-  min-width: 0;
-  overflow: hidden;
+  min-width: 5ch;
   font-size: var(--o-t-xs);
   color: var(--o-ink-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+}
+.o-ovw-sources li .o-ovw-src-name {
+  flex: 0 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .o-ovw-src-errors {
   flex: none;
@@ -377,7 +269,6 @@
 }
 .o-flw-bar {
   background: var(--bar);
-  transition: width 240ms ease;
 }
 /* The section's first stage, the base the bars after it are measured
  * against: a thin neutral line, not a full bar, so 2 accounts never look
@@ -393,19 +284,13 @@
   background: var(--o-line-2);
 }
 /* A stage without its source: hatched, with its fix on the bar. */
+.o-flw-row[data-empty] .o-flw-track {
+  height: auto;
+  box-shadow: none;
+}
 .o-flw-hatch {
-  position: absolute;
-  inset: 0;
   display: flex;
-  align-items: center;
-  padding: 0 4px;
-  border-radius: 5px;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--o-line-2) 0 1px,
-    transparent 1px 7px
-  );
-  box-shadow: inset 0 0 0 1px var(--o-line);
+  min-width: 0;
 }
 .o-flw-fix,
 .o-flw-wait {
@@ -417,15 +302,16 @@
   font-size: var(--o-t-xs);
   line-height: 16px;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
   max-width: 100%;
-  padding: 1px 8px;
+  min-height: 24px;
+  padding: 4px 8px;
   border-radius: 4px;
   background: var(--o-canvas);
   box-shadow: 0 0 0 1px var(--o-line);
 }
 .o-flw-fix {
-  color: var(--o-accent);
+  color: var(--o-accent-text);
   text-decoration: none;
 }
 .o-flw-fix:hover {
@@ -535,9 +421,8 @@
   .o-flw-controls {
     justify-content: flex-start;
   }
-  /* The sentence wraps to three lines on a phone; its ghost holds them. */
-  .o-flw-drop {
-    min-height: 72px;
+  .o-flw-fix {
+    min-height: 44px;
   }
 }
 

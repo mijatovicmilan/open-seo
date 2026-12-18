@@ -868,10 +868,19 @@ a.o-btn {
    logo and a larger title on the left, the button under them, the same
    shape as Rank Tracking's first visit. */
 .o-ws-gcard-start .o-ws-gcard-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
   padding: 24px var(--o-pad) 8px;
 }
+@media (max-width: 520px) {
+  .o-ws-gcard-start .o-ws-status {
+    flex-basis: 100%;
+    padding-left: calc(var(--o-lead-ic) + var(--o-lead-gap));
+  }
+}
 .o-ws-gcard-start .o-ws-gcard-head h2 {
-  flex: none;
+  flex: 0 1 auto;
+  max-width: calc(100% - var(--o-lead-ic) - var(--o-lead-gap));
   font-size: var(--o-t-md);
   line-height: 22px;
 }

@@ -1,3 +1,6 @@
+import { Link } from "@tanstack/react-router";
+import { SourcesTable } from "../../growth/ActivityPanels";
+import { useActivity } from "../../growth/activity";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowClockwiseIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { Btn, Panel, SectionMessage, Seg } from "@/client/components/optic";
@@ -84,14 +87,12 @@ function TrafficContent({
   projectId,
   source,
   days,
-  onDays,
   f,
   onFilters,
 }: {
   projectId: string;
   source: HubSource;
   days: TrafficRange;
-  onDays: (days: TrafficRange) => void;
   f: string | undefined;
   onFilters: (next: string | undefined) => void;
 }) {
@@ -117,27 +118,19 @@ function TrafficContent({
   }
   return (
     <>
-      <div className="o-hub-traffic-bar">
-        <FilterChips
-          filters={filters.filters}
-          names={{ channel: "Channel", country: "Country" }}
-          format={(field, value) =>
-            field === "country" ? countryLabel(value) : channelLabel(value)
-          }
-          onRemove={filters.remove}
-          onClear={filters.clear}
-        />
-        <Seg
-          label="Period"
-          size="sm"
-          value={days}
-          onChange={onDays}
-          options={TRAFFIC_RANGES.map((value) => ({
-            value,
-            label: `${value} days`,
-          }))}
-        />
-      </div>
+      {filters.filters.length > 0 ? (
+        <div className="o-hub-traffic-bar">
+          <FilterChips
+            filters={filters.filters}
+            names={{ channel: "Channel", country: "Country" }}
+            format={(field, value) =>
+              field === "country" ? countryLabel(value) : channelLabel(value)
+            }
+            onRemove={filters.remove}
+            onClear={filters.clear}
+          />
+        </div>
+      ) : null}
       {query.isError && !overview ? (
         <Panel>
           <LoadError
@@ -164,13 +157,13 @@ function TrafficContent({
               onSelect={select}
             />
             <PagesCard overview={overview} filters={active} />
-            <CountriesCard
-              visits={breakdowns.data?.visits}
-              filters={active}
-              onSelect={select}
-            />
-            <DevicesCard visits={breakdowns.data?.visits} filters={active} />
           </div>
+          <CountriesCard
+            visits={breakdowns.data?.visits}
+            filters={active}
+            onSelect={select}
+          />
+          <DevicesCard visits={breakdowns.data?.visits} filters={active} />
           <SignupsPanel
             projectId={projectId}
             overview={overview}
@@ -197,27 +190,51 @@ export function TrafficScreen({
   f: string | undefined;
   onFilters: (next: string | undefined) => void;
 }) {
+  const { report } = useActivity(projectId);
   return (
     <HubScreen
       projectId={projectId}
       area="traffic"
-      title="Traffic"
+      title="Acquisition"
       description="Visits per page and channel, AI assistants included, and the signups they lead to."
       icon={UsersThreeIcon}
+      actions={
+        <div className="o-growth-actions">
+          <Link
+            className="o-btn o-btn-secondary o-sm"
+            to="/p/$projectId/stores"
+            params={{ projectId }}
+          >
+            App stores
+          </Link>
+          <Seg
+            label="Period"
+            size="sm"
+            value={days}
+            onChange={onDays}
+            options={TRAFFIC_RANGES.map((value) => ({
+              value,
+              label: `${value} days`,
+            }))}
+          />
+        </div>
+      }
     >
       {(connected) => {
         const source = connected.find(
           (entry) => entry.id === "posthog_traffic",
         );
         return source ? (
-          <TrafficContent
-            projectId={projectId}
-            source={source}
-            days={days}
-            onDays={onDays}
-            f={f}
-            onFilters={onFilters}
-          />
+          <>
+            {report && !f ? <SourcesTable data={report} /> : null}
+            <TrafficContent
+              projectId={projectId}
+              source={source}
+              days={days}
+              f={f}
+              onFilters={onFilters}
+            />
+          </>
         ) : null;
       }}
     </HubScreen>

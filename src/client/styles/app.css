@@ -36,6 +36,7 @@
 @import "./optic/hub-business.css";
 /* Fork addition (FORK-CHANGES.md): the hub Crawlers and Index screens. */
 @import "./optic/hub-crawlers.css";
+@import "./optic/growth.css";
 
 /* shadcn components here are built on Base UI. The shadcn variables below are
    the source of truth for theme colors. */

@@ -8,8 +8,8 @@ upstream's version and re-apply the marked lines (each carries a
 
 ## Our features
 
-- **Cmd+K search** (`src/client/features/search/`): Cmd+K (Ctrl+K) opens a
-  search over the project's screens, site pages, Discovery inbox, sources,
+- **Cmd+K search** (`src/client/features/search/`): Use Quick search in
+  the sidebar, the phone header or Cmd+K (Ctrl+K) to search the project's screens, site pages, Discovery inbox, sources,
   reports and other projects, with recent picks remembered per browser.
   Mounted in `AppShell.tsx`; styles in `optic/search.css` (imported from
   `app.css`).
@@ -46,18 +46,10 @@ upstream's version and re-apply the marked lines (each carries a
   button that filters the whole page to it; its chart follows the page's
   metrics, and it has its own partial-days switch that is not saved.
 
-- **Dashboard Overview** (`p/$projectId`, Overview tab,
-  `src/client/features/dashboard/overview/`): Seenly's overview first
-  (`src/client/features/hub/overview/`, see the growth hub below), then
-  Search Insights' metric cards
-  and chart for the last 28 days (with PostHog visits and key events), small
-  trend cards for rank tracking (tracked keywords in the top 10, moves in 7
-  days) and AI visibility (share of answers that name the site), a "Needs
-  attention" list (queries near page one, low CTR, falling pages, rank drops,
-  new pages; each links to where it is handled), outreach analytics, the New
-  backlinks card and site health. Everything is read from stored data; it
-  replaces upstream's Search Console, Google Analytics/PostHog and New
-  keywords cards.
+- **Seenly overview** (`p/$projectId`) shows available growth metrics over
+  7, 28 or 90 days. Opportunities links observations to their evidence.
+  SEO & AI holds search and audit details. Explore and quick search reach
+  the full tool list. Data sources shows coverage and sync health.
 - **GSC positions for keywords** (Saved Keywords and Rank Tracking): a
   "GSC position" column with the Search Console average position over the
   last 28 settled days (impression-weighted across pages, all countries and
@@ -155,9 +147,10 @@ upstream's version and re-apply the marked lines (each carries a
   `src/shared/hubPath.ts`; crawlers, referrers and UTM sources classify
   through `src/shared/trafficSources.ts`. The sitemap connector keeps
   `hub_site_pages` daily. Settings → Integrations has an Attribution card
-  (`AttributionSection.tsx`, `#attribution`: the `click_id` standard in
-  plain words with the project's live counts from `getAttributionStatus`,
-  28 days) and a Sources section (status, freshness, needs, Connect,
+  (`AttributionSection.tsx`, `#attribution`) showing 28 days of signups,
+  tagged clicks and seven-day matches separately. It distinguishes missing
+  click IDs from IDs without a valid match. Integrations also has a Sources
+  section (status, freshness, needs, Connect,
   Disconnect, Refresh now), each row at `#source-<id>`, scrolled to and
   highlighted when a fix link lands on it; the menu has
   a Seenly group (Discovery, Flow, Traffic, Crawlers, Index, Stores,
@@ -313,31 +306,24 @@ upstream's version and re-apply the marked lines (each carries a
     The Traffic screen reads the same flow (`flowOptions`) for its clicks
     and signups, so the key-event fallback and an empty signups step read
     the same there.
-  - **Dashboard overview** (`src/client/features/hub/overview/`, at the
-    top of the dashboard's Overview tab, last 28 days against the 28
-    before like its Search panel): one KPI board (`viz/KpiBoard`) with
-    six tiles: visits, Google and Bing search clicks (impressions beside
-    it), AI reads (requests from AI
-    crawlers), signups, Google-indexed sitemap pages and new subscriptions
-    (marked Sandbox for a billing sandbox). Numbers come from the Flow
-    screen's query (`flowOptions`, 28 days, its change rule); sparklines
-    and the selected tile's area chart, with the 28 days before as a grey
-    line and today dashed, come from `getOverviewSeries`
-    (`src/server/features/hub/flow/overviewSeries.ts`: each source's days
-    as the Flow counts them). A tile without a number shows a short fix
-    link, its reason behind the (i). Under it two by two breakdown cards:
-    channels with their change (and AI assistants by name), top landing
-    pages (and those AI assistants sent), countries and devices (PostHog
-    visits from `getHubBreakdowns` once stored, Search Console clicks or
-    impressions otherwise; a Map tab). Then the flow as one strip (each
-    stage's number and the share into it, the biggest drop, a link to
-    Flow), the inbox's three best open insights with their actions (shown
-    is seen, as in Discovery), and data health: what is missing, one line
-    each with its fix, then every source as a status dot, its mark, its
-    name and when it synced (Sentry's row adds its new errors from `getNewErrors`),
-    with Refresh now on a stale one and the long words in a title or (i).
-    The Sources list uses the same
-    words (`hubStatus.ts`).
+  - **Overview** (`src/client/features/hub/overview/`) shows up to four
+    live metrics from `flowOptions` and daily trends from `getOverviewSeries`.
+    The acquisition table credits signups to channels with a matching click
+    within seven days. Unmatched signups and sandbox billing stay separate.
+    Data sources lists missing connections, last sync times and refresh actions.
+  - **Funnels and experiments** use existing data. Run funnel queries PostHog
+    for ordered website actions within one session on the project host and
+    www. The saved definition stays in this browser. Experiments uses Search
+    Insights notes and compares complete 7 or 14 day windows excluding the
+    change date. Comparisons do not establish causation.
+  - **Weight Tracker activity** is optional in local no-auth mode. In Data
+    sources, import the JSON response from the existing operations report
+    (`GET /internal/operations/activity?days=30&metric=all&includeInternal=false`,
+    also 7 or 90 days). Seenly keeps only aggregate fields in this browser.
+    For live reads the local server accepts `SEENLY_WT_PROJECT_ID` and
+    `SEENLY_WT_ACTIVITY_TOKEN` together for the matching weightracker.app project.
+    Prefer the report if the available credential has write access.
+    Activity is separate from website attribution and subscription totals.
   - **Hub charts** (`src/client/features/hub/viz/`, API in its `README.md`,
     styles and chart tokens `--o-chart-1..8`, `--o-chart-prev`,
     `--o-seq-1..5` in `optic/hub-viz.css`): the KPI board (tiles and the

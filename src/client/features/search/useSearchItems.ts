@@ -11,7 +11,10 @@ import {
   TrayIcon,
 } from "@phosphor-icons/react";
 import { fmtInt } from "@/client/components/optic";
-import { getProjectNavGroups } from "@/client/navigation/items";
+import {
+  getProjectNavGroups,
+  getProjectTools,
+} from "@/client/navigation/items";
 import { hubSourcesOptions } from "@/client/features/hub/hubQueries";
 import {
   discoveryInboxOptions,
@@ -66,7 +69,10 @@ export function useSearchItems(projectId: string, open: boolean) {
   const p = `/p/${projectId}`;
   const items: SearchItem[] = [];
 
-  for (const group of getProjectNavGroups(projectId)) {
+  for (const group of [
+    ...getProjectNavGroups(projectId),
+    ...getProjectTools(projectId),
+  ]) {
     for (const item of group.items) {
       const href = item.to.replace("$projectId", projectId);
       items.push({
@@ -74,6 +80,7 @@ export function useSearchItems(projectId: string, open: boolean) {
         kind: "screen",
         title: item.label,
         context: group.label,
+        keywords: item.to.split("/").at(-1) || "dashboard",
         href,
         icon: item.icon,
       });

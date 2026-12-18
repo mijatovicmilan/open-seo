@@ -18,107 +18,70 @@ import {
 } from "./hubQueries";
 import { sourceAnchor } from "./hubStatus";
 
-// Seenly growth hub (fork feature, see FORK-CHANGES.md): the Attribution
-// card in Settings → Integrations. The click_id standard in plain words,
-// with what PostHog has delivered for this project: site clicks that carry
-// a click_id, and account_created events from the app with the same id.
-// Every "send click_id" and "send account_created" fix links here.
-
 type Status = Awaited<ReturnType<typeof getAttributionStatus>>;
 
-function Chip({ ok, children }: { ok: boolean; children: string }) {
+function Counts({ status }: { status: Status }) {
+  const { signups, clicks, matched, noClickId, unmatched, keyEvents } = status;
   return (
-    <span className="o-ws-status" data-tone={ok ? "ok" : "warn"}>
-      {children}
-    </span>
-  );
-}
-
-const seen = (lastAt: string | null) =>
-  lastAt ? ` · last seen ${formatRelativeTime(lastAt)}` : "";
-
-function ClicksRow({ status }: { status: Status }) {
-  const { count, lastAt } = status.clicks;
-  const events = status.keyEvents;
-  return (
-    <Row
-      label={
-        <span className="inline-flex flex-wrap items-center gap-2">
-          1. Site clicks carry a click_id
-          <Chip ok={lastAt !== null}>
-            {lastAt ? "Arriving" : "Not seen yet"}
-          </Chip>
-        </span>
-      }
-      description={
-        <>
-          When a visitor clicks a sign-up button, the site sends an event with a{" "}
-          <code>click_id</code> property: a new random id per click, with where
-          the button sits. Any event name works.
-          <br />
-          <span className="text-(--o-ink)">
-            {lastAt
-              ? `${fmtInt(count)} ${count === 1 ? "click" : "clicks"} with a click_id in the last ${status.days} days${seen(lastAt)}.`
-              : events.length > 0
-                ? `None seen yet. Until one arrives, Flow and the dashboard count the PostHog key events (${events.join(", ")}) instead, marked "Key events".`
-                : "None seen yet, and no PostHog key events are picked to stand in."}
-          </span>
-        </>
-      }
-    />
-  );
-}
-
-function SignupsRow({ status }: { status: Status }) {
-  const { withClickId, withoutClickId, lastAt } = status.signups;
-  const without =
-    withoutClickId > 0 ? `, ${fmtInt(withoutClickId)} without one` : "";
-  return (
-    <Row
-      label={
-        <span className="inline-flex flex-wrap items-center gap-2">
-          2. The app sends account_created
-          <Chip ok={lastAt !== null}>
-            {lastAt ? "Arriving" : "Not seen yet"}
-          </Chip>
-        </span>
-      }
-      description={
-        <>
-          When the account is created, the app or its API sends{" "}
-          <code>account_created</code> with the same <code>click_id</code>. Its{" "}
-          <code>distinct_id</code> is the project's pseudonymous analytics
-          subject id: never a user id, a name or an email.
-          <br />
-          <span className="text-(--o-ink)">
-            {lastAt
-              ? `${fmtInt(withClickId)} ${withClickId === 1 ? "account" : "accounts"} with a click_id in the last ${status.days} days${without}${seen(lastAt)}.`
-              : withoutClickId > 0
-                ? `${fmtInt(withoutClickId)} ${withoutClickId === 1 ? "account" : "accounts"} in the last ${status.days} days, none with a click_id yet: they count as Unknown.`
-                : "No account_created event yet."}
-          </span>
-        </>
-      }
-    />
-  );
-}
-
-function RulesRow() {
-  return (
-    <Row
-      label="3. How signups are counted"
-      description={
-        <ul className="m-0 list-disc space-y-1 pl-4">
-          <li>Only the first account per click_id counts.</li>
-          <li>
-            An account is credited to its click (its page and channel) when the
-            click came at most 7 days before. Otherwise, or without a click_id,
-            it counts once as Unknown.
-          </li>
-          <li>Internal and test accounts are not sent.</li>
-        </ul>
-      }
-    />
+    <>
+      <Row
+        label="Signups received"
+        description={
+          signups ? (
+            <>
+              <strong>{fmtInt(signups)}</strong>{" "}
+              {signups === 1 ? "account" : "accounts"} recorded by PostHog,
+              including signups without a website click.
+            </>
+          ) : (
+            "No signups recorded in this period."
+          )
+        }
+      />
+      <Row
+        label="Website clicks with a tracking ID"
+        description={
+          <>
+            <strong>{fmtInt(clicks)}</strong>{" "}
+            {clicks === 1 ? "click" : "clicks"} with a <code>click_id</code>.
+            {clicks === 0 && keyEvents.length > 0 ? (
+              <>
+                {" "}
+                Events such as <code>{keyEvents[0]}</code> can still be counted
+                without an ID.
+              </>
+            ) : null}
+          </>
+        }
+      />
+      <Row
+        label="Signups linked to a website click"
+        description={
+          signups ? (
+            <>
+              <strong>
+                {fmtInt(matched)} of {fmtInt(signups)}
+              </strong>{" "}
+              matched a click with the same ID in the previous 7 days.
+              {noClickId > 0 ? (
+                <p>
+                  {fmtInt(noClickId)} had no tracking ID. This can happen with
+                  direct or app store signups.
+                </p>
+              ) : null}
+              {unmatched > 0 ? (
+                <p>
+                  {fmtInt(unmatched)} had an ID but no matching click in the
+                  7-day window.
+                </p>
+              ) : null}
+            </>
+          ) : (
+            "Waiting for the first signup in this period."
+          )
+        }
+      />
+    </>
   );
 }
 
@@ -150,8 +113,8 @@ function SourceNote({
   return (
     <Note>
       {source.lastSuccessAt
-        ? `As of PostHog traffic's last sync, ${formatRelativeTime(source.lastSuccessAt)}.`
-        : "PostHog traffic has not synced yet: the counts fill in after its first run."}
+        ? `PostHog last synced ${formatRelativeTime(source.lastSuccessAt)}.`
+        : "Counts will appear after the first PostHog sync."}
     </Note>
   );
 }
@@ -172,9 +135,20 @@ export function AttributionSection({ projectId }: { projectId: string }) {
     <Section
       id="attribution"
       title="Attribution"
-      description="How Seenly ties a signup to the page and the channel that brought the visitor: the site marks each sign-up click with a click_id, and the app sends the same click_id when the account is created."
+      description={
+        query.data
+          ? `Last ${query.data.days} days. A matching click links a signup to its landing page and channel.`
+          : "Which website visits led to signups?"
+      }
     >
-      {query.isError && !query.data ? (
+      {sources.isError && !sources.data ? (
+        <LoadError
+          error={sources.error}
+          fallback="PostHog status could not be loaded."
+          onRetry={() => void sources.refetch()}
+          retrying={sources.isFetching}
+        />
+      ) : query.isError && !query.data ? (
         <LoadError
           error={query.error}
           fallback="Attribution could not be loaded."
@@ -186,9 +160,9 @@ export function AttributionSection({ projectId }: { projectId: string }) {
       ) : (
         <>
           <SourceNote projectId={projectId} source={posthog} />
-          <ClicksRow status={query.data} />
-          <SignupsRow status={query.data} />
-          <RulesRow />
+          {posthog?.enabled && posthog.lastSuccessAt ? (
+            <Counts status={query.data} />
+          ) : null}
         </>
       )}
     </Section>

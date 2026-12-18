@@ -13,8 +13,7 @@ import type { DaySeries } from "./overviewQueries";
 // and links to the fix; the long reason sits behind its (i).
 // overviewHealth.ts has what is missing and every source's health.
 
-/** The dashboard's range, as its Search panel's: the last 28 days against
- *  the 28 before. */
+/** Default overview and data health window. */
 export const OVERVIEW_DAYS = 28;
 
 /** One of the flow's eight steps (it always has all of them). */
@@ -80,7 +79,7 @@ function trendOf(
     trend: {
       points: trendPoints(series),
       series: [{ key: "v", label, color }],
-      previousLabel: `Previous ${OVERVIEW_DAYS} days`,
+      previousLabel: `Previous ${series.dates.length} days`,
     },
   };
 }
@@ -239,18 +238,21 @@ export function overviewTiles(
         id: "indexed",
         label: "Indexed",
         value: indexed.value,
-        compareText:
-          sitemap !== null ? `of ${fmtCount(sitemap)}` : "Today",
+        compareText: sitemap !== null ? `of ${fmtCount(sitemap)}` : "Today",
         info: "Sitemap pages Google has indexed today (URL Inspection). Index state has no history, so no change.",
         source: marks(indexed, ["url_inspection"]),
         color: TILE_COLORS.indexed,
       };
 
   const pay: KpiTile = paying.empty
-    ? emptyTile({ id: "paying", label: "Paying" }, paying.empty, needHref)
+    ? emptyTile(
+        { id: "paying", label: "New subscriptions" },
+        paying.empty,
+        needHref,
+      )
     : {
         id: "paying",
-        label: "Paying",
+        label: "New subscriptions",
         value: paying.value,
         delta: {
           current: paying.value,

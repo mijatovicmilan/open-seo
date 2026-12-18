@@ -1,171 +1,137 @@
 import { useQuery } from "@tanstack/react-query";
-import { Panel } from "@/client/components/optic";
-import { InfoTip } from "@/client/features/dashboard/parts";
+import { Link } from "@tanstack/react-router";
+import { PlugsIcon } from "@phosphor-icons/react";
+import { Panel, SectionMessage, btnClass } from "@/client/components/optic";
 import { LoadError } from "@/client/features/settings/optic/layout";
-import { hubBreakdownsOptions } from "../breakdownsQueries";
-import { flowOptions, type Flow } from "../flow/flowQueries";
-import { CHANGE_RULE } from "../flow/flowView";
-import { hubSourcesOptions, needHref } from "../hubQueries";
-import { trafficOverviewOptions } from "../traffic/trafficQueries";
+import { useActivity } from "../../growth/activity";
+import { ActivityBoard } from "../../growth/ActivityPanels";
+import { Briefing } from "@/client/features/growth/Briefing";
+import type { FlowRange } from "@/types/schemas/hub-flow";
+import { flowOptions } from "../flow/flowQueries";
+import { needHref } from "../hubQueries";
 import { KpiBoard, type KpiTile } from "../viz/KpiBoard";
-import { DataHealthPanel } from "./DataHealthPanel";
-import { FlowStrip } from "./FlowStrip";
-import { InboxGhost, InboxSummary } from "./InboxSummary";
-import { OverviewBreakdowns } from "./OverviewBreakdowns";
-import { checklist, sourceHealth, sourceRowCount } from "./overviewHealth";
-import { OVERVIEW_DAYS, overviewTiles, partialStarts } from "./overviewModel";
-import { newErrorsOptions, overviewSeriesOptions } from "./overviewQueries";
+import { InboxSummary } from "./InboxSummary";
+import { overviewTiles, partialStarts } from "./overviewModel";
+import { overviewSeriesOptions } from "./overviewQueries";
 
-// Seenly growth hub, dashboard overview (fork feature, see
-// FORK-CHANGES.md): the top of the project's dashboard, answering "what
-// changed". One board of headline tiles whose selected tile draws its
-// trend against the range before; where visits come from, what they read,
-// from where and on what; the flow in one strip; the inbox's best
-// insights; and every source's health. All for the last 28 days against
-// the 28 before. Each part keeps its size while it loads.
+const loadingTiles: KpiTile[] = ["visits", "search", "signups", "paying"].map(
+  (id) => ({ id, label: "", value: null, state: "loading", spark: [] }),
+);
 
-const COMPARE = `vs prior ${OVERVIEW_DAYS}d`;
-const TILE_IDS = ["visits", "search", "ai", "signups", "indexed", "paying"];
-
-const loadingTiles: KpiTile[] = TILE_IDS.map((id) => ({
-  id,
-  label: "",
-  value: null,
-  state: "loading",
-  // The loaded tiles have sparklines: hold their place.
-  spark: [],
-}));
-
-/** One fixed line under the chart, so nothing moves when the numbers
- *  land; the rule and the partly covered sources sit behind the (i). */
-function Footnote({ flow }: { flow: Flow | null }) {
-  const partial = flow ? partialStarts(flow) : [];
-  return (
-    <p className="o-ovw-foot">
-      <span>
-        Changes vs the {OVERVIEW_DAYS} days before; grey where that range is
-        only partly covered.
-      </span>
-      <InfoTip label="How changes are counted">
-        A change is {CHANGE_RULE}. Each source counts its own days: PostHog in
-        its time zone, Cloudflare and billing in UTC, Search Console and Bing up
-        to Google's newest final day, as the Search panel below.
-        {partial.length > 0 ? ` Partly covered: ${partial.join(" · ")}.` : ""}
-      </InfoTip>
-    </p>
-  );
-}
-
-export function HubOverview({ projectId }: { projectId: string }) {
-  const flowQuery = useQuery(flowOptions(projectId, OVERVIEW_DAYS));
-  const seriesQuery = useQuery(overviewSeriesOptions(projectId));
-  const sourcesQuery = useQuery(hubSourcesOptions(projectId));
-  const errorsQuery = useQuery(newErrorsOptions(projectId));
-  const errors = errorsQuery.data;
-  const trafficQuery = useQuery(
-    trafficOverviewOptions(projectId, OVERVIEW_DAYS),
-  );
-  const breakdownsQuery = useQuery(
-    hubBreakdownsOptions(projectId, OVERVIEW_DAYS),
-  );
-
-  // A setup problem comes back as data with its message.
+export function HubOverview({
+  projectId,
+  days,
+}: {
+  projectId: string;
+  days: FlowRange;
+}) {
+  const flowQuery = useQuery({
+    ...flowOptions(projectId, days),
+    placeholderData: undefined,
+  });
+  const series = useQuery(overviewSeriesOptions(projectId, days));
+  const { report } = useActivity(projectId);
   const result = flowQuery.data;
-  const flow = result?.ok ? result.value : null;
-  const flowError =
-    result && !result.ok ? new Error(result.message) : flowQuery.error;
-  const sources = sourcesQuery.data?.sources ?? null;
-  // The tiles wait for the daily series too, so their sparklines never
-  // pop in; without the series (it failed) they show without them.
-  const series = seriesQuery.data ?? null;
-  const tiles =
-    flow && (series || seriesQuery.isError)
-      ? overviewTiles(flow, series, (href) => needHref(projectId, href))
-      : loadingTiles;
-
+  if (flowQuery.isPending || series.isPending) return <HubOverviewSkeleton />;
+  if (!result?.ok)
+    return (
+      <Panel>
+        <LoadError
+          error={result ? new Error(result.message) : flowQuery.error}
+          fallback="The overview could not be loaded."
+          onRetry={() => void flowQuery.refetch()}
+          retrying={flowQuery.isFetching}
+        />
+      </Panel>
+    );
+  const flow = result.value;
+  const tiles = overviewTiles(flow, series.data ?? null, (href) =>
+    needHref(projectId, href),
+  )
+    .filter((tile) => !tile.state || tile.state === "ok")
+    .filter(
+      (tile) =>
+        tile.id !== "paying" ||
+        !flow.steps.some((s) => s.id === "paying" && s.testData),
+    );
+  const main = tiles.filter((t) => t.id !== "ai" && t.id !== "indexed");
+  const highlights =
+    main.length >= 3
+      ? main
+      : [...main, ...tiles.filter((t) => !main.includes(t))].slice(0, 4);
+  const partial = partialStarts(flow);
+  if (!highlights.length && report)
+    return (
+      <>
+        <p className="o-growth-note">
+          App activity · {report.periodDays} days through{" "}
+          {report.generatedAt.slice(0, 10)} UTC
+        </p>
+        <ActivityBoard data={report} />
+        <Briefing overview projectId={projectId} days={days} />
+      </>
+    );
+  if (!highlights.length)
+    return (
+      <Panel>
+        <SectionMessage
+          size="page"
+          icon={PlugsIcon}
+          title="Connect a data source"
+          actions={
+            <Link
+              className={btnClass("primary")}
+              to="/p/$projectId/sources"
+              params={{ projectId }}
+            >
+              Data sources
+            </Link>
+          }
+        >
+          Start with Search Console for search clicks or PostHog for visits and
+          signups. Trends appear after the first sync.
+        </SectionMessage>
+      </Panel>
+    );
   return (
     <>
-      {flowError && !flow ? (
-        <Panel>
-          <LoadError
-            error={flowError}
-            fallback="The headline numbers could not be loaded."
-            onRetry={() => void flowQuery.refetch()}
-            retrying={flowQuery.isFetching}
-          />
-        </Panel>
-      ) : (
-        <div className="o-ovw-board">
-          <KpiBoard
-            label={`Last ${OVERVIEW_DAYS} days`}
-            compareText={COMPARE}
-            tiles={tiles}
-            chartHeight={240}
-          >
-            <Footnote flow={flow} />
-          </KpiBoard>
-        </div>
-      )}
-      <OverviewBreakdowns
+      <KpiBoard
+        tiles={highlights}
+        compareText={"vs prior " + days + " days"}
+        chartHeight={214}
+      >
+        <p className="o-ovw-foot">
+          Compared with the previous {days} days.{" "}
+          {partial.length ? "Partial coverage · " + partial.join(" · ") : null}
+          {series.isError ? (
+            <button
+              className="o-btn o-btn-quiet o-sm"
+              onClick={() => void series.refetch()}
+            >
+              Retry trend
+            </button>
+          ) : null}
+        </p>
+      </KpiBoard>
+      <Briefing
+        overview
         projectId={projectId}
-        traffic={trafficQuery.data}
-        breakdowns={breakdownsQuery.data}
-      />
-      <FlowStrip projectId={projectId} flow={flow} />
-      <InboxSummary projectId={projectId} />
-      <DataHealthPanel
-        projectId={projectId}
-        checklist={flow && sources ? checklist(flow, sources) : null}
-        // The list waits for the flow (it adds Search Console and Bing and
-        // the checklist), so it lands once, at its full height.
-        sources={
-          sources && (flow || flowError) ? sourceHealth(sources, flow) : null
-        }
-        ghostRows={sources ? sourceRowCount(sources) : undefined}
-        newErrors={
-          errors
-            ? errors.web.current + errors.api.current + errors.app.current
-            : null
-        }
-        error={sourcesQuery.error}
-        onRetry={() => void sourcesQuery.refetch()}
-        retrying={sourcesQuery.isFetching}
-      />
+        days={days}
+        showSignups={main.some((t) => t.id === "signups")}
+      >
+        <InboxSummary projectId={projectId} />
+      </Briefing>
     </>
   );
 }
-
-/** The same parts before the dashboard's data arrives, so nothing moves
- *  when it lands. */
 export function HubOverviewSkeleton() {
   return (
     <>
-      <div className="o-ovw-board">
-        <KpiBoard
-          label={`Last ${OVERVIEW_DAYS} days`}
-          compareText={COMPARE}
-          tiles={loadingTiles}
-          chartHeight={240}
-        >
-          <Footnote flow={null} />
-        </KpiBoard>
-      </div>
-      <OverviewBreakdowns
-        projectId=""
-        traffic={undefined}
-        breakdowns={undefined}
-      />
-      <FlowStrip projectId="" flow={null} />
-      <InboxGhost />
-      <DataHealthPanel
-        projectId=""
-        checklist={null}
-        sources={null}
-        newErrors={null}
-        error={null}
-        onRetry={() => {}}
-        retrying={false}
-      />
+      <KpiBoard tiles={loadingTiles} compareText="" chartHeight={214}>
+        <p className="o-ovw-foot">
+          <span className="o-ghost w-52" />
+        </p>
+      </KpiBoard>
     </>
   );
 }

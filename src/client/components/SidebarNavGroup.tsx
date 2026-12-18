@@ -1,6 +1,7 @@
 // Fork addition (FORK-CHANGES.md): sidebar groups that fold. The groups a
 // person closed are remembered in this browser; the group holding the open
 // page opens again whenever a page in it is opened.
+import { z } from "zod";
 import { useMatchRoute, type LinkOptions } from "@tanstack/react-router";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
@@ -26,8 +27,16 @@ function readClosed(): string {
   }
 }
 
+function parseClosed(value: string) {
+  try {
+    return new Set(z.array(z.string()).parse(JSON.parse(value)));
+  } catch {
+    return new Set<string>();
+  }
+}
+
 function setGroupOpen(label: string, open: boolean) {
-  const closed = new Set<string>(JSON.parse(readClosed()) as string[]);
+  const closed = parseClosed(readClosed());
   if (open === !closed.has(label)) return;
   if (open) closed.delete(label);
   else closed.add(label);
@@ -55,13 +64,16 @@ export function SidebarNavGroup({
 }) {
   const matchRoute = useMatchRoute();
   const closedJson = useSyncExternalStore(subscribe, readClosed, () => "[]");
-  const open = !(JSON.parse(closedJson) as string[]).includes(label);
+  const open = !parseClosed(closedJson).has(label);
   const holdsOpenPage = items.some((item) =>
     Boolean(matchRoute({ to: item.to, params: item.params, fuzzy: true })),
   );
   useEffect(() => {
     if (holdsOpenPage) setGroupOpen(label, true);
   }, [holdsOpenPage, label]);
+
+  if (label === "Overview")
+    return <SidebarGroup className="py-1">{children}</SidebarGroup>;
 
   return (
     <Collapsible

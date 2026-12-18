@@ -117,14 +117,12 @@ export function TrendLegend({
   if (series.length < 2 && !hasPrev && !partial) return null;
   return (
     <div className="o-viz-legend">
-      {series.length > 1
-        ? series.map((s) => (
-            <span key={s.key}>
-              <i className="o-viz-swatch" style={cssVars({ "--c": s.color })} />
-              {s.label}
-            </span>
-          ))
-        : null}
+      {series.map((s) => (
+        <span key={s.key}>
+          <i className="o-viz-swatch" style={cssVars({ "--c": s.color })} />
+          {s.label}
+        </span>
+      ))}
       {hasPrev ? (
         <span>
           <i
@@ -140,7 +138,7 @@ export function TrendLegend({
             className="o-viz-swatch o-dash"
             style={cssVars({ "--c": "var(--o-ink-3)" })}
           />
-          Still coming in
+          Partial data
         </span>
       ) : null}
     </div>

@@ -172,8 +172,8 @@ describe("checklist", () => {
     expect(items.map((item) => [item.title, item.kind])).toEqual([
       ["Send account_created with the click_id from the app", "todo"],
       ["Connect Paddle or RevenueCat", "todo"],
-      ["Send click_id on site clicks", "todo"],
       ["Fix Google Play", "todo"],
+      ["No website clicks with a tracking ID yet", "waiting"],
       ["App Store Connect: reports pending", "waiting"],
     ]);
   });

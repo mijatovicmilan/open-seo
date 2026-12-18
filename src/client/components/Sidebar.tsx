@@ -1,9 +1,12 @@
-import { Link, useLocation, useMatchRoute } from "@tanstack/react-router";
+import { useToolParent } from "@/client/navigation/useToolParent";
+import { Link, useLocation } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ComponentType } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
+import { hubSourcesOptions } from "@/client/features/hub/hubQueries";
+import { SearchTrigger } from "@/client/features/search/GlobalSearch";
 import { Wordmark } from "@/client/components/Wordmark";
 import {
   ArrowsLeftRightIcon,
@@ -67,23 +70,16 @@ function SidebarNavLink({
   label,
   linkProps,
   placeholder = false,
+  childActive = false,
 }: {
   icon: ComponentType<{ className?: string }>;
   label: string;
   linkProps: LinkOptions;
   /** Show the row without its link, while its project is still unknown. */
   placeholder?: boolean;
+  childActive?: boolean;
 }) {
   const { setOpenMobile } = useSidebar();
-  const matchRoute = useMatchRoute();
-  const isPromptHistory =
-    linkProps.to === "/p/$projectId/ai-visibility" &&
-    Boolean(
-      matchRoute({
-        to: "/p/$projectId/ai-visibility/prompts/$promptId",
-        fuzzy: true,
-      }),
-    );
   const row = (isActive: boolean) => (
     <SidebarMenuButton
       render={<span />}
@@ -108,11 +104,9 @@ function SidebarNavLink({
             ...linkProps.activeOptions,
           }}
           onClick={() => setOpenMobile(false)}
-          inactiveProps={
-            isPromptHistory ? { "aria-current": "page" } : undefined
-          }
+          inactiveProps={childActive ? { "aria-current": "page" } : undefined}
         >
-          {({ isActive }) => row(isActive || isPromptHistory)}
+          {({ isActive }) => row(isActive || childActive)}
         </Link>
       )}
     </SidebarMenuItem>
@@ -123,25 +117,43 @@ export function Sidebar({
   projectId,
   projectPending,
   ready,
+  onSearch,
 }: {
+  onSearch?: () => void;
   projectId: string | null;
   /** No project is known yet, but the projects list may still name one. */
   projectPending: boolean;
   /** The session is confirmed, so the sidebar's own data can load. */
   ready: boolean;
 }) {
-  // Until a project is known, show the project nav as rows without links, so
-  // the sidebar has its full shape from the first paint instead of growing
-  // once projects load. The placeholder rows never render these links.
+  // Reserve the project navigation while projects load.
   const navPlaceholder = projectId === null && projectPending;
+  const hub = useQuery({
+    ...hubSourcesOptions(projectId ?? ""),
+    enabled: ready && !!projectId,
+  });
+  const revenue = hub.data?.sources.some(
+    (s) => s.area === "revenue" && s.connected,
+  );
   const navGroups =
     projectId !== null || navPlaceholder
-      ? getProjectNavGroups(projectId ?? "")
+      ? getProjectNavGroups(projectId ?? "", revenue)
       : [connectNavGroup];
   const { pathname } = useLocation();
-  const { setOpenMobile } = useSidebar();
-  // Sam is hidden from navigation: the chat route is only reachable by URL,
-  // and while it is open its chat list takes the nav's place.
+  const activeParent = useToolParent(projectId, revenue);
+  const { setOpenMobile, openMobile } = useSidebar();
+  const nav = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    // Wait for the drawer and any reopened group to take their full height.
+    const menu = nav.current;
+    if (!menu) return;
+    const reveal = () =>
+      menu.querySelector("[data-active]")?.scrollIntoView({ block: "nearest" });
+    const observer = new ResizeObserver(reveal);
+    observer.observe(menu);
+    return () => observer.disconnect();
+  }, [pathname, openMobile, navPlaceholder]);
+  // The chat list replaces navigation on Sam routes.
   const onSamRoute = pathname.includes("/sam");
 
   return (
@@ -162,6 +174,9 @@ export function Sidebar({
           ready={ready}
           onCloseDrawer={() => setOpenMobile(false)}
         />
+        {projectId || navPlaceholder ? (
+          <SearchTrigger onSearch={onSearch} />
+        ) : null}
       </SidebarHeader>
 
       <SidebarContent>
@@ -178,6 +193,7 @@ export function Sidebar({
           )
         ) : (
           <nav
+            ref={nav}
             aria-label="Main navigation"
             aria-busy={navPlaceholder || undefined}
           >
@@ -198,6 +214,7 @@ export function Sidebar({
                         label={label}
                         linkProps={linkProps}
                         placeholder={navPlaceholder}
+                        childActive={activeParent === linkProps.to}
                       />
                     );
                   })}

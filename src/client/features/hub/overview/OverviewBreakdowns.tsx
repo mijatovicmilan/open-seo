@@ -103,13 +103,15 @@ const visitRows = (rows: VisitRow[] | undefined) =>
   (rows ?? []).filter((row) => row.current.sessions > 0);
 
 export function OverviewBreakdowns({
+  hideEmpty = false,
   projectId,
   traffic,
   breakdowns,
 }: {
   projectId: string;
-  traffic: TrafficOverview | undefined;
-  breakdowns: HubBreakdowns | undefined;
+  hideEmpty?: boolean;
+  traffic: TrafficOverview | null | undefined;
+  breakdowns: HubBreakdowns | null | undefined;
 }) {
   const navigate = useNavigate();
   const openPage = (path: string) =>
@@ -129,6 +131,15 @@ export function OverviewBreakdowns({
   const search = breakdowns?.search;
   const hasVisitCountries = visitRows(visits?.country).length > 0;
   const hasVisitDevices = visitRows(visits?.device).length > 0;
+  const hasRows = [
+    pages.length,
+    traffic?.channels.length,
+    hasVisitCountries,
+    hasVisitDevices,
+    search?.country.length,
+    search?.device.length,
+  ].some(Boolean);
+  if (hideEmpty && !hasRows) return null;
   const country = searchMeasure(search?.country ?? []);
   const device = searchMeasure(search?.device ?? []);
   const countryRows = hasVisitCountries
@@ -161,7 +172,7 @@ export function OverviewBreakdowns({
         <CountryList
           rows={countryRows}
           valueHead={countryHead}
-          loading={!breakdowns}
+          loading={breakdowns === undefined}
           empty={hasVisitCountries ? `No visits ${range}.` : noSearch}
         />
       ),
@@ -225,7 +236,7 @@ export function OverviewBreakdowns({
           rows={searchDevices}
           labelHead="Device"
           valueHead={device.head}
-          loading={!breakdowns}
+          loading={breakdowns === undefined}
           empty={noSearch}
         />
       ),
@@ -250,97 +261,105 @@ export function OverviewBreakdowns({
 
   return (
     <div className="o-viz-grid">
-      <BreakdownCard
-        title="Channels"
-        actions={
-          projectId ? (
-            <PanelLink to="/p/$projectId/traffic" params={{ projectId }}>
-              Traffic
-            </PanelLink>
-          ) : null
-        }
-        tabs={[
-          {
-            id: "channels",
-            label: "Channels",
-            content: (
-              <RankList
-                rows={traffic ? channelRows(traffic) : []}
-                labelHead="Channel"
-                valueHead="Visits"
-                title="All channels"
-                loading={!traffic}
-                empty={`No visits ${range}.`}
-              />
-            ),
-          },
-          {
-            id: "ai",
-            label: "AI",
-            content: (
-              <RankList
-                rows={(traffic?.aiSources ?? []).map((row) => ({
-                  key: row.source || "other",
-                  label: row.label,
-                  icon: <RobotIcon aria-hidden />,
-                  value: row.sessions,
-                }))}
-                labelHead="Assistant"
-                valueHead="Visits"
-                loading={!traffic}
-                empty={`No visits from AI assistants ${range}.`}
-              />
-            ),
-          },
-        ]}
-      />
+      {traffic !== null && (
+        <BreakdownCard
+          title="Channels"
+          actions={
+            projectId ? (
+              <PanelLink to="/p/$projectId/traffic" params={{ projectId }}>
+                Traffic
+              </PanelLink>
+            ) : null
+          }
+          tabs={[
+            {
+              id: "channels",
+              label: "Channels",
+              content: (
+                <RankList
+                  rows={traffic ? channelRows(traffic) : []}
+                  labelHead="Channel"
+                  valueHead="Visits"
+                  title="All channels"
+                  loading={traffic === undefined}
+                  empty={`No visits ${range}.`}
+                />
+              ),
+            },
+            {
+              id: "ai",
+              label: "AI",
+              content: (
+                <RankList
+                  rows={(traffic?.aiSources ?? []).map((row) => ({
+                    key: row.source || "other",
+                    label: row.label,
+                    icon: <RobotIcon aria-hidden />,
+                    value: row.sessions,
+                  }))}
+                  labelHead="Assistant"
+                  valueHead="Visits"
+                  loading={traffic === undefined}
+                  empty={`No visits from AI assistants ${range}.`}
+                />
+              ),
+            },
+          ]}
+        />
+      )}
       {/* The short lists share a row, then the long ones, so no card sits
           mostly empty beside a taller one. */}
-      <BreakdownCard title="Devices" tabs={deviceTabs} />
-      <BreakdownCard
-        title="Top pages"
-        tabs={[
-          {
-            id: "landing",
-            label: "Landing",
-            content: (
-              <RankList
-                rows={pages.map((page) => ({
-                  key: page.path,
-                  label: page.path,
-                  value: page.sessions,
-                }))}
-                labelHead="Page"
-                valueHead="Visits"
-                title="All landing pages"
-                loading={!traffic}
-                onSelect={openPage}
-                empty={`No landing pages ${range}.`}
-              />
-            ),
-          },
-          {
-            id: "ai",
-            label: "From AI",
-            content: (
-              <RankList
-                rows={fromAi.map((page) => ({
-                  key: page.path,
-                  label: page.path,
-                  value: page.channels[AI_CHANNEL] ?? 0,
-                }))}
-                labelHead="Page"
-                valueHead="AI visits"
-                title="Pages AI assistants sent visits to"
-                loading={!traffic}
-                onSelect={openPage}
-                empty={`No visits from AI assistants ${range}.`}
-              />
-            ),
-          },
-        ]}
-      />
-      <BreakdownCard title="Countries" tabs={countryTabs} />
+      {breakdowns !== null && (
+        <BreakdownCard title="Devices" tabs={deviceTabs} />
+      )}
+      {traffic !== null && (
+        <BreakdownCard
+          title="Top pages"
+          tabs={[
+            {
+              id: "landing",
+              label: "Landing",
+              content: (
+                <RankList
+                  rows={pages.map((page) => ({
+                    key: page.path,
+                    label: page.path,
+                    value: page.sessions,
+                  }))}
+                  labelHead="Page"
+                  valueHead="Visits"
+                  title="All landing pages"
+                  loading={traffic === undefined}
+                  onSelect={openPage}
+                  empty={`No landing pages ${range}.`}
+                />
+              ),
+            },
+            {
+              id: "ai",
+              label: "From AI",
+              content: (
+                <RankList
+                  rows={fromAi.map((page) => ({
+                    key: page.path,
+                    label: page.path,
+                    value: page.channels[AI_CHANNEL] ?? 0,
+                  }))}
+                  labelHead="Page"
+                  valueHead="AI visits"
+                  title="Pages AI assistants sent visits to"
+                  loading={traffic === undefined}
+                  onSelect={openPage}
+                  empty={`No visits from AI assistants ${range}.`}
+                />
+              ),
+            },
+          ]}
+        />
+      )}
+      {breakdowns !== null && (
+        <BreakdownCard title="Countries" tabs={countryTabs} />
+      )}
     </div>
   );
 }

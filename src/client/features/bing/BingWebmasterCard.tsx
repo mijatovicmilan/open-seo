@@ -180,7 +180,7 @@ function ConnectBing({ projectId, view }: { projectId: string; view: View }) {
                 reset();
               }}
             />
-            <p className={HINT}>
+            <p className={`${HINT} pl-2.5`}>
               In{" "}
               <SafeExternalLink
                 url={BING_API_ACCESS_URL}

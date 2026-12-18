@@ -17,7 +17,8 @@ import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
-import { SidebarSimpleIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
+import { Wordmark } from "@/client/components/Wordmark";
 import { cn } from "cn";
 import { btnClass } from "@/client/components/optic";
 import {
@@ -74,6 +75,9 @@ export function AuthenticatedAppLayout({
   // (a first visit to a page without a project in the URL).
   const sidebarProjectPending =
     sidebarProjectId === null && projectsQuery.isPending;
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const openSearch =
+    ready && sidebarProjectId ? () => setSearchOpen(true) : undefined;
   // The setup guide is where the modal and banners send the user, so it shows
   // neither: a banner there would link to the page the user is already on.
   const shouldCheckSeoApiKeyStatus =
@@ -132,12 +136,13 @@ export function AuthenticatedAppLayout({
         projectId={sidebarProjectId}
         projectPending={sidebarProjectPending}
         ready={ready}
+        onSearch={openSearch}
       />
       {/* The Optic glass finish covers the whole app: the light field, the
           tokens on <html>, and refraction for glass elements. */}
       <OpticFinish />
       <SidebarInset className="o-canvas min-h-0 overflow-hidden">
-        <MobileTopBar />
+        <MobileTopBar onSearch={openSearch} />
         <SeoApiStatusBanners
           shouldShowSeoApiWarning={shouldShowSeoApiWarning}
           seoApiKeyStatusError={seoApiKeyStatusError}
@@ -174,7 +179,11 @@ export function AuthenticatedAppLayout({
 
       {/* Fork addition (FORK-CHANGES.md): the Cmd+K search. */}
       {ready && sidebarProjectId ? (
-        <GlobalSearch projectId={sidebarProjectId} />
+        <GlobalSearch
+          projectId={sidebarProjectId}
+          open={searchOpen}
+          setOpen={setSearchOpen}
+        />
       ) : null}
 
       {ready ? (
@@ -187,12 +196,12 @@ export function AuthenticatedAppLayout({
   );
 }
 
-function MobileTopBar() {
+function MobileTopBar({ onSearch }: { onSearch?: () => void }) {
   const { toggleSidebar } = useSidebar();
   return (
     // The installed iOS app draws under the status bar (viewport-fit=cover with
     // a translucent status bar), so the bar pads itself below it.
-    <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 pt-[calc(env(safe-area-inset-top)+--spacing(1.5))] pb-1.5 md:hidden">
+    <div className="o-mobile-bar flex shrink-0 items-center justify-between border-b px-1 pt-[env(safe-area-inset-top)] md:hidden">
       <button
         type="button"
         aria-label="Toggle sidebar"
@@ -201,10 +210,22 @@ function MobileTopBar() {
       >
         <SidebarSimpleIcon aria-hidden />
       </button>
-      <Link to="/" className="ml-1 font-semibold text-foreground">
-        {/* Fork addition (FORK-CHANGES.md): the app is shown as Seenly. */}
-        Seenly
+      <Link to="/" className="o-brand o-brand-sm">
+        <Wordmark />
       </Link>
+      {onSearch ? (
+        <button
+          type="button"
+          className="o-btn o-btn-quiet o-icon-btn"
+          aria-label="Quick search"
+          aria-haspopup="dialog"
+          onClick={onSearch}
+        >
+          <MagnifyingGlassIcon aria-hidden />
+        </button>
+      ) : (
+        <span className="w-11" />
+      )}
     </div>
   );
 }

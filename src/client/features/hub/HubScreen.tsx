@@ -55,16 +55,22 @@ function ConnectState({
       <SectionMessage
         size="page"
         icon={icon}
-        title={`Connect ${available.map((source) => source.label).join(" or ")}`}
+        title={
+          blocked
+            ? `Set up ${blocked.label}`
+            : available.length > 2
+              ? "Choose a data source"
+              : `Connect ${available.map((source) => source.label).join(" or ")}`
+        }
         actions={
           <Link to={href} className={btnClass("primary")}>
             <PlugsIcon aria-hidden />
-            {need ? "Fix it" : "Connect"}
+            {need?.href ? "Review setup" : "Open integrations"}
           </Link>
         }
       >
         {need
-          ? `${blocked?.label}: ${need.message}`
+          ? need.message
           : (connectText ??
             available.map((source) => source.description).join(" "))}
       </SectionMessage>
@@ -111,6 +117,13 @@ export function HubScreen({
     <PageFrame
       head={
         <PageHead
+          parent={
+            area === "stores" || (area === "revenue" && !connected.length) ? (
+              <Link to="/p/$projectId/explore" params={{ projectId }}>
+                Explore
+              </Link>
+            ) : undefined
+          }
           title={title}
           description={
             // While sources load, the chips' ghost holds the line's place,
@@ -123,7 +136,7 @@ export function HubScreen({
                     <SourceChips sources={connected.map(chipSource)} />
                   ))
           }
-          actions={actions}
+          actions={connected.length || query.isPending ? actions : null}
         />
       }
     >

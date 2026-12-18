@@ -1,11 +1,13 @@
-// Fork addition (FORK-CHANGES.md): the Cmd+K search. Hidden until Cmd+K
-// (Ctrl+K) opens it; finds the project's screens, site pages, inbox,
+// Fork addition (FORK-CHANGES.md): quick search (Cmd+K or Ctrl+K).
+// Finds the project's screens, site pages, inbox,
 // sources, reports and other projects, and remembers what was opened.
+import { z } from "zod";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ClockCounterClockwiseIcon,
   MagnifyingGlassIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { cn } from "cn";
 import {
@@ -29,12 +31,26 @@ const PER_GROUP = 6;
 const PER_KIND = 60;
 const RECENT_MAX = 5;
 
-type Recent = Pick<SearchItem, "id" | "kind" | "title" | "context" | "href">;
+const recentItems = z.array(
+  z.object({
+    id: z.string(),
+    kind: z.enum(SEARCH_KINDS),
+    title: z.string(),
+    context: z.string().optional(),
+    href: z
+      .string()
+      .startsWith("/")
+      .refine((href) => !href.startsWith("//")),
+  }),
+);
+type Recent = z.infer<typeof recentItems>[number];
 const recentKey = (projectId: string) => `seenly-search-recent:${projectId}`;
 
 function readRecent(projectId: string): Recent[] {
   try {
-    return JSON.parse(localStorage.getItem(recentKey(projectId)) ?? "[]");
+    return recentItems.parse(
+      JSON.parse(localStorage.getItem(recentKey(projectId)) ?? "[]"),
+    );
   } catch {
     return [];
   }
@@ -96,9 +112,34 @@ function buildGroups(
   }));
 }
 
-export function GlobalSearch({ projectId }: { projectId: string }) {
-  const [open, setOpen] = useState(false);
+export function SearchTrigger({ onSearch }: { onSearch?: () => void }) {
+  return (
+    <button
+      type="button"
+      className="o-quick-search hidden md:flex"
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Meta+k Control+k"
+      onClick={onSearch}
+      disabled={!onSearch}
+    >
+      <MagnifyingGlassIcon aria-hidden />
+      Quick search
+      <kbd className="o-kbd" aria-hidden>
+        {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}
+      </kbd>
+    </button>
+  );
+}
 
+export function GlobalSearch({
+  projectId,
+  open,
+  setOpen,
+}: {
+  projectId: string;
+  open: boolean;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k") return;
@@ -109,7 +150,7 @@ export function GlobalSearch({ projectId }: { projectId: string }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [setOpen]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -170,6 +211,7 @@ function SearchBody({
   }
 
   function onKeyDown(event: React.KeyboardEvent) {
+    if (event.target instanceof HTMLButtonElement) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
@@ -204,7 +246,14 @@ function SearchBody({
           spellCheck={false}
           autoComplete="off"
         />
-        <kbd className="o-kbd">esc</kbd>
+        <button
+          type="button"
+          className="o-btn o-btn-quiet o-icon-btn"
+          aria-label="Close search"
+          onClick={onClose}
+        >
+          <XIcon aria-hidden />
+        </button>
       </div>
 
       <div className="o-sp-filters" role="tablist" aria-label="Show">

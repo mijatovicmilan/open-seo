@@ -62,7 +62,7 @@ type Result<T> = { ok: true; value: T } | { ok: false; message: string };
 export const outreachScheduleKey = (projectId: string) =>
   ["outreach", projectId, "schedule"] as const;
 
-function useOutreachSchedule(projectId: string) {
+export function useOutreachSchedule(projectId: string) {
   return useQuery({
     queryKey: outreachScheduleKey(projectId),
     queryFn: () => getOutreachSchedule({ data: { projectId } }),
@@ -159,8 +159,10 @@ function StaleWarning({ view }: { view: OutreachScheduleView }) {
   if (!view.stale) return null;
   return (
     <Note tone="warn">
-      The scheduler last ran {ago(view.checkedAt)}. Nothing goes out until it
-      runs again: is the Mac awake and Docker running?
+      {view.checkedAt
+        ? `The scheduler last ran ${ago(view.checkedAt)}.`
+        : "The scheduler hasn't run yet."}{" "}
+      Keep your Mac awake and Docker running for scheduled sends.
     </Note>
   );
 }
@@ -168,20 +170,19 @@ function StaleWarning({ view }: { view: OutreachScheduleView }) {
 /** The overview's one-line summary: the next send and the switch. */
 export function ScheduleStrip({
   projectId,
+  view,
   onOpen,
 }: {
   projectId: string;
   onOpen: () => void;
+  view: OutreachScheduleView;
 }) {
-  const query = useOutreachSchedule(projectId);
-  const view = query.data;
-  if (!view) return null;
   return (
     <Panel className="space-y-3 px-5 py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
-          className="flex min-w-0 items-start gap-3 rounded-(--o-r-sm) text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--o-focus)"
+          className="o-or-schedule-link flex min-w-0 items-start gap-3 rounded-(--o-r-sm) text-left"
           onClick={onOpen}
         >
           <CalendarDotsIcon

@@ -1,22 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiteHealthPanel } from "@/client/features/dashboard/SiteHealthPanel";
-import { DashboardLinkActivity } from "@/client/features/dashboard/DashboardLinkActivity";
 import { DashboardSearch } from "@/client/features/dashboard/overview/DashboardSearch";
 import {
   DashboardTrendCards,
   useDashboardRank,
 } from "@/client/features/dashboard/overview/DashboardTrendCards";
-import { NeedsAttention } from "@/client/features/dashboard/overview/NeedsAttention";
-import { OutreachAnalytics } from "@/client/features/outreach/OutreachAnalytics";
 import type { DashboardAuditSummary } from "@/server/features/dashboard/services/DashboardService";
 import { getSearchInsights } from "@/serverFunctions/gscHistory";
-import { HubOverview } from "@/client/features/hub/overview/HubOverview";
-
-// Fork feature (FORK-CHANGES.md): the dashboard's Overview tab. Seenly's
-// overview first (headline numbers, the flow, where visitors come from,
-// the inbox, data health), then search numbers and chart, trends, what
-// needs attention, links and site health. Everything is read from stored
-// data.
 
 export function DashboardOverview({
   projectId,
@@ -41,9 +31,16 @@ export function DashboardOverview({
   });
   const insights = insightsQuery.data?.data ?? null;
   const rank = useDashboardRank(projectId);
+  if (insightsQuery.isPending)
+    return (
+      <div
+        role="status"
+        aria-label="Loading search insights"
+        className="o-ghost h-36 w-full"
+      />
+    );
   return (
-    <div className="flex flex-col gap-(--o-gap)">
-      <HubOverview projectId={projectId} />
+    <>
       <DashboardSearch
         projectId={projectId}
         status={insightsQuery.data?.status}
@@ -51,11 +48,6 @@ export function DashboardOverview({
         loading={insightsQuery.isPending}
       />
       <DashboardTrendCards projectId={projectId} rank={rank} />
-      <NeedsAttention projectId={projectId} insights={insights} rank={rank} />
-      <OutreachAnalytics projectId={projectId} compact />
-      {domain ? (
-        <DashboardLinkActivity projectId={projectId} domain={domain} />
-      ) : null}
       <SiteHealthPanel
         projectId={projectId}
         domain={domain}
@@ -64,6 +56,6 @@ export function DashboardOverview({
         retrying={auditRetrying}
         onRetry={onAuditRetry}
       />
-    </div>
+    </>
   );
 }

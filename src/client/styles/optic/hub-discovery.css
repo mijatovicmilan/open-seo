@@ -71,9 +71,29 @@
 }
 @container (max-width: 640px) {
   .o-disc-tiles {
-    grid-template-columns: repeat(5, minmax(152px, 1fr));
-    overflow-x: auto;
-    scrollbar-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .o-disc-tiles li:first-child {
+    grid-column: 1 / -1;
+  }
+  .o-disc-tiles li:first-child > button {
+    flex-direction: row;
+    align-items: center;
+    padding-right: 44px;
+  }
+  .o-disc-tiles li > button {
+    padding: 8px 12px;
+  }
+  .o-disc-tiles .o-viz-tile-label {
+    max-width: 100%;
+    padding-right: 0;
+  }
+  .o-disc-tiles li:has(.o-svc) .o-viz-tile-label {
+    padding-right: 20px;
+  }
+  .o-disc-tile-src {
+    right: 8px;
+    top: 10px;
   }
 }
 

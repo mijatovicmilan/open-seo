@@ -294,16 +294,16 @@ function ActivityPanel({ analytics }: { analytics: Analytics }) {
             : "Last 12 weeks, Monday first"}
         </span>
       </PanelHead>
-      <div className="px-5 pb-5">
-        {analytics.everSent ? (
+      {analytics.everSent ? (
+        <div className="px-5 pb-5">
           <ActivityChart
             buckets={view === "day" ? analytics.perDay : analytics.perWeek}
             view={view}
           />
-        ) : (
-          <NothingSent />
-        )}
-      </div>
+        </div>
+      ) : (
+        <NothingSent />
+      )}
     </Panel>
   );
 }

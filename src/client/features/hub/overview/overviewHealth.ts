@@ -53,11 +53,11 @@ export function checklist(flow: Flow, sources: HubSource[]): ChecklistItem[] {
   if (!clicked.empty && clicked.fallback) {
     add({
       key: "click_id",
-      title: "Send click_id on site clicks",
+      title: "No website clicks with a tracking ID yet",
       detail:
-        "Clicked counts the PostHog key events for now. With a click_id on the site's click events, signups are credited to the page and channel that sent them.",
+        "Seenly can count signups. To identify a signup’s source, it needs a website click and a signup with the same click_id. Direct signups can have no website click.",
       href: "#attribution",
-      kind: "todo",
+      kind: "waiting",
     });
   }
 

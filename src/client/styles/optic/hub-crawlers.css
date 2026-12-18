@@ -121,7 +121,7 @@
 
 /* Under the title: Flow's period, then the marks, on one line. */
 .o-page-head-text:has(.o-hubsrc-row) {
-  flex: 1 1 auto;
+  flex: 1 1 150px;
   min-width: 0;
 }
 .o-page-head-text > p:has(> .o-hubsrc-row) {

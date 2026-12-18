@@ -110,7 +110,7 @@ const COLUMNS: GridColumn<ProjectSummary & { current: boolean }>[] = [
     id: "name",
     header: "Project",
     // The name column stops growing, so wide screens keep the site close.
-    width: "minmax(150px, 380px)",
+    width: "minmax(140px, min(46%, 380px))",
     cell: (project) => (
       <span className="o-ws-proj">
         <Link
@@ -136,7 +136,7 @@ const COLUMNS: GridColumn<ProjectSummary & { current: boolean }>[] = [
       project.domain ? (
         <span className="o-ws-domain">
           <DomainIcon domain={project.domain} name={project.name} />
-          <span>{project.domain}</span>
+          <span title={project.domain}>{project.domain}</span>
         </span>
       ) : (
         <span className="o-ws-faint">No website</span>

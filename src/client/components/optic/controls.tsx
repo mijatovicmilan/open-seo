@@ -143,7 +143,7 @@ export function useLozenge(
           },
           { transform: "none" },
         ],
-        { duration: 260, easing: "cubic-bezier(.3, 1.2, .5, 1)" },
+        { duration: 160, easing: "ease-out" },
       );
     };
     place(true);

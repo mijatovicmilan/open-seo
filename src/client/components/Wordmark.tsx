@@ -46,6 +46,17 @@ export function Wordmark({
       role="img"
       aria-label={alt}
     >
+      <svg viewBox="0 0 28 28" fill="none" aria-hidden>
+        <path
+          d="M2 16C6 6 14 2 25 6L21 11C14 8 8 10 2 16Z"
+          fill="currentColor"
+        />
+        <circle cx="14" cy="14" r="3.25" fill="currentColor" />
+        <path
+          d="M26 12C22 22 14 26 3 22L7 17C14 20 20 18 26 12Z"
+          fill="currentColor"
+        />
+      </svg>
       Seenly
     </span>
   );

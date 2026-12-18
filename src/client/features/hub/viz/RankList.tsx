@@ -1,7 +1,7 @@
 // Seenly growth hub, charts (fork feature, see FORK-CHANGES.md): a top-N
 // list. Each row has a soft bar behind it in proportion to the biggest
 // value, the value on the right in tabular numbers, and its share of the
-// total on hover. A click can filter the page by the row. "View all"
+// total. A click can filter the page by the row. "View all"
 // opens the whole list with a search.
 import { type ReactNode, useState } from "react";
 import { sort } from "remeda";
@@ -73,12 +73,13 @@ function Rows({
               <span title={row.label}>{row.label}</span>
             </span>
             <span className="o-viz-rank-sub">{row.sub}</span>
-            <span className="o-viz-rank-value">
-              <span className="o-viz-rank-share">
-                {fmtShare(row.value, total)}
-              </span>
-              {format(row.value)}
+            <span
+              className="o-viz-rank-share"
+              title="Share of the listed total"
+            >
+              {fmtShare(row.value, total)}
             </span>
+            <span className="o-viz-rank-value">{format(row.value)}</span>
           </>
         );
         return (
@@ -113,6 +114,7 @@ function Head({
   return (
     <div className="o-viz-rank-head" aria-hidden>
       <span>{labelHead}</span>
+      <span>Share</span>
       <span>{valueHead}</span>
     </div>
   );

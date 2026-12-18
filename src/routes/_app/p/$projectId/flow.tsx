@@ -6,7 +6,7 @@ import { flowSearchSchema } from "@/types/schemas/hub-flow";
 // Seenly growth hub (fork feature, see FORK-CHANGES.md): the Flow screen.
 // The range, the channel and the open step live in the URL.
 export const Route = createFileRoute("/_app/p/$projectId/flow")({
-  head: () => pageHead("Flow"),
+  head: () => pageHead("Funnels"),
   validateSearch: flowSearchSchema,
   component: FlowRoute,
 });

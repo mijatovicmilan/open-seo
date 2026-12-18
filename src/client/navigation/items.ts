@@ -8,7 +8,11 @@ import {
   GlobeIcon,
   SquaresFourIcon,
   LinkIcon,
-  MapPinIcon,
+  ArrowClockwiseIcon,
+  FlaskIcon,
+  PulseIcon,
+  CompassToolIcon,
+  PlugsIcon,
   ChatCenteredIcon,
   MagnifyingGlassIcon,
   TrendUpIcon,
@@ -27,12 +31,11 @@ import {
   GaugeIcon,
 } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
-import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 
 const projectNavItems = [
   {
     to: "/p/$projectId" as const,
-    label: "Dashboard",
+    label: "Overview",
     icon: SquaresFourIcon,
     // Without exact matching, the index path is a prefix of every project
     // route and the Dashboard item would render active everywhere.
@@ -52,16 +55,6 @@ const projectNavItems = [
     to: "/p/$projectId/rank-tracking" as const,
     label: "Rank Tracking",
     icon: TrendUpIcon,
-  },
-  {
-    to: "/p/$projectId/local-seo" as const,
-    label: "Local SEO",
-    icon: MapPinIcon,
-  },
-  {
-    to: "/p/$projectId/search-performance" as const,
-    label: "GSC Insights",
-    icon: GoogleGlyphMuted,
   },
   // Fork addition (FORK-CHANGES.md): stored Search Console history.
   {
@@ -115,10 +108,14 @@ const projectNavItems = [
   // Fork addition (FORK-CHANGES.md): Seenly growth hub screens.
   {
     to: "/p/$projectId/discovery" as const,
-    label: "Discovery",
+    label: "Pages",
     icon: CompassIcon,
   },
-  { to: "/p/$projectId/flow" as const, label: "Flow", icon: FunnelSimpleIcon },
+  {
+    to: "/p/$projectId/flow" as const,
+    label: "Funnels",
+    icon: FunnelSimpleIcon,
+  },
   { to: "/p/$projectId/crawlers" as const, label: "Crawlers", icon: RobotIcon },
   {
     to: "/p/$projectId/indexing" as const,
@@ -127,7 +124,7 @@ const projectNavItems = [
   },
   {
     to: "/p/$projectId/traffic" as const,
-    label: "Traffic",
+    label: "Acquisition",
     icon: UsersThreeIcon,
   },
   {
@@ -151,6 +148,21 @@ const projectNavItems = [
     label: "Context",
     icon: BrainIcon,
   },
+  { to: "/p/$projectId/engagement", label: "Engagement", icon: PulseIcon },
+  {
+    to: "/p/$projectId/retention",
+    label: "Retention",
+    icon: ArrowClockwiseIcon,
+  },
+  {
+    to: "/p/$projectId/opportunities",
+    label: "Opportunities",
+    icon: LightbulbIcon,
+  },
+  { to: "/p/$projectId/experiments", label: "Experiments", icon: FlaskIcon },
+  { to: "/p/$projectId/explore", label: "Explore", icon: CompassToolIcon },
+  { to: "/p/$projectId/seo", label: "SEO & AI", icon: TrendUpIcon },
+  { to: "/p/$projectId/sources", label: "Data sources", icon: PlugsIcon },
 ] as const;
 
 // Project-independent. Rendered inside the project "AI Tools" group when a project
@@ -180,65 +192,87 @@ function getProjectNavItems(projectId: string) {
   );
 }
 
-// Grouped by scope: "My Site" is the project's own domain (tracked data),
-// "Research" is point-at-anything lookup tools.
-export function getProjectNavGroups(projectId: string) {
+// Tools remain addressable from Explore and quick search even when they
+// don't belong in the primary project navigation.
+export function getProjectNavGroups(projectId: string, revenue = false) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
     all.find((i) => i.to === path)!;
-
   return [
     {
       label: "Overview",
-      items: [byPath("/p/$projectId")],
+      items: [byPath("/p/$projectId"), byPath("/p/$projectId/opportunities")],
     },
-    // Fork addition (FORK-CHANGES.md): the Seenly growth hub.
     {
-      label: "Seenly",
+      label: "Analytics",
       items: [
-        byPath("/p/$projectId/discovery"),
-        byPath("/p/$projectId/flow"),
         byPath("/p/$projectId/traffic"),
-        byPath("/p/$projectId/crawlers"),
+        byPath("/p/$projectId/discovery"),
+        byPath("/p/$projectId/engagement"),
+        byPath("/p/$projectId/flow"),
+        byPath("/p/$projectId/retention"),
+        ...(revenue ? [byPath("/p/$projectId/revenue")] : []),
+      ],
+    },
+    {
+      label: "Growth",
+      items: [
+        byPath("/p/$projectId/seo"),
+        byPath("/p/$projectId/outreach"),
+        byPath("/p/$projectId/experiments"),
+      ],
+    },
+    {
+      label: "Workspace",
+      items: [byPath("/p/$projectId/explore"), byPath("/p/$projectId/sources")],
+    },
+  ];
+}
+
+export function getProjectTools(projectId: string) {
+  const all = getProjectNavItems(projectId);
+  const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
+    all.find((i) => i.to === path)!;
+  return [
+    {
+      label: "Search",
+      items: [
+        byPath("/p/$projectId/search-insights"),
+        byPath("/p/$projectId/rank-tracking"),
+        byPath("/p/$projectId/saved"),
+        byPath("/p/$projectId/keywords"),
+      ],
+    },
+    {
+      label: "AI visibility",
+      items: [
+        byPath("/p/$projectId/ai-visibility"),
+        byPath("/p/$projectId/ai-visibility/research"),
+        byPath("/p/$projectId/brand-lookup"),
+        byPath("/p/$projectId/prompt-explorer"),
+      ],
+    },
+    {
+      label: "Site health",
+      items: [
         byPath("/p/$projectId/indexing"),
-        byPath("/p/$projectId/stores"),
-        byPath("/p/$projectId/revenue"),
+        byPath("/p/$projectId/crawlers"),
+        byPath("/p/$projectId/audit"),
         byPath("/p/$projectId/quality"),
       ],
     },
     {
-      label: "Research",
+      label: "Research and reports",
       items: [
-        byPath("/p/$projectId/keywords"),
         byPath("/p/$projectId/domain"),
         byPath("/p/$projectId/backlinks"),
+        byPath("/p/$projectId/reports"),
+        byPath("/p/$projectId/context"),
       ],
     },
     {
-      label: "AI Visibility",
-      items: [
-        byPath("/p/$projectId/ai-visibility/research"),
-        byPath("/p/$projectId/brand-lookup"),
-        byPath("/p/$projectId/prompt-explorer"),
-        byPath("/p/$projectId/ai-visibility"),
-      ],
-    },
-    {
-      label: "My Site",
-      items: [
-        // Fork addition (FORK-CHANGES.md): GSC Insights (search-performance)
-        // is hidden; Search Insights replaces it and its route redirects.
-        // Local SEO is hidden too and redirects to Rank Tracking.
-        byPath("/p/$projectId/search-insights"),
-        byPath("/p/$projectId/rank-tracking"),
-        byPath("/p/$projectId/saved"),
-        byPath("/p/$projectId/audit"),
-        byPath("/p/$projectId/outreach"),
-      ],
-    },
-    {
-      label: "AI Tools",
-      items: [byPath("/p/$projectId/reports"), byPath("/p/$projectId/context")],
+      label: "Distribution",
+      items: [byPath("/p/$projectId/stores"), byPath("/p/$projectId/revenue")],
     },
   ];
 }

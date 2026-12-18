@@ -40,7 +40,7 @@
 }
 /* The sidebar's lockup: left-aligned and smaller. */
 .o-brand.o-brand-sm {
-  --o-brand-h: 16px;
+  --o-brand-h: var(--o-t-lg);
   justify-content: flex-start;
 }
 .o-auth-shell-in {

@@ -15,6 +15,7 @@ export type WorldMapProps = {
   format?: (value: number) => string;
   valueLabel?: string;
   onSelect?: (code: string) => void;
+  selectedKey?: string | null;
 };
 
 const WIDTH = 800;
@@ -55,6 +56,7 @@ export default function WorldMapChart({
   format = fmtCount,
   valueLabel = "Visits",
   onSelect,
+  selectedKey,
 }: WorldMapProps) {
   const shapes = useShapes();
   const [hover, setHover] = useState<string | null>(null);
@@ -83,7 +85,11 @@ export default function WorldMapChart({
             key={shape.key}
             d={shape.d}
             fill={step(shape.code ? values.get(shape.code) : undefined)}
-            data-on={hover === shape.key ? "" : undefined}
+            data-on={
+              hover === shape.key || (selectedKey && selectedKey === shape.code)
+                ? ""
+                : undefined
+            }
             style={onSelect && shape.code ? { cursor: "pointer" } : undefined}
             onMouseEnter={() => setHover(shape.key)}
             onClick={

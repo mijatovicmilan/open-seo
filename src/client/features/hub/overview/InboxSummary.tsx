@@ -28,15 +28,6 @@ import { FIRST, GhostList, Insight, type Action } from "../discovery/Insight";
 
 const icon = <TrayIcon className="o-dash-src-ic" aria-hidden />;
 
-/** The panel while the page loads. */
-export function InboxGhost() {
-  return (
-    <DashPanel id="hub-inbox" title="Inbox" icon={icon} wide>
-      <GhostList />
-    </DashPanel>
-  );
-}
-
 export function InboxSummary({ projectId }: { projectId: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -79,12 +70,12 @@ export function InboxSummary({ projectId }: { projectId: string }) {
   return (
     <DashPanel
       id="hub-inbox"
-      title="Inbox"
+      title="Opportunities"
       icon={icon}
       meta={data ? `${fmtInt(open.length)} open` : undefined}
       action={
-        <PanelLink to="/p/$projectId/discovery" params={{ projectId }}>
-          Discovery
+        <PanelLink to="/p/$projectId/opportunities" params={{ projectId }}>
+          See all
         </PanelLink>
       }
       wide
@@ -106,7 +97,7 @@ export function InboxSummary({ projectId }: { projectId: string }) {
           divider
         >
           Once a day the inbox reads every connected source and files what needs
-          you. Discovery can run them now.
+          you. Run them in Opportunities.
         </SectionMessage>
       ) : open.length === 0 ? (
         <SectionMessage
@@ -142,8 +133,8 @@ export function InboxSummary({ projectId }: { projectId: string }) {
           <span className="o-tnum">
             {FIRST} of {fmtInt(open.length)}
           </span>
-          <PanelLink to="/p/$projectId/discovery" params={{ projectId }}>
-            {`${fmtInt(open.length - FIRST)} more in Discovery`}
+          <PanelLink to="/p/$projectId/opportunities" params={{ projectId }}>
+            {`${fmtInt(open.length - FIRST)} more in Opportunities`}
           </PanelLink>
         </footer>
       ) : null}

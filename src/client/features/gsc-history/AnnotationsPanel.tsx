@@ -113,6 +113,9 @@ export function NoteEditor({
       void queryClient.invalidateQueries({
         queryKey: ["searchInsights", projectId],
       });
+      void queryClient.invalidateQueries({
+        queryKey: ["experiments", projectId],
+      });
       onClose();
     },
     onError: (cause) =>
@@ -226,10 +229,14 @@ export function NotesList({
   const remove = useMutation({
     mutationFn: (annotationId: string) =>
       deleteSearchAnnotation({ data: { projectId, annotationId } }),
-    onSuccess: () =>
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["experiments", projectId],
+      });
       void queryClient.invalidateQueries({
         queryKey: ["searchInsights", projectId],
-      }),
+      });
+    },
     onError: (cause) =>
       toast.error(getStandardErrorMessage(cause, "Could not delete the note")),
   });

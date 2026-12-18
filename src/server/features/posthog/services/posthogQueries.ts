@@ -84,9 +84,41 @@ export function keyEventValues(keyEvents: string[]): string[] {
   return keyEvents.length > 0 ? keyEvents : [""];
 }
 
+/** Sessions a crawler opened in one burst, from `start` to `end`. A
+ *  headless browser that walks a site page by page or in parallel tabs
+ *  (often with a google.com referrer) passes PostHog's bot filter and
+ *  counts as a new visitor per page. People don't start three one-page
+ *  sessions on three different pages within the same 30 seconds from one
+ *  OS, browser and window size. */
+export const BOT_BURST_SESSIONS = `SELECT session_id FROM (
+    SELECT session_id,
+      count() OVER burst AS sessions,
+      uniqExact(landing) OVER burst AS pages
+    FROM (
+      SELECT $session_id AS session_id,
+        min(timestamp) AS started,
+        argMin(properties.$pathname, timestamp) AS landing,
+        argMin(concat(ifNull(properties.$os, ''), '|', ifNull(properties.$browser, ''), '|',
+          ifNull(toString(properties.$viewport_width), ''), 'x',
+          ifNull(toString(properties.$viewport_height), '')), timestamp) AS device
+      FROM events
+      WHERE {filters}
+        AND timestamp >= toDateTime({start}) - INTERVAL 1 DAY
+        AND timestamp < toDateTime({end}) + INTERVAL 2 DAY
+        AND event = '$pageview'
+        AND $session_id IS NOT NULL AND $session_id != ''
+      GROUP BY session_id
+      HAVING count() = 1
+    )
+    WINDOW burst AS (PARTITION BY device, toStartOfInterval(started, INTERVAL 30 SECOND))
+  )
+  WHERE sessions >= 3 AND pages >= 3`;
+
+/** The range's events, crawler bursts left out. */
 const EVENT_WINDOW = `{filters}
     AND timestamp >= toDateTime({start}) - INTERVAL 1 DAY
-    AND timestamp < toDateTime({end}) + INTERVAL 2 DAY`;
+    AND timestamp < toDateTime({end}) + INTERVAL 2 DAY
+    AND ifNull($session_id, '') NOT IN (${BOT_BURST_SESSIONS})`;
 
 const ORGANIC_SESSION = "channel = 'Organic Search'";
 const ORGANIC_EVENT = "session.$channel_type = 'Organic Search'";

@@ -1,14 +1,18 @@
+import { BOT_BURST_SESSIONS } from "@/server/features/posthog/services/posthogQueries";
+
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the HogQL
 // the posthog_traffic connector reads. Reads only. Days are in the PostHog
 // project's time zone, as PostHog reports them. `{filters}` applies the
-// project's test-account filter.
+// project's test-account filter; sessions a crawler opened in one burst
+// (BOT_BURST_SESSIONS) are left out of the visit counts.
 
 /** More rows than this from one query means the range must be split. */
 export const HOGQL_ROW_CAP = 10_000;
 
 const SESSION_WINDOW = `{filters}
     AND timestamp >= toDateTime({start}) - INTERVAL 1 DAY
-    AND timestamp < toDateTime({end}) + INTERVAL 2 DAY`;
+    AND timestamp < toDateTime({end}) + INTERVAL 2 DAY
+    AND $session_id NOT IN (${BOT_BURST_SESSIONS})`;
 
 /** Sessions that started from `start` to `end` (inclusive days), grouped
  *  by their day, landing page, channel, referrer and utm_source. */

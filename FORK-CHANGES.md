@@ -122,6 +122,11 @@ upstream's version and re-apply the marked lines (each carries a
   signups are `account_created` by click id); Outreach gets visits and signups per earned link (Links
   tab and prospect panel). MCP tools: `get_search_signups`,
   `get_outreach_link_traffic` (`src/server/mcp/tools/posthog-join-tools.ts`).
+  Every one of those reads, and the hub's Traffic sync, leaves out crawler
+  bursts (`BOT_BURST_SESSIONS` in `posthogQueries.ts`): three or more
+  one-page sessions on three or more pages within 30 seconds from one OS,
+  browser and window size, which a headless browser with a google.com
+  referrer produces and PostHog's own bot filter lets through.
 - **Bing Webmaster Tools** (Settings → Integrations): per project, one of
   the sites a Bing API key's account has verified (the site matching the
   project's domain is preselected). A key is stored once per organization,

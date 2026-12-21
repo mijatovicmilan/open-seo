@@ -7,7 +7,6 @@ import {
 } from "@/shared/keyword-locations";
 import {
   MAX_KEYWORDS_PER_CONFIG,
-  MAX_SERP_DEPTH,
   MAX_TRACKED_KEYWORD_LENGTH,
 } from "@/shared/rank-tracking";
 import { comparePeriodSchema } from "@/types/schemas/rank-tracking-search";
@@ -89,7 +88,7 @@ export const createConfigSchema = z.object({
   languageCode: languageCodeField.optional(),
   locationName: z.string().min(1).max(200).optional(),
   devices: devicesEnum.optional(),
-  serpDepth: z.number().int().min(10).max(MAX_SERP_DEPTH).multipleOf(10),
+  serpDepth: z.number().int().min(10).max(100).multipleOf(10),
   scheduleInterval: scheduleEnum.optional(),
   scheduleTime: scheduleTimeSchema.optional(),
   copyKeywordsFromConfigId: z.string().uuid().optional(),
@@ -105,13 +104,7 @@ export const updateConfigSchema = z.object({
   languageCode: languageCodeField.optional(),
   locationName: z.string().min(1).max(200).nullable().optional(),
   devices: devicesEnum.optional(),
-  serpDepth: z
-    .number()
-    .int()
-    .min(10)
-    .max(MAX_SERP_DEPTH)
-    .multipleOf(10)
-    .optional(),
+  serpDepth: z.number().int().min(10).max(100).multipleOf(10).optional(),
   scheduleInterval: scheduleEnum.optional(),
   scheduleTime: scheduleTimeSchema.optional(),
   isActive: z.boolean().optional(),

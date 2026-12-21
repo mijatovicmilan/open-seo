@@ -81,13 +81,6 @@ const PRO_KEYWORDS_PER_CONFIG = 2500;
  */
 export const MAX_KEYWORDS_PER_CONFIG = 5000;
 
-/**
- * The deepest a rank check can see. Since December 2026 Google asks signed-out
- * searchers to sign in before page 4, so DataForSEO returns at most 3 pages
- * (30 results). A deeper tracker would call everything past #30 "not found".
- */
-export const MAX_SERP_DEPTH = 30;
-
 const KEYWORDS_PER_CONFIG_BY_PLAN: Record<string, number> = {
   [AUTUMN_PRO_PLAN_ID]: PRO_KEYWORDS_PER_CONFIG,
   [AUTUMN_PRO_ANNUAL_PLAN_ID]: PRO_KEYWORDS_PER_CONFIG,

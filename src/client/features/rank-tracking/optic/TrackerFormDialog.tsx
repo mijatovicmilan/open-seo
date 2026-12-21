@@ -365,7 +365,7 @@ function TrackerForm({
                       items={DEPTH_ITEMS}
                       value={field.state.value}
                       onChange={field.handleChange}
-                      hint="Google shows only 3 pages without signing in."
+                      hint="Ten pages cost about 8× as much as one."
                     />
                   )}
                 </form.Field>

@@ -8,7 +8,6 @@ import {
 } from "@/shared/keyword-locations";
 import {
   estimateRankCheckCredits,
-  MAX_SERP_DEPTH,
   RANK_CHECK_DURATION_COPY,
 } from "@/shared/rank-tracking";
 import type { ProjectMarket } from "@/client/features/projects/types";
@@ -61,10 +60,7 @@ export function buildTrackerFormDefaults({
         ? parseDbTimestamp(existingConfig.nextCheckAt)
         : randomScheduleDate(),
     ),
-    serpDepth: Math.min(
-      existingConfig?.serpDepth ?? sourceConfig?.serpDepth ?? MAX_SERP_DEPTH,
-      MAX_SERP_DEPTH,
-    ),
+    serpDepth: existingConfig?.serpDepth ?? sourceConfig?.serpDepth ?? 40,
   };
 }
 

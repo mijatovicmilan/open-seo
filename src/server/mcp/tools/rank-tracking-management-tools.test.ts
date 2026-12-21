@@ -97,7 +97,7 @@ describe("rank tracking management MCP tools", () => {
       expect.objectContaining({
         domain: "openseo.so",
         devices: "mobile",
-        serpDepth: 30,
+        serpDepth: 40,
         scheduleInterval: "manual",
       }),
     );

@@ -61,16 +61,11 @@ export async function getLatestResults(
     throw new AppError("INTERNAL_ERROR", "Rank tracking config not found");
   }
 
-  // Checks from before the 30-result limit went deeper than the tracker does
-  // now. Read a position past the depth as not found, as a check today sees
-  // it, so the counts hold and a keyword that was #52 doesn't read as lost.
-  const withinDepth = (position: number | null) =>
-    position !== null && position <= config.serpDepth ? position : null;
   const previousPositions = new Map<string, number | null>();
   for (const snap of comparisonSnapshots) {
     previousPositions.set(
       `${snap.trackingKeywordId}:${snap.device}`,
-      withinDepth(snap.position),
+      snap.position,
     );
   }
 
@@ -94,7 +89,7 @@ export async function getLatestResults(
     for (const snap of earliestSnapshots) {
       const key = `${snap.trackingKeywordId}:${snap.device}`;
       if (!previousPositions.has(key)) {
-        previousPositions.set(key, withinDepth(snap.position));
+        previousPositions.set(key, snap.position);
       }
     }
   }
@@ -130,7 +125,6 @@ export async function getLatestResults(
     if (!row) continue;
     row[snapshot.device] = toDeviceResult(
       snapshot,
-      withinDepth(snapshot.position),
       previousPositions.get(
         `${snapshot.trackingKeywordId}:${snapshot.device}`,
       ) ?? null,
@@ -189,13 +183,12 @@ function createEmptyDeviceResult(
 
 function toDeviceResult(
   snapshot: SnapshotRow,
-  position: number | null,
   previousPosition: number | null,
 ): RankTrackingDeviceResult {
   return {
-    position,
+    position: snapshot.position,
     previousPosition,
-    rankingUrl: position === null ? null : snapshot.url,
+    rankingUrl: snapshot.url,
     serpFeatures: parseSerpFeatures(snapshot.serpFeatures),
     checkedAt: snapshot.checkedAt,
   };

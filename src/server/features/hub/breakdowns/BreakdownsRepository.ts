@@ -19,6 +19,8 @@ export type TrafficDimRow = {
   dimension: TrafficDimension;
   /** ISO-2 upper case for country; "" when PostHog could not tell. */
   value: string;
+  /** The hub channel, as in hub_traffic_daily. */
+  channel: string;
   sessions: number;
   visitors: number;
 };
@@ -53,7 +55,7 @@ async function replaceTrafficDims(
           lte(hubTrafficDimsDaily.date, range.end),
         ),
       ),
-    ...chunkForInsert(values, 6).map((chunk) =>
+    ...chunkForInsert(values, 7).map((chunk) =>
       tx.insert(hubTrafficDimsDaily).values(chunk),
     ),
   ]);
@@ -89,8 +91,13 @@ async function replaceStoreTerritories(
   ]);
 }
 
-/** Sessions and visitors per dimension and value over a range. */
-async function sumTrafficDims(projectId: string, range: DayRange) {
+/** Sessions and visitors per dimension and value over a range, of every
+ *  channel or of one. */
+async function sumTrafficDims(
+  projectId: string,
+  range: DayRange,
+  channel: string | null = null,
+) {
   const t = hubTrafficDimsDaily;
   const rows = await db
     .select({
@@ -105,6 +112,7 @@ async function sumTrafficDims(projectId: string, range: DayRange) {
         eq(t.projectId, projectId),
         gte(t.date, range.start),
         lte(t.date, range.end),
+        channel === null ? undefined : eq(t.channel, channel),
       ),
     )
     .groupBy(t.dimension, t.value);

@@ -1,0 +1,3 @@
+ALTER TABLE "hub_traffic_dims_daily" ADD COLUMN "channel" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "hub_traffic_dims_daily" DROP CONSTRAINT "hub_traffic_dims_daily_project_id_date_dimension_value_pk";--> statement-breakpoint
+ALTER TABLE "hub_traffic_dims_daily" ADD CONSTRAINT "hub_traffic_dims_daily_project_id_date_dimension_value_channel_pk" PRIMARY KEY("project_id","date","dimension","value","channel");

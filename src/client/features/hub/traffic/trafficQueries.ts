@@ -8,17 +8,24 @@ import type { FlowResult, FlowStep } from "../flow/flowQueries";
 
 export type TrafficOverview = Awaited<ReturnType<typeof getTrafficOverview>>;
 
-/** `country` (ISO-2) adds that country's visits per day. */
+/** `country` (ISO-2) adds that country's visits per day; `channel`
+ *  narrows what is not already split per channel to that one. */
 export function trafficOverviewOptions(
   projectId: string,
   days: TrafficRange,
   country: string | null = null,
+  channel: string | null = null,
 ) {
   return queryOptions({
-    queryKey: ["hubTraffic", projectId, days, country] as const,
+    queryKey: ["hubTraffic", projectId, days, country, channel] as const,
     queryFn: () =>
       getTrafficOverview({
-        data: { projectId, days, ...(country ? { country } : {}) },
+        data: {
+          projectId,
+          days,
+          ...(country ? { country } : {}),
+          ...(channel ? { channel } : {}),
+        },
       }),
     staleTime: 60_000,
     // The range switch keeps the last numbers on screen until the new ones land.

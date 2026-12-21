@@ -88,13 +88,13 @@ const rowsOf = (rows: DimSum, dimension: string) =>
     .filter((row) => row.dimension === dimension)
     .map((row) => ({ ...row, key: row.value }));
 
-async function visits(projectId: string, days: number) {
+async function visits(projectId: string, days: number, channel: string | null) {
   const analytics = await AnalyticsSourceRepository.get(projectId);
   const timeZone = analytics?.posthogTimeZone ?? "UTC";
   const periods = periodsEnding(zonedDay(new Date(), timeZone), days);
   const [current, previous, firstDate] = await Promise.all([
-    BreakdownsRepository.sumTrafficDims(projectId, periods.current),
-    BreakdownsRepository.sumTrafficDims(projectId, periods.previous),
+    BreakdownsRepository.sumTrafficDims(projectId, periods.current, channel),
+    BreakdownsRepository.sumTrafficDims(projectId, periods.previous, channel),
     BreakdownsRepository.firstTrafficDimDate(projectId),
   ]);
   const [country, device, browser, os] = HUB_TRAFFIC_DIMENSIONS.map(
@@ -145,13 +145,18 @@ async function search(projectId: string, days: number) {
   };
 }
 
-/** What the hub's breakdown cards show for the last `days`. */
-async function getBreakdowns(projectId: string, days: number) {
+/** What the hub's breakdown cards show for the last `days`; the visits
+ *  of one `channel` when given. */
+async function getBreakdowns(
+  projectId: string,
+  days: number,
+  channel: string | null = null,
+) {
   const [visitRows, searchRows] = await Promise.all([
-    visits(projectId, days),
+    visits(projectId, days, channel),
     search(projectId, days),
   ]);
-  return { days, visits: visitRows, search: searchRows };
+  return { days, channel, visits: visitRows, search: searchRows };
 }
 
 export const BreakdownsService = { getBreakdowns } as const;

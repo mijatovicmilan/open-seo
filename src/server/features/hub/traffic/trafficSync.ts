@@ -39,14 +39,19 @@ const BACKFILL_DAYS = 90;
 const REREAD_DAYS = 3;
 /** Days per HogQL read, so a busy site stays under the row cap. */
 const WINDOW_DAYS = 30;
-/** The breakdowns cost a row per distinct value a day (a hundred countries
- *  and referrers on a busy site), so they read fewer days at once. */
-const DIMS_WINDOW_DAYS = 10;
+/** The breakdowns cost a row per distinct value and channel a day (a
+ *  hundred countries and referrers on a busy site, times its channels), so
+ *  they read fewer days at once. */
+const DIMS_WINDOW_DAYS = 5;
+/** Bumped when the breakdown rows change shape: a mark from an older
+ *  version reads the whole backfill again. 2: rows carry their channel. */
+const DIMS_VERSION = 2;
 
 const stateSchema = z
   .object({
     through: z.string().optional(),
     dimsThrough: z.string().optional(),
+    dimsVersion: z.number().optional(),
   })
   .catch({});
 
@@ -74,7 +79,17 @@ const clickRow = z.tuple([
   z.string(),
 ]);
 const signupRow = z.tuple([z.string(), z.string(), z.string()]);
-const dimRow = z.tuple([z.string(), text, z.string(), text, num, num]);
+const dimRow = z.tuple([
+  z.string(),
+  text,
+  text,
+  text,
+  text,
+  z.string(),
+  text,
+  num,
+  num,
+]);
 
 type Window = { start: string; end: string };
 
@@ -258,11 +273,12 @@ export async function syncPosthogTraffic(
   // The breakdowns are extra: a read that hits the row cap or fails keeps
   // the visits stored above, and the next run reads the dims again from
   // the last window that was stored.
-  let dimsThrough = state.dimsThrough;
+  let dimsThrough =
+    state.dimsVersion === DIMS_VERSION ? state.dimsThrough : undefined;
   let dimsSkipped = false;
   try {
     for (const window of windows(
-      startAfter(state.dimsThrough),
+      startAfter(dimsThrough),
       today,
       DIMS_WINDOW_DAYS,
     )) {
@@ -276,9 +292,12 @@ export async function syncPosthogTraffic(
         dimRow,
       );
       const dims = foldDimRows(
-        rows.map(([date, host, dimension, value, s, v]) => ({
+        rows.map(([date, host, channel, ref, utm, dimension, value, s, v]) => ({
           date,
           host,
+          channel,
+          referringDomain: ref,
+          utmSource: utm,
           dimension,
           value,
           sessions: s,
@@ -298,7 +317,11 @@ export async function syncPosthogTraffic(
       error,
     );
   }
-  await ctx.saveState({ through: today, dimsThrough });
+  await ctx.saveState({
+    through: today,
+    dimsThrough,
+    dimsVersion: DIMS_VERSION,
+  });
 
   const days = (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1;
   return {

@@ -22,6 +22,8 @@ export const trafficOverviewSchema = z.object({
     .string()
     .regex(/^[A-Z]{2}$/)
     .optional(),
+  /** A hub channel ("Direct", AI_CHANNEL): the channel filter. */
+  channel: z.string().min(1).max(100).optional(),
 });
 
 export const attributionStatusSchema = z.object({

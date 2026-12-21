@@ -512,6 +512,13 @@
       "when": 1797497992651,
       "tag": "0072_fork_rank_depth_30",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797841412014,
+      "tag": "0073_fork_dims_channel",
+      "breakpoints": true
     }
   ]
 }

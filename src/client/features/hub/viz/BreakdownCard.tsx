@@ -11,6 +11,8 @@ export type BreakdownTab = {
   /** A RankList, a CountryList, a WorldMap or anything else. Only the
    *  chosen tab is mounted, so a lazy map loads when its tab opens. */
   content: ReactNode;
+  /** A quiet note after the card's actions while this tab is shown. */
+  note?: ReactNode;
 };
 
 /**
@@ -53,6 +55,7 @@ export function BreakdownCard({
               />
             ) : null}
             {actions}
+            {shown?.note}
           </>
         }
       />

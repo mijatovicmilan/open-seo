@@ -1,8 +1,12 @@
 import { sort } from "remeda";
 import { AnalyticsSourceRepository } from "@/server/features/posthog/repositories/AnalyticsSourceRepository";
 import { operatorLabel } from "@/shared/trafficSources";
-import { AI_CHANNEL, type TrafficRange } from "@/types/schemas/hub-traffic";
-import { attributeSignups } from "./attribution";
+import {
+  AI_CHANNEL,
+  UNKNOWN_CHANNEL,
+  type TrafficRange,
+} from "@/types/schemas/hub-traffic";
+import { attributeSignups, creditedClick } from "./attribution";
 import { BreakdownsRepository } from "../breakdowns/BreakdownsRepository";
 import { TrafficDetailRepository } from "./TrafficDetailRepository";
 import { TrafficRepository } from "./TrafficRepository";
@@ -78,13 +82,46 @@ function dimRows(current: DimTotal[], previous: DimTotal[], dimension: string) {
   );
 }
 
+type ChannelSessions = { channel: string; sessions: number };
+
+/** A country's channels with their current and previous sessions, busiest
+ *  first. */
+function countryChannelRows(
+  current: ChannelSessions[],
+  previous: ChannelSessions[],
+) {
+  const rows = new Map<
+    string,
+    { channel: string; sessions: number; previous: number }
+  >();
+  const add = (row: ChannelSessions, field: "sessions" | "previous") => {
+    const entry = rows.get(row.channel) ?? {
+      channel: row.channel,
+      sessions: 0,
+      previous: 0,
+    };
+    entry[field] += row.sessions;
+    rows.set(row.channel, entry);
+  };
+  for (const row of current) add(row, "sessions");
+  for (const row of previous) add(row, "previous");
+  return sort(
+    [...rows.values()],
+    (a, b) => b.sessions - a.sessions || b.previous - a.previous,
+  );
+}
+
 /** The Traffic screen for the `days` ending today, and the `days` before
  *  them for the changes. `country` (ISO-2) adds that country's visits per
- *  day; nothing else is stored per country. */
+ *  day and channel; nothing else is stored per country. `channel` narrows
+ *  the visitors, referrers, utm_source values, the country's days, the
+ *  signups and the CTA clicks to that channel; the rest comes per channel
+ *  anyway. */
 async function getOverview(
   projectId: string,
   days: TrafficRange,
   country: string | null = null,
+  channel: string | null = null,
 ) {
   const analytics = await AnalyticsSourceRepository.get(projectId);
   const timeZone = analytics?.posthogTimeZone ?? "UTC";
@@ -109,7 +146,10 @@ async function getOverview(
     dimsBefore,
     countryDays,
     prevCountryDays,
+    countryChannels,
+    prevCountryChannels,
     firstDate,
+    firstDimDate,
   ] = await Promise.all([
     TrafficRepository.dailyByChannel(projectId, start, end),
     TrafficRepository.dailyByChannel(projectId, prevStart, prevEnd),
@@ -117,24 +157,45 @@ async function getOverview(
     TrafficDetailRepository.sourcesByChannel(projectId, start, end),
     TrafficRepository.clickCounts(projectId, from, to),
     TrafficRepository.signupsWithClicks(projectId, from, to),
-    TrafficDetailRepository.placementClicks(projectId, from, to),
+    TrafficDetailRepository.placementClicks(projectId, from, to, channel),
     // Device is one row per session, like every dimension: its visitors
     // per day are the day's visitors.
-    TrafficDetailRepository.dimDaily(projectId, "device", null, start, end),
     TrafficDetailRepository.dimDaily(
       projectId,
-      "device",
-      null,
+      { dimension: "device", value: null, channel },
+      start,
+      end,
+    ),
+    TrafficDetailRepository.dimDaily(
+      projectId,
+      { dimension: "device", value: null, channel },
       prevStart,
       prevEnd,
     ),
-    BreakdownsRepository.sumTrafficDims(projectId, { start, end }),
-    BreakdownsRepository.sumTrafficDims(projectId, {
-      start: prevStart,
-      end: prevEnd,
-    }),
+    BreakdownsRepository.sumTrafficDims(projectId, { start, end }, channel),
+    BreakdownsRepository.sumTrafficDims(
+      projectId,
+      { start: prevStart, end: prevEnd },
+      channel,
+    ),
     country
       ? TrafficDetailRepository.dimDaily(
+          projectId,
+          { dimension: "country", value: country, channel },
+          start,
+          end,
+        )
+      : [],
+    country
+      ? TrafficDetailRepository.dimDaily(
+          projectId,
+          { dimension: "country", value: country, channel },
+          prevStart,
+          prevEnd,
+        )
+      : [],
+    country
+      ? TrafficDetailRepository.dimChannels(
           projectId,
           "country",
           country,
@@ -143,7 +204,7 @@ async function getOverview(
         )
       : [],
     country
-      ? TrafficDetailRepository.dimDaily(
+      ? TrafficDetailRepository.dimChannels(
           projectId,
           "country",
           country,
@@ -152,6 +213,7 @@ async function getOverview(
         )
       : [],
     TrafficRepository.firstDate(projectId),
+    BreakdownsRepository.firstTrafficDimDate(projectId),
   ]);
 
   const dates = daysFrom(start, end);
@@ -186,7 +248,10 @@ async function getOverview(
     prevByDay.set(row.date, day);
   }
   const channels = sort(
-    [...channelTotals].map(([channel, totals]) => ({ channel, ...totals })),
+    [...channelTotals].map(([name, totals]) => ({
+      channel: name,
+      ...totals,
+    })),
     (a, b) => b.sessions - a.sessions || b.previous - a.previous,
   );
 
@@ -216,7 +281,7 @@ async function getOverview(
       .map((row) => ({ ...row, label: operatorLabel(row.source) })),
     (a, b) => b.sessions - a.sessions,
   );
-  const hasDims = visitorDays.length > 0;
+  const hasDims = firstDimDate !== null;
   const visitors = perDay(dates, visitorDays, (row) => row.visitors);
   const prevVisitors = perDay(
     prevDates,
@@ -224,10 +289,16 @@ async function getOverview(
     (row) => row.visitors,
   );
 
+  const ofChannel = (value: string | null) =>
+    channel === null || (value || UNKNOWN_CHANNEL) === channel;
+
   return {
     start,
     end,
     timeZone,
+    /** The channel the visitors, referrers, signups and clicks are
+     *  narrowed to. */
+    channel,
     previous: { start: prevStart, end: prevEnd },
     /** The first stored day of visits: a previous range before it reads
      *  as empty rather than as fewer visits. */
@@ -269,9 +340,16 @@ async function getOverview(
           code: country,
           daily: visitsPerDay(dates, countryDays),
           previousDaily: visitsPerDay(prevDates, prevCountryDays),
+          /** The country's sessions per channel, of every channel. */
+          channels: countryChannelRows(countryChannels, prevCountryChannels),
         }
       : null,
-    signups: attributeSignups(signupRows, clickRows),
+    signups: attributeSignups(
+      signupRows.filter((row) =>
+        ofChannel(creditedClick(row)?.channel ?? null),
+      ),
+      clickRows.filter((row) => ofChannel(row.channel)),
+    ),
   };
 }
 

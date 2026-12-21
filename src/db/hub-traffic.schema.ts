@@ -87,10 +87,12 @@ export const hubSignups = sqliteTable(
   ],
 );
 
-// Sessions and visitors per day by one dimension at a time (PostHog's
-// $geoip_country_code as ISO-2, $device_type, $browser, $os), for the
-// breakdown cards. value "" means PostHog could not tell. Days in the
-// PostHog project's zone, like hub_traffic_daily.
+// Sessions and visitors per day and channel by one dimension at a time
+// (PostHog's $geoip_country_code as ISO-2, $device_type, $browser, $os,
+// referrer, utm_source), for the breakdown cards. channel is the hub
+// channel, as in hub_traffic_daily, so the cards follow a channel
+// filter. value "" means PostHog could not tell. Days in the PostHog
+// project's zone, like hub_traffic_daily.
 export const hubTrafficDimsDaily = sqliteTable(
   "hub_traffic_dims_daily",
   {
@@ -100,12 +102,19 @@ export const hubTrafficDimsDaily = sqliteTable(
     date: text("date").notNull(),
     dimension: text("dimension", { enum: HUB_TRAFFIC_DIMENSIONS }).notNull(),
     value: text("value").notNull(),
+    channel: text("channel").notNull().default(""),
     sessions: integer("sessions").notNull(),
     visitors: integer("visitors").notNull(),
   },
   (table) => [
     primaryKey({
-      columns: [table.projectId, table.date, table.dimension, table.value],
+      columns: [
+        table.projectId,
+        table.date,
+        table.dimension,
+        table.value,
+        table.channel,
+      ],
     }),
   ],
 );

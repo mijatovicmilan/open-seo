@@ -23,8 +23,9 @@ import type { TrafficFilters } from "./TrafficBoard";
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the
 // Traffic screen's breakdown cards, as Plausible lays them out: where
 // visits come from, where they land, countries, and devices. A click on a
-// channel or a country filters the screen; a card that is not split by
-// the active filter says so in its corner.
+// channel or a country filters the screen. Every card follows the channel
+// filter; a card or tab that is not split by country says so in its
+// corner under a country filter.
 
 type Field = "channel" | "country";
 type Select = (field: Field, value: string) => void;
@@ -59,13 +60,10 @@ export function Scope({ note }: { note: string | null }) {
   ) : null;
 }
 
-export function scopeNote(
-  filters: TrafficFilters,
-  splits: Field[],
-): string | null {
-  if (filters.country && !splits.includes("country")) return "All countries";
-  if (filters.channel && !splits.includes("channel")) return "All channels";
-  return null;
+/** "All countries" while a country filter is on: every card follows the
+ *  channel filter, but only Countries and Channels split by country. */
+export function scopeNote(filters: TrafficFilters): string | null {
+  return filters.country ? "All countries" : null;
 }
 
 /** Channels, AI assistants, referrers and utm_source. */
@@ -80,7 +78,10 @@ export function SourcesCard({
 }) {
   const loading = !overview;
   const partial = overview ? previousIsPartial(overview) : false;
-  const channels: RankRow[] = (overview?.channels ?? [])
+  // Under a country filter, that country's channels.
+  const channelRows =
+    (filters.country ? overview?.country?.channels : overview?.channels) ?? [];
+  const channels: RankRow[] = channelRows
     .filter((row) => row.sessions > 0)
     .map((row) => ({
       key: row.channel,
@@ -98,15 +99,20 @@ export function SourcesCard({
         />
       ),
     }));
-  const ai: RankRow[] = (overview?.aiSources ?? []).map((row) => {
-    const host = row.source ? operatorHost(row.source) : null;
-    return {
-      key: row.source || "other",
-      label: row.label,
-      icon: host ? <Favicon domain={host} /> : <QuestionIcon aria-hidden />,
-      value: row.sessions,
-    };
-  });
+  // AI assistants are a channel of their own: none under another's filter.
+  const otherChannel = !!filters.channel && filters.channel !== AI_CHANNEL;
+  const ai: RankRow[] = (otherChannel ? [] : (overview?.aiSources ?? [])).map(
+    (row) => {
+      const host = row.source ? operatorHost(row.source) : null;
+      return {
+        key: row.source || "other",
+        label: row.label,
+        icon: host ? <Favicon domain={host} /> : <QuestionIcon aria-hidden />,
+        value: row.sessions,
+      };
+    },
+  );
+  const allCountries = <Scope note={scopeNote(filters)} />;
   const referrers: RankRow[] = (overview?.referrers ?? []).map((row) => ({
     key: row.key,
     label: row.key || "Direct / none",
@@ -143,9 +149,14 @@ export function SourcesCard({
           valueHead="Visits"
           title="All AI assistants"
           loading={loading}
-          empty="No visits from AI assistants in this period."
+          empty={
+            otherChannel
+              ? "No AI assistant visits under this channel filter."
+              : "No visits from AI assistants in this period."
+          }
         />
       ),
+      note: allCountries,
     },
     {
       id: "referrers",
@@ -160,6 +171,7 @@ export function SourcesCard({
           empty="No referrers stored yet. They fill in with the next PostHog sync."
         />
       ),
+      note: allCountries,
     },
     ...(utm.length > 0
       ? [
@@ -174,18 +186,13 @@ export function SourcesCard({
                 title="All utm_source values"
               />
             ),
+            note: allCountries,
           },
         ]
       : []),
   ];
-  return (
-    <BreakdownCard
-      title="Sources"
-      tabs={tabs}
-      // The channel filter is the Channels tab's own selected row.
-      actions={<Scope note={scopeNote(filters, ["channel"])} />}
-    />
-  );
+  // The channel filter is the Channels tab's own selected row.
+  return <BreakdownCard title="Sources" tabs={tabs} />;
 }
 
 /** Landing pages: all of them, or the ones AI assistants send people to. */
@@ -205,6 +212,7 @@ export function PagesCard({
         value: channel ? (page.channels[channel] ?? 0) : page.sessions,
       }))
       .filter((row) => row.value > 0);
+  const otherChannel = !!filters.channel && filters.channel !== AI_CHANNEL;
   const more =
     overview && overview.pageCount > overview.pages.length
       ? ` (top ${overview.pages.length} of ${overview.pageCount})`
@@ -212,7 +220,7 @@ export function PagesCard({
   return (
     <BreakdownCard
       title="Pages"
-      actions={<Scope note={scopeNote(filters, ["channel"])} />}
+      actions={<Scope note={scopeNote(filters)} />}
       tabs={[
         {
           id: "entry",
@@ -232,12 +240,16 @@ export function PagesCard({
           label: "From AI",
           content: (
             <RankList
-              rows={rows(AI_CHANNEL)}
+              rows={otherChannel ? [] : rows(AI_CHANNEL)}
               labelHead="Entry page"
               valueHead="AI visits"
               title="Entry pages from AI assistants"
               loading={loading}
-              empty="No visits from AI assistants in this period."
+              empty={
+                otherChannel
+                  ? "No AI assistant visits under this channel filter."
+                  : "No visits from AI assistants in this period."
+              }
             />
           ),
         },
@@ -282,10 +294,7 @@ export function CountriesCard({
   const mapped = listed.filter((row) => row.code);
   return (
     <Panel className="o-viz-card">
-      <PanelHead
-        title="Countries"
-        actions={<Scope note={scopeNote(filters, ["country"])} />}
-      />
+      <PanelHead title="Countries" />
       <div className="o-traffic-countries">
         <CountryList
           rows={listed}
@@ -347,7 +356,7 @@ export function DevicesCard({
   return (
     <BreakdownCard
       title="Devices"
-      actions={<Scope note={scopeNote(filters, [])} />}
+      actions={<Scope note={scopeNote(filters)} />}
       tabs={[
         {
           id: "device",

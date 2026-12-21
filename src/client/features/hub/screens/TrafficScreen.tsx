@@ -99,14 +99,19 @@ function TrafficContent({
   const filters = useHubFilters(f, onFilters, FIELDS);
   const channel = filters.get("channel");
   const country = filters.get("country");
-  const query = useQuery(trafficOverviewOptions(projectId, days, country));
-  const overview = query.data;
-  // A placeholder from another country must not show as this one's.
-  const boardOverview =
-    overview && (!country || overview.country?.code === country)
-      ? overview
+  const query = useQuery(
+    trafficOverviewOptions(projectId, days, country, channel),
+  );
+  // A placeholder from another filter must not show as this one's.
+  const overview =
+    query.data &&
+    query.data.channel === channel &&
+    (query.data.country?.code ?? null) === country
+      ? query.data
       : undefined;
-  const breakdowns = useQuery(hubBreakdownsOptions(projectId, days));
+  const breakdowns = useQuery(hubBreakdownsOptions(projectId, days, channel));
+  const visits =
+    breakdowns.data?.channel === channel ? breakdowns.data.visits : undefined;
   // Clicks and signups as Flow and the dashboard count them.
   const flow = useQuery(flowOptions(projectId, days));
   const people = flowPeople(flow.data, flow.isError);
@@ -131,7 +136,7 @@ function TrafficContent({
           />
         </div>
       ) : null}
-      {query.isError && !overview ? (
+      {query.isError && !query.data ? (
         <Panel>
           <LoadError
             error={query.error}
@@ -145,10 +150,13 @@ function TrafficContent({
           <TrafficBoard
             projectId={projectId}
             sources={[source]}
-            overview={boardOverview}
+            overview={overview}
             people={people}
             days={days}
             filters={active}
+            onChannel={(next) =>
+              next ? filters.set("channel", next) : filters.remove("channel")
+            }
           />
           <div className="o-viz-grid">
             <SourcesCard
@@ -158,12 +166,8 @@ function TrafficContent({
             />
             <PagesCard overview={overview} filters={active} />
           </div>
-          <CountriesCard
-            visits={breakdowns.data?.visits}
-            filters={active}
-            onSelect={select}
-          />
-          <DevicesCard visits={breakdowns.data?.visits} filters={active} />
+          <CountriesCard visits={visits} filters={active} onSelect={select} />
+          <DevicesCard visits={visits} filters={active} />
           <SignupsPanel
             projectId={projectId}
             overview={overview}

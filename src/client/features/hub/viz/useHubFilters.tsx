@@ -45,8 +45,9 @@ function serialize<F extends string>(filters: HubFilter<F>[]) {
  *   undoes a filter); undefined removes the param.
  * - `fields`: the fields this screen filters by; others are ignored.
  *
- * Returns the filters, `get(field)`, `toggle(field, value)` (a second
- * click on the same value removes it), `remove(field)` and `clear()`.
+ * Returns the filters, `get(field)`, `set(field, value)`,
+ * `toggle(field, value)` (a second click on the same value removes it),
+ * `remove(field)` and `clear()`.
  */
 export function useHubFilters<F extends string>(
   f: string | undefined,
@@ -58,6 +59,8 @@ export function useHubFilters<F extends string>(
   return {
     filters,
     get: (field: F) => filters.find((x) => x.field === field)?.value ?? null,
+    set: (field: F, value: string) =>
+      write([...filters.filter((x) => x.field !== field), { field, value }]),
     toggle: (field: F, value: string) => {
       const same = filters.some((x) => x.field === field && x.value === value);
       const rest = filters.filter((x) => x.field !== field);

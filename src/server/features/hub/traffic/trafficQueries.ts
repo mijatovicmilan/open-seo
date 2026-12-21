@@ -1,4 +1,5 @@
 import { BOT_BURST_SESSIONS } from "@/server/features/posthog/services/posthogQueries";
+import { TRAFFIC_OPERATORS } from "@/shared/trafficOperators";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): the HogQL
 // the posthog_traffic connector reads. Reads only. Days are in the PostHog
@@ -117,15 +118,38 @@ LIMIT ${HOGQL_ROW_CAP}`;
 const entry = (expr: string) =>
   `argMin(ifNull(toString(${expr}), ''), timestamp)`;
 
+/** A HogQL array of registry strings (hosts, utm_source values: letters,
+ *  digits, dots and dashes only, so they need no escaping). */
+function hogqlList(values: readonly string[]): string {
+  const safe = values.filter((value) => /^[a-z0-9.-]+$/.test(value));
+  return `[${safe.map((value) => `'${value}'`).join(", ")}]`;
+}
+
+const AI_HOSTS = hogqlList(
+  TRAFFIC_OPERATORS.flatMap((operator) => operator.aiReferrers),
+);
+const AI_UTM = hogqlList(
+  TRAFFIC_OPERATORS.flatMap((operator) => operator.utmSources),
+);
+
 /** Sessions and visitors that started from `start` to `end` (inclusive
- *  days), per day, entry host and one dimension at a time: the country,
- *  device type, browser and OS of the session's first page view, and its
- *  entry referring domain and utm_source. One row per (day, host,
- *  dimension, value), so a day costs about as many rows as it has
- *  distinct values. */
+ *  days), per day, entry host, channel and one dimension at a time: the
+ *  country, device type, browser and OS of the session's first page view,
+ *  and its entry referring domain and utm_source. The channel comes as
+ *  classifyVisit reads it: PostHog's $channel_type, plus the referrer and
+ *  utm_source only when they could name an AI assistant (anything else
+ *  would multiply the rows without changing the channel). One row per
+ *  (day, host, channel, dimension, value). */
 export const DIMS_QUERY = `SELECT
   toString(day) AS date,
   host,
+  channel,
+  if(
+    arrayExists(h -> lower(referrer) = h OR endsWith(lower(referrer), concat('.', h)), ${AI_HOSTS}),
+    referrer,
+    ''
+  ) AS ai_referrer,
+  if(has(${AI_UTM}, lower(trim(utm_source))), utm_source, '') AS ai_utm,
   dim.1 AS dimension,
   dim.2 AS value,
   count() AS sessions,
@@ -134,6 +158,7 @@ FROM (
   SELECT
     $session_id AS session_id,
     any(distinct_id) AS visitor,
+    ${entry("session.$channel_type")} AS channel,
     ${entry("properties.$host")} AS host,
     ${entry("properties.$geoip_country_code")} AS country,
     ${entry("properties.$device_type")} AS device,
@@ -157,5 +182,5 @@ ARRAY JOIN [
   ('referrer', referrer),
   ('utm_source', utm_source)
 ] AS dim
-GROUP BY date, host, dimension, value
+GROUP BY date, host, channel, ai_referrer, ai_utm, dimension, value
 LIMIT ${HOGQL_ROW_CAP}`;

@@ -19,6 +19,7 @@ export const getTrafficOverview = createServerFn({ method: "POST" })
       context.projectId,
       data.days,
       data.country ?? null,
+      data.channel ?? null,
     ),
   );
 

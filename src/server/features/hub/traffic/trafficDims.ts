@@ -4,15 +4,20 @@ import type {
   TrafficDimension,
   TrafficDimRow,
 } from "../breakdowns/BreakdownsRepository";
-import { onProjectHost } from "./trafficRows";
+import { classifyVisit, onProjectHost } from "./trafficRows";
 
 // Seenly growth hub, Traffic (fork feature, see FORK-CHANGES.md): turns
 // DIMS_QUERY's rows into hub_traffic_dims_daily rows, with the same host
-// rule as the sessions (the site itself, not its subdomains).
+// rule and channels as the sessions (the site itself, not its subdomains).
 
 export type DimSessionRow = {
   date: string;
   host: string | null;
+  /** PostHog's $channel_type, and the referrer and utm_source when they
+   *  could name an AI assistant. */
+  channel: string | null;
+  referringDomain: string | null;
+  utmSource: string | null;
   dimension: string;
   value: string | null;
   sessions: number;
@@ -36,8 +41,8 @@ function normalizeValue(dimension: TrafficDimension, value: string | null) {
   return text;
 }
 
-/** Sums PostHog's (day, host, dimension, value) groups into one row per
- *  (day, dimension, value) on the site's host. Visitors are summed across
+/** Sums PostHog's (day, host, channel, dimension, value) groups into one
+ *  row per (day, dimension, value, hub channel) on the site's host. Visitors are summed across
  *  hosts and spellings that fold together, as foldTrafficRows does. */
 export function foldDimRows(
   rows: readonly DimSessionRow[],
@@ -50,7 +55,8 @@ export function foldDimRows(
     }
     const dimension = row.dimension;
     const value = normalizeValue(dimension, row.value);
-    const key = [row.date, dimension, value].join("\u0000");
+    const { channel } = classifyVisit(row);
+    const key = [row.date, dimension, value, channel].join("\u0000");
     const current = out.get(key);
     if (current) {
       current.sessions += row.sessions;
@@ -60,6 +66,7 @@ export function foldDimRows(
         date: row.date,
         dimension,
         value,
+        channel,
         sessions: row.sessions,
         visitors: row.visitors,
       });

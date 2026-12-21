@@ -209,12 +209,17 @@ upstream's version and re-apply the marked lines (each carries a
     the standard) and the first `account_created` per `click_id`. First
     run backfills 90 days, later runs re-read 3. It also fills
     `hub_traffic_dims_daily` with sessions by country, device, browser, OS,
-    entry referrer and `utm_source` (one HogQL read per 10 days, its own
-    backfill mark). The screen: KPI board (visits, visitors, AI visits,
+    entry referrer and `utm_source`, per hub channel (one HogQL read per 5
+    days, its own backfill mark, versioned so a shape change re-reads the
+    90 days). The screen: KPI board (visits, visitors, AI visits,
     clicks, signups) over the channel mix as stacked areas (counts or
     shares), then Sources (channels, AI assistants, referrers, UTM), entry
     pages, countries (list and map) and devices; a channel or country click
-    filters the screen (`?f=`), cards it does not narrow say so. Signups by
+    filters the screen (`?f=`). Every card and tile follows the channel
+    filter (clicks and signups only for AI, Direct and Unknown, the Flow
+    channels that are one hub channel); the AI visits tile is the AI
+    channel filter both ways. Only Countries and Channels split by country;
+    the rest say "All countries". Signups by
     entry channel or by first or last page and CTA clicks by placement,
     with the Unknown share and why behind (i).
   - **Stores**: App Store Connect Analytics Reports (ES256 key, one ongoing
@@ -517,7 +522,8 @@ migrations by file name; installs already have ours applied as
 `0078_fork_dataforseo_usage.sql`, `0079_fork_outreach_smtp_login.sql`, `0080_fork_dataforseo_settings.sql`,
 `0081_fork_gsc_settled_through.sql`, `0082_fork_gsc_newest_hour.sql`,
 `0084_fork_bing_webmaster.sql`, `0085_fork_bing_daily.sql` and
-`0092_fork_growth_hub.sql` and `0093_fork_hub_breakdowns.sql`, added after
+`0092_fork_growth_hub.sql`, `0093_fork_hub_breakdowns.sql`,
+`0094_fork_rank_depth_30.sql` and `0095_fork_dims_channel.sql`, added after
 the last merge). So:
 
 1. Never rename our SQL files. Upstream files that share a number (upstream's
@@ -539,7 +545,14 @@ Last merge: upstream `e00d5d6a` (v0.1.35) on 2026-12-15 (D1 upstream through
 0080, ours idx 81–91; PG upstream through 0058, ours idx 59–69). Added since:
 `0092_fork_growth_hub` (D1 idx 92) and `0070_fork_growth_hub` (PG idx 70),
 `0093_fork_hub_breakdowns` (D1 idx 93) and `0071_fork_hub_breakdowns` (PG idx
-71).
+71), `0094_fork_rank_depth_30` (D1 idx 94) and `0072_fork_rank_depth_30` (PG idx
+72). The last pair lowered trackers deeper than 30 to 30 while Google stopped
+at page 3 (2026-12-16); DataForSEO returned full depth two days later, the
+30-result cap was reverted and the migration stays only because it ran.
+`0095_fork_dims_channel` (D1 idx 95) and `0073_fork_dims_channel` (PG idx 73)
+add `channel` to `hub_traffic_dims_daily`'s key; drizzle-kit generated both
+wrong (D1 copied the missing column, PG keyed it before adding it), so they
+were fixed by hand.
 
 ## Running it
 

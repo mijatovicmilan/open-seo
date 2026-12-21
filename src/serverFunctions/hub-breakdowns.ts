@@ -12,5 +12,9 @@ export const getHubBreakdowns = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(hubBreakdownsSchema)
   .handler(async ({ data, context }) =>
-    BreakdownsService.getBreakdowns(context.projectId, data.days),
+    BreakdownsService.getBreakdowns(
+      context.projectId,
+      data.days,
+      data.channel ?? null,
+    ),
   );

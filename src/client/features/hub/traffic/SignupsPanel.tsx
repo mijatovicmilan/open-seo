@@ -129,11 +129,15 @@ export function SignupsPanel({
   people: FlowPeople | null | undefined;
   filters: TrafficFilters;
 }) {
-  const scope = scopeNote(filters, []);
+  const scope = scopeNote(filters);
   const signups = overview?.signups;
+  // Under a channel filter, none of that channel is no reason to set up.
   if (
     people?.signedUp.empty ||
-    (signups && signups.signups === 0 && signups.clicks === 0)
+    (!filters.channel &&
+      signups &&
+      signups.signups === 0 &&
+      signups.clicks === 0)
   ) {
     return <NoSignups projectId={projectId} people={people} />;
   }

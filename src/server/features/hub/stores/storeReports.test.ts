@@ -60,6 +60,32 @@ describe("App Store reports", () => {
     ]);
   });
 
+  it("counts page views as App Store Connect does: product pages also as impressions, media views not at all", () => {
+    const fold = foldAppStoreReports({
+      instances: {
+        engagementStandard: [
+          day(
+            "2026-12-11",
+            "Date|Event|Page Type|Source Type|Territory|Counts",
+            "2026-12-10|Impression|No page|App Store search|US|10",
+            "2026-12-10|Page view|Product page|App Store search|US|3",
+            "2026-12-10|Page view|Media view|Unavailable|US|20",
+          ),
+        ],
+      },
+      fromDate: "2026-12-01",
+      existing: noExisting,
+    });
+    expect(fold.rows).toEqual([
+      appStoreRow({
+        date: "2026-12-10",
+        sourceType: "App Store search",
+        impressions: 13,
+        pageViews: 3,
+      }),
+    ]);
+  });
+
   it("splits Standard downloads by Detailed referrers and campaigns, counting each once", () => {
     const fold = foldAppStoreReports({
       instances: {
@@ -136,6 +162,7 @@ describe("App Store reports", () => {
       appStoreRow({
         date: "2026-12-10",
         sourceType: "App Store search",
+        impressions: 6,
         pageViews: 6,
         downloads: 4,
       }),

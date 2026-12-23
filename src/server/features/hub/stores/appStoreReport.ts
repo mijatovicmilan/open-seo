@@ -83,7 +83,13 @@ function engagementMetric(
   const event = (row["Event"] ?? "").trim().toLowerCase();
   const count = countOf(row["Counts"]);
   if (event === "impression") return { impressions: count };
-  if (event === "page view") return { pageViews: count };
+  // As App Store Connect counts them: a product page view (or store sheet)
+  // is an impression too, and full-screen media views are not page views.
+  if (event === "page view") {
+    const page = (row["Page Type"] ?? "").trim().toLowerCase();
+    if (page === "media view") return null;
+    return { impressions: count, pageViews: count };
+  }
   return null; // Taps: the downloads report counts what they led to.
 }
 

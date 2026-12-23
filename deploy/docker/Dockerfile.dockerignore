@@ -2,6 +2,8 @@
 .github
 .claude
 .logs
+.secrets/
+.backups/
 **/.wrangler
 **/node_modules
 **/dist

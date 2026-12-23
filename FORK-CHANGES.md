@@ -224,11 +224,17 @@ upstream's version and re-apply the marked lines (each carries a
     with the Unknown share and why behind (i).
   - **Stores**: App Store Connect Analytics Reports (ES256 key, one ongoing
     report request per app, which Apple lets only an Admin key create once;
-    detailed Discovery and Engagement plus App Downloads, re-read over 14
+    Standard and Detailed Discovery and Engagement plus App Downloads, re-read over 14
     days) and Google Play's store performance export by traffic source from
     the reports bucket (service account, UTF-16 CSV, newest two months)
     into `hub_store_daily`; campaigns are matched to the site page whose
-    slug they carry.
+    slug they carry. An unambiguous `gpt-` campaign maps to its original
+    page after Apple's 30-character limit. Literal slugs take priority.
+    For older data, enter an existing Apple `ONE_TIME_SNAPSHOT` request
+    ID in the App Store settings and select **Refresh now**. This fills
+    missing daily totals without replacing recorded source splits. Only Apple
+    can supply campaign detail. Clear the ID to resume regular manual refreshes.
+    Scheduled refreshes always use the ongoing report.
   - **Revenue**: Paddle (read only, sandbox or live by key prefix; a
     sandbox key's numbers are tagged "Sandbox · test data", read from the
     connector's `testData`, on the Revenue screen, its Sources row, Data

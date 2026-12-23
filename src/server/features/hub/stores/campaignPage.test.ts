@@ -21,3 +21,21 @@ describe("campaignPage", () => {
     expect(campaignPage("faq", PATHS)).toBeNull();
   });
 });
+
+describe("ChatGPT App Store campaigns", () => {
+  const guide = "/guides/best-free-weight-tracking-apps";
+  const token = "gpt-best-free-weight-tracking";
+
+  it("matches the home page, a slug and a truncated slug ending in a hyphen", () => {
+    expect(campaignPage(token, [guide])).toBe(guide);
+    expect(campaignPage("gpt-home", PATHS)).toBe("/");
+    expect(campaignPage("gpt-track-weight", PATHS)).toBe("/blog/track-weight");
+  });
+
+  it("prefers a literal slug and rejects ambiguous short names", () => {
+    const literal = "/tools/" + token;
+    expect(campaignPage(token, [guide, literal])).toBe(literal);
+    expect(campaignPage(token, [guide, guide + "-for-iphone"])).toBeNull();
+    expect(campaignPage("gpt-faq", PATHS)).toBeNull();
+  });
+});

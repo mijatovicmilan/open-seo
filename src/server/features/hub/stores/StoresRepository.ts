@@ -2,12 +2,12 @@ import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import { hubStoreDaily, hubStoreTerritoryDaily } from "@/db/schema";
+import type { StoreTerritoryRow } from "../breakdowns/BreakdownsRepository";
 import { chunkForInsert } from "../hubDb";
 import type { StoreDailyRow, StoreId } from "./storeRows";
 
 // Seenly growth hub, Stores (fork feature, see FORK-CHANGES.md):
-// hub_store_daily, and the read of hub_store_territory_daily (its writer is
-// BreakdownsRepository). Scoped by project_id; callers authorize it.
+// hub_store_daily and the territory data shared with BreakdownsRepository. Scoped by project_id; callers authorize it.
 
 /** Replaces one store's days from `fromDate` on with `rows`, atomically.
  *  A store's report for those days is complete in `rows`, so days it no
@@ -33,6 +33,59 @@ async function replaceFrom(
       ),
     ...chunkForInsert(values, 10).map((chunk) =>
       tx.insert(hubStoreDaily).values(chunk),
+    ),
+  ]);
+}
+
+/** Append missing Apple days with their territories in the same transaction.
+ *  A concurrent retry can never replace a recorded count. */
+async function insertHistory(
+  projectId: string,
+  rows: StoreDailyRow[],
+  territories: StoreTerritoryRow[],
+) {
+  const days = rows.map((row) => ({ projectId, ...row }));
+  const regions = territories.map((row) => ({
+    projectId,
+    store: "app_store" as const,
+    ...row,
+  }));
+  const d = hubStoreDaily;
+  const t = hubStoreTerritoryDaily;
+  // A missing report kind can share its key with a recorded one.
+  const fill = (table: typeof d | typeof t) => ({
+    impressions: sql`coalesce(${table.impressions}, excluded.impressions)`,
+    pageViews: sql`coalesce(${table.pageViews}, excluded.page_views)`,
+    downloads: sql`coalesce(${table.downloads}, excluded.downloads)`,
+  });
+  await runBatch((tx) => [
+    ...chunkForInsert(days, 10).map((chunk) =>
+      tx
+        .insert(d)
+        .values(chunk)
+        .onConflictDoUpdate({
+          target: [
+            d.projectId,
+            d.store,
+            d.date,
+            d.sourceType,
+            d.referrer,
+            d.campaign,
+          ],
+          set: {
+            ...fill(d),
+            redownloads: sql`coalesce(${d.redownloads}, excluded.redownloads)`,
+          },
+        }),
+    ),
+    ...chunkForInsert(regions, 7).map((chunk) =>
+      tx
+        .insert(t)
+        .values(chunk)
+        .onConflictDoUpdate({
+          target: [t.projectId, t.store, t.date, t.territory],
+          set: fill(t),
+        }),
     ),
   ]);
 }
@@ -92,6 +145,7 @@ async function sumTerritories(
 
 export const StoresRepository = {
   replaceFrom,
+  insertHistory,
   listRange,
   sumTerritories,
 } as const;

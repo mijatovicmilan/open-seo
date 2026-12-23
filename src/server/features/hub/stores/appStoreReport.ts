@@ -1,4 +1,4 @@
-import { sort } from "remeda";
+import { entries, keys as reportKeys, sort } from "remeda";
 import type { StoreTerritoryRow } from "../breakdowns/BreakdownsRepository";
 import {
   addToRow,
@@ -36,9 +36,7 @@ export const APP_STORE_REPORTS = {
 } as const;
 
 export type AppStoreReportId = keyof typeof APP_STORE_REPORTS;
-export const APP_STORE_REPORT_IDS = Object.keys(
-  APP_STORE_REPORTS,
-) as AppStoreReportId[];
+export const APP_STORE_REPORT_IDS = reportKeys(APP_STORE_REPORTS);
 
 type Kind = "engagement" | "downloads";
 
@@ -194,8 +192,7 @@ function addSplitDay(
   const rest = new Map<string, Partial<StoreMetrics>>();
   for (const line of standard) {
     const sum = rest.get(line.sourceType) ?? {};
-    for (const [key, value] of Object.entries(line.metrics)) {
-      const metric = key as keyof StoreMetrics;
+    for (const [metric, value] of entries(line.metrics)) {
       sum[metric] = (sum[metric] ?? 0) + (value ?? 0);
     }
     rest.set(line.sourceType, sum);
@@ -205,8 +202,7 @@ function addSplitDay(
     const sum = rest.get(line.sourceType);
     if (!sum) continue; // Standard has none of this source type that day.
     const named: Partial<StoreMetrics> = {};
-    for (const [key, value] of Object.entries(line.metrics)) {
-      const metric = key as keyof StoreMetrics;
+    for (const [metric, value] of entries(line.metrics)) {
       const take = Math.min(value ?? 0, sum[metric] ?? 0);
       if (take <= 0) continue;
       named[metric] = take;
@@ -253,6 +249,8 @@ export function foldAppStoreReports(input: {
   instances: Partial<Record<AppStoreReportId, readonly AppStoreInstance[]>>;
   fromDate: string;
   existing: { rows: StoreDailyRow[]; territories: StoreTerritoryRow[] };
+  /** For a historical snapshot emit only missing report kinds for closed days. */
+  snapshotBefore?: string;
 }): AppStoreFold {
   const { fromDate, existing } = input;
   const rows = new Map<string, StoreDailyRow>();
@@ -276,6 +274,22 @@ export function foldAppStoreReports(input: {
     );
     if (missing.includes(spec.standard) && missing.includes(spec.detailed)) {
       waiting.push(kind);
+    }
+
+    if (input.snapshotBefore) {
+      // A day may have downloads but no impressions or vice versa. Leave the
+      // entire source split for a recorded kind untouched, even on a retry.
+      const covered = new Set(
+        [...existing.rows, ...existing.territories]
+          .filter((row) => !isEmpty(only(row, spec.metrics)))
+          .map((row) => row.date),
+      );
+      for (const [date, lines] of standard) {
+        if (date >= input.snapshotBefore || covered.has(date)) continue;
+        addSplitDay(rows, date, lines, detailed.get(date) ?? []);
+        for (const line of lines) addTerritory(territories, line);
+      }
+      continue;
     }
 
     for (const date of new Set([...standard.keys(), ...detailed.keys()])) {

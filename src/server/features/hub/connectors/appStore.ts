@@ -49,7 +49,7 @@ const stateSchema = z
   })
   .catch({});
 
-type Config = { appId: string };
+type Config = { appId: string; snapshotId?: string };
 
 export const appStoreConnector = defineConnector<Config>({
   id: "app_store",
@@ -80,8 +80,15 @@ export const appStoreConnector = defineConnector<Config>({
   config: {
     fields: [
       { name: "appId", label: "Apple app ID", placeholder: "6825651429" },
+      {
+        name: "snapshotId",
+        label: "Existing Apple history request ID",
+        optional: true,
+        help: "With a one-time snapshot ID, Refresh now fills missing days only. Clear it for regular refreshes. Scheduled syncs stay daily.",
+      },
     ],
     schema: z.object({
+      snapshotId: z.string().trim().min(1).optional(),
       appId: z.string().trim().regex(/^\d+$/, "The Apple app ID is a number."),
     }),
   },
@@ -96,10 +103,24 @@ export const appStoreConnector = defineConnector<Config>({
     saveState,
     now,
     dryOutbound,
+    trigger,
   }) => {
     const token = await appStoreToken(appStoreKey(secret), now);
     const saved = stateSchema.parse(state);
-    const ongoing = (await listReportRequests(token, config.appId)).filter(
+    const requests = await listReportRequests(token, config.appId);
+    if (trigger === "manual" && config.snapshotId) {
+      const snapshot = requests.find(
+        (entry) =>
+          entry.id === config.snapshotId &&
+          entry.attributes.accessType === "ONE_TIME_SNAPSHOT",
+      );
+      if (!snapshot)
+        throw new HubSetupError(
+          "No matching one-time snapshot request for this Apple app.",
+        );
+      return importSnapshot(project.id, token, snapshot.id, utcDay(now));
+    }
+    const ongoing = requests.filter(
       (request) => request.attributes.accessType === "ONGOING",
     );
     const request = ongoing.find(
@@ -129,28 +150,9 @@ export const appStoreConnector = defineConnector<Config>({
       await saveState({ ...saved, requestId: request.id });
     }
 
-    const reports = await listReports(token, request.id);
     const today = utcDay(now);
     const fromDate = utcDaysBefore(now, WINDOW_DAYS);
-    const instances: Partial<Record<AppStoreReportId, AppStoreInstance[]>> = {};
-    for (const id of APP_STORE_REPORT_IDS) {
-      const report = reports.find(
-        (entry) => entry.attributes.name === APP_STORE_REPORTS[id],
-      );
-      const listed = report
-        ? (await listDailyInstances(token, report.id)).filter(
-            (instance) => instance.attributes.processingDate >= fromDate,
-          )
-        : [];
-      const files: AppStoreInstance[] = [];
-      for (const instance of listed) {
-        files.push({
-          processingDate: instance.attributes.processingDate,
-          texts: await downloadInstance(token, instance.id),
-        });
-      }
-      instances[id] = files;
-    }
+    const instances = await reportFiles(token, request.id, fromDate);
 
     const range = { start: fromDate, end: today };
     const [storedRows, storedTerritories] = await Promise.all([
@@ -222,3 +224,73 @@ export const appStoreConnector = defineConnector<Config>({
     };
   },
 });
+
+async function reportFiles(token: string, requestId: string, fromDate: string) {
+  const reports = await listReports(token, requestId);
+  const instances: Partial<Record<AppStoreReportId, AppStoreInstance[]>> = {};
+  for (const id of APP_STORE_REPORT_IDS) {
+    const report = reports.find(
+      (entry) => entry.attributes.name === APP_STORE_REPORTS[id],
+    );
+    const listed = report
+      ? (await listDailyInstances(token, report.id)).filter(
+          (instance) => instance.attributes.processingDate >= fromDate,
+        )
+      : [];
+    const files: AppStoreInstance[] = [];
+    for (const instance of listed) {
+      files.push({
+        processingDate: instance.attributes.processingDate,
+        texts: await downloadInstance(token, instance.id),
+      });
+    }
+    instances[id] = files;
+  }
+
+  return instances;
+}
+
+/** A manual, read-only request to Apple. Use report dates in the files,
+ *  not the day Apple generated the snapshot. Existing days belong to the
+ *  ongoing feed and must not be summed with a second source breakdown. */
+async function importSnapshot(
+  projectId: string,
+  token: string,
+  requestId: string,
+  today: string,
+) {
+  const fromDate = "1970-01-01";
+  const instances = await reportFiles(token, requestId, fromDate);
+  if (
+    [instances.downloadsStandard, instances.engagementStandard].some(
+      (files) => !files?.length || files.some((file) => !file.texts.length),
+    )
+  ) {
+    throw new HubSetupError(
+      "Apple has not provided both Standard reports for this snapshot. Check its status and expiry.",
+    );
+  }
+  const [stored, regions] = await Promise.all([
+    StoresRepository.listRange(projectId, fromDate, today),
+    BreakdownsRepository.listStoreTerritories(projectId, "app_store", {
+      start: fromDate,
+      end: today,
+    }),
+  ]);
+  const existing = stored.filter((row) => row.store === "app_store");
+  const { rows, territories } = foldAppStoreReports({
+    instances,
+    fromDate,
+    existing: { rows: existing, territories: regions },
+    snapshotBefore: today,
+  });
+  const days = new Set(rows.map((row) => row.date));
+  if (rows.length) {
+    await StoresRepository.insertHistory(projectId, rows, territories);
+  }
+  return {
+    rowsWritten: rows.length,
+    dataThrough: newestDate([...existing, ...rows]),
+    message: `Apple snapshot filled gaps on ${days.size} days. Only campaigns Apple disclosed are included.`,
+  };
+}

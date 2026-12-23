@@ -29,5 +29,14 @@ export function campaignPage(
     (path) => path.toLowerCase().split("/").pop() === slug,
   );
   // Two pages with the same last segment: the campaign is ambiguous.
-  return bySlug.length === 1 ? (bySlug[0] ?? null) : null;
+  if (bySlug.length) return bySlug.length === 1 ? (bySlug[0] ?? null) : null;
+
+  // ChatGPT referrals use four of Apple's 30 characters. Match the same
+  // truncation as the site, never a partial prefix or an ambiguous token.
+  if (!slug.startsWith("gpt-")) return null;
+  const matches = paths.filter((path) => {
+    const page = path === "/" ? "home" : path.toLowerCase().split("/").pop();
+    return page && `gpt-${page.slice(0, 26).replace(/-+$/, "")}` === slug;
+  });
+  return matches.length === 1 ? (matches[0] ?? null) : null;
 }

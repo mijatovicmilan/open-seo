@@ -64,7 +64,7 @@ async function activity(project: Project, days: 7 | 30 | 90) {
   if (!token) return null;
   try {
     const response = await fetch(
-      `https://api.weightracker.app/internal/operations/activity?days=${days}&metric=all&includeInternal=false`,
+      `https://api.weightracker.app/internal/operations-summary?days=${days}`,
       {
         headers: { Authorization: `Bearer ${token}` },
         redirect: "error",

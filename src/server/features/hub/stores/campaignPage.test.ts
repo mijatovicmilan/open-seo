@@ -32,6 +32,41 @@ describe("ChatGPT App Store campaigns", () => {
     expect(campaignPage("gpt-track-weight", PATHS)).toBe("/blog/track-weight");
   });
 
+  it("distinguishes Help from Features without changing hub or legacy slugs", () => {
+    const paths = [
+      "/help",
+      "/features",
+      "/help/shared-goals",
+      "/features/shared-goals",
+      "/help/widgets-and-reminders",
+      "/features/widgets-and-reminders",
+    ];
+    expect(campaignPage("gpt-help", paths)).toBe("/help");
+    expect(campaignPage("gpt-features", paths)).toBe("/features");
+    expect(campaignPage("gpt-help-shared-goals", paths)).toBe(
+      "/help/shared-goals",
+    );
+    expect(campaignPage("gpt-feat-widgets-and-reminders", paths)).toBe(
+      "/features/widgets-and-reminders",
+    );
+    expect(campaignPage("shared-goals", paths)).toBeNull();
+    expect(campaignPage("gpt-shared-goals", paths)).toBeNull();
+  });
+
+  it("counts the section in Apple's limit and rejects colliding tokens", () => {
+    const page = "/help/import-weight-history-summary";
+    expect(campaignPage("gpt-help-import-weight-history", [page])).toBe(page);
+    expect(
+      campaignPage("gpt-help-import-weight-history", [
+        page,
+        "/help/import-weight-history-csv",
+      ]),
+    ).toBeNull();
+    expect(
+      campaignPage("gpt-help-foo", ["/help/foo", "/tools/help-foo"]),
+    ).toBeNull();
+  });
+
   it("prefers a literal slug and rejects ambiguous short names", () => {
     const literal = "/tools/" + token;
     expect(campaignPage(token, [guide, literal])).toBe(literal);

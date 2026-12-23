@@ -31,12 +31,16 @@ export function campaignPage(
   // Two pages with the same last segment: the campaign is ambiguous.
   if (bySlug.length) return bySlug.length === 1 ? (bySlug[0] ?? null) : null;
 
-  // ChatGPT referrals use four of Apple's 30 characters. Match the same
-  // truncation as the site, never a partial prefix or an ambiguous token.
+  // Help and Features share leaf slugs. Include the section before
+  // truncating the complete ChatGPT campaign to Apple's limit.
   if (!slug.startsWith("gpt-")) return null;
   const matches = paths.filter((path) => {
-    const page = path === "/" ? "home" : path.toLowerCase().split("/").pop();
-    return page && `gpt-${page.slice(0, 26).replace(/-+$/, "")}` === slug;
+    const parts = path.split("/").filter(Boolean);
+    const page = (parts.at(-1) ?? "home").toLowerCase();
+    const section = parts.length > 1 ? parts[0] : undefined;
+    const prefix =
+      section === "help" ? "help-" : section === "features" ? "feat-" : "";
+    return `gpt-${prefix}${page}`.slice(0, 30).replace(/-+$/, "") === slug;
   });
   return matches.length === 1 ? (matches[0] ?? null) : null;
 }

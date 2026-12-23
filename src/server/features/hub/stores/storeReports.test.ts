@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addAppStoreReport } from "./appStoreReport";
+import { foldAppStoreReports } from "./appStoreReport";
 import type { StoreTerritoryRow } from "../breakdowns/BreakdownsRepository";
 import {
   addPlayCountryReport,
@@ -11,78 +11,136 @@ import type { StoreDailyRow } from "./storeRows";
 // Rows written with "|" for readability; Apple's files are tab-separated.
 const tsv = (...lines: string[]) => lines.join("\n").replaceAll("|", "\t");
 
-describe("App Store reports", () => {
-  it("sums impressions, page views and new downloads per day and source, and per day and territory", () => {
-    const rows = new Map<string, StoreDailyRow>();
-    const territories = new Map<string, StoreTerritoryRow>();
-    addAppStoreReport(
-      rows,
-      territories,
-      "engagement",
-      tsv(
-        "Date|Event|Source Type|Source Info|Campaign|Territory|Counts",
-        "2026-12-10|Impression|Web referrer|weightracker.app|blog-post|US|10",
-        "2026-12-10|Impression|Web referrer|weightracker.app|blog-post|DE|5",
-        "2026-12-10|Page view|Web referrer|weightracker.app|blog-post|US|4",
-        "2026-12-10|Tap|Web referrer|weightracker.app|blog-post|US|3",
-        "2026-12-10|Page view|App Store search|null||US|7",
-        "2026-12-01|Page view|App Store search|||US|99",
-      ),
-      "2026-12-05",
-    );
-    addAppStoreReport(
-      rows,
-      territories,
-      "downloads",
-      tsv(
-        "Date|Download Type|Source Type|Source Info|Campaign|Territory|Counts",
-        "2026-12-10|First-time download|Web referrer|weightracker.app|blog-post|US|2",
-        "2026-12-10|Redownload|Web referrer|weightracker.app|blog-post|US|1",
-        "2026-12-10|Auto-update|Web referrer|weightracker.app|blog-post|US|50",
-      ),
-      "2026-12-05",
-    );
+const day = (processingDate: string, ...lines: string[]) => ({
+  processingDate,
+  texts: [tsv(...lines)],
+});
+const noExisting = { rows: [], territories: [] };
+const appStoreRow = (
+  row: Partial<StoreDailyRow> & Pick<StoreDailyRow, "date">,
+): StoreDailyRow => ({
+  store: "app_store",
+  sourceType: "",
+  referrer: "",
+  campaign: "",
+  impressions: null,
+  pageViews: null,
+  downloads: null,
+  redownloads: null,
+  ...row,
+});
 
-    expect([...rows.values()]).toEqual([
-      {
-        store: "app_store",
+describe("App Store reports", () => {
+  it("reads a day Apple repeats in later files once, from the newest file", () => {
+    const header = "Date|Event|Source Type|Territory|Counts";
+    const fold = foldAppStoreReports({
+      instances: {
+        engagementStandard: [
+          day(
+            "2026-12-17",
+            header,
+            "2026-12-15|Impression|App Store search|US|4",
+            "2026-12-16|Impression|App Store search|US|7",
+          ),
+          day(
+            "2026-12-18",
+            header,
+            "2026-12-16|Impression|App Store search|US|9",
+            "2026-12-17|Impression|App Store search|US|2",
+          ),
+        ],
+      },
+      fromDate: "2026-12-01",
+      existing: noExisting,
+    });
+    expect(fold.rows.map((row) => [row.date, row.impressions])).toEqual([
+      ["2026-12-15", 4],
+      ["2026-12-16", 9],
+      ["2026-12-17", 2],
+    ]);
+  });
+
+  it("splits Standard downloads by Detailed referrers and campaigns, counting each once", () => {
+    const fold = foldAppStoreReports({
+      instances: {
+        downloadsStandard: [
+          day(
+            "2026-12-11",
+            "Date|Download Type|Source Type|Territory|Counts",
+            "2026-12-10|First-time download|Web referrer|US|3",
+            "2026-12-10|First-time download|Web referrer|DE|2",
+            "2026-12-10|Redownload|Web referrer|US|1",
+            "2026-12-10|Auto-update|Web referrer|US|50",
+          ),
+        ],
+        downloadsDetailed: [
+          day(
+            "2026-12-11",
+            "Date|Download Type|Source Type|Source Info|Campaign|Territory|Counts",
+            "2026-12-10|First-time download|Web referrer|weightracker.app|blog-post|US|2",
+          ),
+        ],
+      },
+      fromDate: "2026-12-01",
+      existing: noExisting,
+    });
+    expect(fold.rows).toEqual([
+      appStoreRow({
         date: "2026-12-10",
         sourceType: "Web referrer",
         referrer: "weightracker.app",
         campaign: "blog-post",
-        impressions: 15,
-        pageViews: 4,
         downloads: 2,
+      }),
+      appStoreRow({
+        date: "2026-12-10",
+        sourceType: "Web referrer",
+        downloads: 3,
         redownloads: 1,
+      }),
+    ]);
+    expect(
+      fold.territories.map((row) => [row.territory, row.downloads]),
+    ).toEqual([
+      ["US", 3],
+      ["DE", 2],
+    ]);
+    expect(fold.missing).toEqual(["engagementStandard", "engagementDetailed"]);
+  });
+
+  it("keeps the hub's downloads when only the engagement reports arrive", () => {
+    const fold = foldAppStoreReports({
+      instances: {
+        engagementStandard: [
+          day(
+            "2026-12-11",
+            "Date|Event|Source Type|Territory|Counts",
+            "2026-12-10|Page view|App Store search|US|6",
+          ),
+        ],
       },
-      {
-        store: "app_store",
+      fromDate: "2026-12-01",
+      existing: {
+        rows: [
+          appStoreRow({
+            date: "2026-12-10",
+            sourceType: "App Store search",
+            pageViews: 1,
+            downloads: 4,
+          }),
+        ],
+        territories: [],
+      },
+    });
+    expect(fold.rows).toEqual([
+      appStoreRow({
         date: "2026-12-10",
         sourceType: "App Store search",
-        referrer: "",
-        campaign: "",
-        impressions: null,
-        pageViews: 7,
-        downloads: null,
-        redownloads: null,
-      },
+        pageViews: 6,
+        downloads: 4,
+      }),
     ]);
-    expect([...territories.values()]).toEqual([
-      {
-        date: "2026-12-10",
-        territory: "US",
-        impressions: 10,
-        pageViews: 11,
-        downloads: 2,
-      },
-      {
-        date: "2026-12-10",
-        territory: "DE",
-        impressions: 5,
-        pageViews: null,
-        downloads: null,
-      },
-    ]);
+    expect(fold.waiting).toEqual(["downloads"]);
   });
 });
 

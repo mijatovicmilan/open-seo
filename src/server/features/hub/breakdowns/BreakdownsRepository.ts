@@ -91,6 +91,32 @@ async function replaceStoreTerritories(
   ]);
 }
 
+/** One store's territory rows over `range`. */
+async function listStoreTerritories(
+  projectId: string,
+  store: StoreId,
+  range: DayRange,
+): Promise<StoreTerritoryRow[]> {
+  const t = hubStoreTerritoryDaily;
+  return db
+    .select({
+      date: t.date,
+      territory: t.territory,
+      impressions: t.impressions,
+      pageViews: t.pageViews,
+      downloads: t.downloads,
+    })
+    .from(t)
+    .where(
+      and(
+        eq(t.projectId, projectId),
+        eq(t.store, store),
+        gte(t.date, range.start),
+        lte(t.date, range.end),
+      ),
+    );
+}
+
 /** Sessions and visitors per dimension and value over a range, of every
  *  channel or of one. */
 async function sumTrafficDims(
@@ -136,6 +162,7 @@ async function firstTrafficDimDate(projectId: string): Promise<string | null> {
 export const BreakdownsRepository = {
   replaceTrafficDims,
   replaceStoreTerritories,
+  listStoreTerritories,
   sumTrafficDims,
   firstTrafficDimDate,
 } as const;

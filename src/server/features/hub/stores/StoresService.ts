@@ -48,6 +48,8 @@ type StoreData = {
   previousTotals: Metrics;
   previousDays: Map<string, Metrics>;
   dataThrough: string;
+  /** Some row in the range names a referrer or campaign. */
+  named: boolean;
 };
 
 const daily = (map: Map<string, Metrics>) =>
@@ -81,6 +83,7 @@ async function getOverview(projectId: string, days: number, now = new Date()) {
       previousTotals: empty(),
       previousDays: new Map<string, Metrics>(),
       dataThrough: row.date,
+      named: false,
     };
     stores.set(row.store, store);
     if (row.date > store.dataThrough) store.dataThrough = row.date;
@@ -91,6 +94,7 @@ async function getOverview(projectId: string, days: number, now = new Date()) {
     }
     add(store.totals, row);
     add(bucket(store.days, row.date, empty), row);
+    if (row.referrer || row.campaign) store.named = true;
 
     add(
       bucket(
@@ -125,6 +129,7 @@ async function getOverview(projectId: string, days: number, now = new Date()) {
     stores: [...stores].map(([store, data]) => ({
       store,
       dataThrough: data.dataThrough,
+      named: data.named,
       totals: data.totals,
       previousTotals: data.previousTotals,
       daily: daily(data.days),

@@ -46,8 +46,20 @@ it("restricts reads to the aggregate endpoint and rejects an invalid report", as
   );
   expect(fetch).toHaveBeenCalledWith(
     "https://api.weightracker.app/internal/operations-summary?days=7",
-    expect.objectContaining({ redirect: "error" }),
+    expect.objectContaining({ redirect: "manual" }),
   );
+});
+it("refuses a redirect without reading it", async () => {
+  const redirect = new Response("{}", {
+    status: 302,
+    headers: { Location: "https://elsewhere.example/" },
+  });
+  const read = vi.spyOn(redirect, "json");
+  vi.mocked(fetch).mockResolvedValueOnce(redirect);
+  await expect(GrowthService.activity(project, 30)).rejects.toThrow(
+    "Weight Tracker activity is unavailable",
+  );
+  expect(read).not.toHaveBeenCalled();
 });
 it("withholds a funnel if the event response may be truncated", async () => {
   vi.mocked(getActivePosthogSource).mockResolvedValueOnce({

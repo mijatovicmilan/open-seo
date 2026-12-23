@@ -46,7 +46,7 @@ it("restricts reads to the aggregate endpoint and rejects an invalid report", as
   );
   expect(fetch).toHaveBeenCalledWith(
     "https://api.weightracker.app/internal/operations-summary?days=7",
-    expect.objectContaining({ redirect: "error" }),
+    expect.objectContaining({ redirect: "manual" }),
   );
 });
 it("withholds a funnel if the event response may be truncated", async () => {

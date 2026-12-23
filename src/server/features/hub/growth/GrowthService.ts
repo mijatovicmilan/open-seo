@@ -67,7 +67,8 @@ async function activity(project: Project, days: 7 | 30 | 90) {
       `https://api.weightracker.app/internal/operations-summary?days=${days}`,
       {
         headers: { Authorization: `Bearer ${token}` },
-        redirect: "error",
+        // Workers allow only "follow" or "manual"; a redirect is not ok.
+        redirect: "manual",
         signal: AbortSignal.timeout(12000),
       },
     );

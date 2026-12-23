@@ -26,10 +26,12 @@ function StoreMark({ store }: { store: StoreId }) {
   return <Icon aria-label={STORE_LABEL[store]} />;
 }
 
-/** "48 views → 6.2%": the row's page views, and downloads per view. */
+/** "48 views → 6.2%": the row's page views, and downloads per view. No
+ *  rate above 100%: App Store search downloads often skip the page. */
 function viewsAndRate(row: Row) {
   if (row.pageViews === null) return undefined;
-  const conversion = rate(row.downloads, row.pageViews);
+  const raw = rate(row.downloads, row.pageViews);
+  const conversion = raw !== null && raw <= 1 ? raw : null;
   return (
     <span title="Page views, and downloads per page view">
       <span className="o-biz-views">{fmtCount(row.pageViews)} views</span>
@@ -44,6 +46,13 @@ export function SourcesCard({
   overview: StoresOverview | undefined;
 }) {
   const loading = !overview;
+  // The App Store's report left out every referrer and campaign: say so
+  // rather than show bare source types or an empty campaign tab.
+  const unnamedNote = overview?.stores.some(
+    (store) => store.store === "app_store" && !store.named,
+  )
+    ? "Apple sent no referring apps, sites or campaigns for these days: it leaves them out while an app has few downloads."
+    : null;
   const sources = (overview?.sources ?? []).map((row) => ({
     key: `${row.store}|${row.sourceType}|${row.referrer}`,
     label: [row.sourceType || "Unknown", row.referrer]
@@ -68,14 +77,19 @@ export function SourcesCard({
           id: "sources",
           label: "Sources",
           content: (
-            <RankList
-              title="All store sources"
-              labelHead="Source"
-              valueHead="Downloads"
-              rows={sources}
-              loading={loading}
-              empty="No store sources in this range."
-            />
+            <>
+              <RankList
+                title="All store sources"
+                labelHead="Source"
+                valueHead="Downloads"
+                rows={sources}
+                loading={loading}
+                empty="No store sources in this range."
+              />
+              {unnamedNote && sources.length > 0 ? (
+                <p className="o-viz-rank-empty">{unnamedNote}</p>
+              ) : null}
+            </>
           ),
         },
         {
@@ -88,7 +102,10 @@ export function SourcesCard({
               valueHead="Downloads"
               rows={campaigns}
               loading={loading}
-              empty="No campaign traffic yet. Tag store links with the page's slug: ct= on the App Store, utm_campaign= on Google Play."
+              empty={
+                unnamedNote ??
+                "No campaign traffic yet. Tag store links with the page's slug: ct= on the App Store, utm_campaign= on Google Play."
+              }
             />
           ),
         },

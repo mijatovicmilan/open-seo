@@ -45,7 +45,7 @@ it("restricts reads to the aggregate endpoint and rejects an invalid report", as
     "Weight Tracker activity is unavailable",
   );
   expect(fetch).toHaveBeenCalledWith(
-    "https://api.weightracker.app/internal/operations/activity?days=7&metric=all&includeInternal=false",
+    "https://api.weightracker.app/internal/operations-summary?days=7",
     expect.objectContaining({ redirect: "error" }),
   );
 });

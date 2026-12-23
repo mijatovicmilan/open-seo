@@ -330,9 +330,10 @@ upstream's version and re-apply the marked lines (each carries a
     sources, import the JSON response from the existing operations report
     (`GET /internal/operations/activity?days=30&metric=all&includeInternal=false`,
     also 7 or 90 days). Seenly keeps only aggregate fields in this browser.
-    For live reads the local server accepts `SEENLY_WT_PROJECT_ID` and
-    `SEENLY_WT_ACTIVITY_TOKEN` together for the matching weightracker.app project.
-    Prefer the report if the available credential has write access.
+    For live reads the local server calls the aggregate-only
+    `GET /internal/operations-summary?days=7|30|90` with
+    `SEENLY_WT_PROJECT_ID` and `SEENLY_WT_ACTIVITY_TOKEN`, together, for the
+    matching weightracker.app project. The token is read-only.
     Activity is separate from website attribution and subscription totals.
   - **Hub charts** (`src/client/features/hub/viz/`, API in its `README.md`,
     styles and chart tokens `--o-chart-1..8`, `--o-chart-prev`,

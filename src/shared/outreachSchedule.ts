@@ -87,6 +87,7 @@ export function zonedTimeToUtc(date: string, time: string, timeZone: string) {
 
 /** The date (YYYY-MM-DD) an instant falls on in a zone. */
 function localDate(instant: Date | string, timeZone: string) {
+  if (typeof instant === "string" && instant.length === 10) return instant;
   const p = parts(new Date(instant), timeZone);
   return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }

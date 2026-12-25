@@ -285,3 +285,138 @@ describe("scheduled sending", () => {
     ).toBe(true);
   });
 });
+
+describe("manually sent outreach", () => {
+  async function prospect() {
+    return OutreachService.addProspect(project, {
+      site: "Editor",
+      contact: "https://editor.test/form",
+      contactKind: "form",
+      theirPage: "https://editor.test/resources",
+      ourPage: "https://example.com/guide",
+    });
+  }
+
+  const first = {
+    number: 1,
+    channel: "form",
+    kind: "first",
+    sentOn: "2026-11-23",
+    actor: "owner",
+  } as const;
+
+  it("counts a form without a draft once even at the limit, without sending or approving anything", async () => {
+    await prospect();
+    await OutreachService.updateSettings(project, { dailyMax: 0, dailyMin: 0 });
+    const results = await Promise.allSettled([
+      OutreachService.recordManualSend(project, first),
+      OutreachService.recordManualSend(project, first),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const saved = await OutreachService.getProspect(project, 1);
+    expect(saved).toMatchObject({
+      status: "sent",
+      sentAt: first.sentOn,
+      canApprove: false,
+      approval: null,
+    });
+    expect(saved.history.filter((e) => e.type === "manual send")).toHaveLength(
+      1,
+    );
+    expect((await OutreachService.getSnapshot(project)).limits.sentToday).toBe(
+      1,
+    );
+    await OutreachScheduler.tick(at(INSIDE));
+    expect(state.sends).toHaveLength(0);
+  });
+
+  it("retires a pending first draft, preserves a verified link and counts a separate manual reply", async () => {
+    await prospect();
+    await OutreachService.draftMessage(project, {
+      number: 1,
+      kind: "first",
+      subject: "Suggestion",
+      body: "A useful guide.",
+    });
+    await OutreachService.recordLinkCheck(project, {
+      number: 1,
+      found: true,
+      url: "https://editor.test/resources",
+      actor: "agent",
+    });
+    const saved = await OutreachService.recordManualSend(project, {
+      ...first,
+      sentOn: "2026-11-22",
+    });
+    expect(saved).toMatchObject({
+      status: "linked",
+      sentAt: "2026-11-22",
+      subject: "Suggestion",
+      canApprove: false,
+    });
+    const reply = { ...first, kind: "reply-out", channel: "email" } as const;
+    await OutreachService.recordManualSend(project, reply);
+    await expect(
+      OutreachService.recordManualSend(project, reply),
+    ).rejects.toThrow(/already/i);
+    expect((await OutreachService.getProspect(project, 1)).status).toBe(
+      "linked",
+    );
+    expect((await OutreachService.getSnapshot(project)).limits.sentWeek).toBe(
+      1,
+    );
+  });
+
+  it("removes an already approved email from the queue, then records one later follow-up", async () => {
+    const number = await approvedProspect("editor@blog.test");
+    await OutreachScheduler.tick(at(BEFORE));
+    expect(messageRow(number).scheduled_for).toBeTruthy();
+    const email = { ...first, number, channel: "email" } as const;
+    await OutreachService.recordManualSend(project, {
+      ...email,
+      sentOn: "2026-11-12",
+    });
+    expect(messageRow(number).scheduled_for).toBeNull();
+    await OutreachScheduler.tick(at(INSIDE));
+    expect(state.sends).toHaveLength(0);
+    const follow = { ...email, kind: "follow-up" } as const;
+    expect(
+      (await OutreachService.recordManualSend(project, follow)).status,
+    ).toBe("follow-up sent");
+    await expect(
+      OutreachService.recordManualSend(project, follow),
+    ).rejects.toThrow(/already/i);
+  });
+
+  it("cannot turn a completed manual form back into a sendable first email", async () => {
+    await prospect();
+    await OutreachService.recordManualSend(project, first);
+    await expect(
+      OutreachService.draftMessage(project, {
+        number: 1,
+        kind: "first",
+        subject: "Another one",
+        body: "Duplicate submission",
+      }),
+    ).rejects.toThrow(/already/i);
+  });
+
+  it("refuses a future date, wrong channel and an in-flight send", async () => {
+    await approvedProspect("editor@blog.test");
+    const email = { ...first, channel: "email" } as const;
+    await expect(
+      OutreachService.recordManualSend(project, {
+        ...email,
+        sentOn: "2026-11-24",
+      }),
+    ).rejects.toThrow(/future/i);
+    await expect(
+      OutreachService.recordManualSend(project, first),
+    ).rejects.toThrow(/channel/i);
+    state.database?.exec("UPDATE outreach_messages SET message_id = 'claim'");
+    await expect(
+      OutreachService.recordManualSend(project, email),
+    ).rejects.toThrow(/progress/i);
+    expect(messageRow(1).sent_at).toBeNull();
+  });
+});

@@ -3,6 +3,8 @@ import {
   and,
   asc,
   eq,
+  exists,
+  notExists,
   inArray,
   isNotNull,
   isNull,
@@ -476,6 +478,120 @@ async function markMessageSent(
   return rows.length > 0;
 }
 
+// Serialize records for a prospect, including when no draft exists. The
+// event's required prospectId doubles as an atomic guard in D1 batch and
+// Postgres: a stale snapshot yields NULL and rolls back the whole batch.
+async function recordManualSend(
+  projectId: string,
+  row: ProspectRow,
+  draft: MessageRow | null,
+  input: {
+    kind: Exclude<MessageRow["kind"], "reply-in">;
+    status: ProspectRow["status"];
+    sentOn: string;
+    messageId: string | null;
+    actor: OutreachActor;
+    detail: string;
+    now: string;
+  },
+) {
+  const p = outreachProspects;
+  const m = outreachMessages;
+  const owner = and(eq(p.projectId, projectId), eq(p.id, row.id));
+  const messages = and(eq(m.projectId, projectId), eq(m.prospectId, row.id));
+  const sent = {
+    sentAt: input.sentOn,
+    messageId: input.messageId,
+    scheduledFor: null,
+    scheduleManual: 0,
+    scheduleNote: null,
+    approvedAt: null,
+    approvedHash: null,
+  };
+  await runBatch((tx) => {
+    const duplicate = tx
+      .select({ id: m.id })
+      .from(m)
+      .where(
+        and(
+          messages,
+          eq(m.kind, input.kind),
+          isNotNull(m.sentAt),
+          input.kind === "reply-out" ? eq(m.sentAt, input.sentOn) : undefined,
+        ),
+      );
+    const live = tx
+      .select({ id: m.id })
+      .from(m)
+      .where(
+        and(
+          messages,
+          inArray(m.kind, ["first", "follow-up", "reply-out"]),
+          isNull(m.sentAt),
+          draft
+            ? and(
+                eq(m.id, draft.id),
+                eq(m.kind, draft.kind),
+                isNull(m.messageId),
+                eq(m.subject, draft.subject),
+                eq(m.body, draft.body),
+              )
+            : undefined,
+        ),
+      );
+    const eligible = tx
+      .select({ id: p.id })
+      .from(p)
+      .where(
+        and(
+          owner,
+          eq(p.status, row.status),
+          eq(p.updatedAt, row.updatedAt),
+          notExists(duplicate),
+          draft ? exists(live) : notExists(live),
+        ),
+      );
+    return [
+      // Lock before rechecking the read snapshot, including an SMTP claim.
+      tx
+        .update(p)
+        .set({ updatedAt: sql`${p.updatedAt}` })
+        .where(owner),
+      ...(draft
+        ? [
+            tx
+              .update(m)
+              .set({ body: sql`${m.body}` })
+              .where(and(messages, eq(m.id, draft.id))),
+          ]
+        : []),
+      tx.insert(outreachEvents).values({
+        projectId,
+        prospectId: sql`(${eligible})`,
+        type: "manual send",
+        detail: input.detail,
+        actor: input.actor,
+        at: input.now,
+      }),
+      draft
+        ? updateUnsentMessage(tx, projectId, draft.id, sent)
+        : insertMessage(tx, {
+            projectId,
+            prospectId: row.id,
+            kind: input.kind,
+            subject: "",
+            body: "",
+            ...sent,
+            createdAt: input.now,
+          }),
+      updateProspect(tx, projectId, row.id, {
+        status: input.status,
+        updatedAt: input.now,
+      }),
+    ];
+  });
+}
+
 // ---- Scheduled sending ------------------------------------------------------
 
 /** Every project with outreach settings and the project's domain. */
@@ -568,6 +684,7 @@ async function prospectIdsByNumber(projectId: string, numbers: number[]) {
 }
 
 export const OutreachRepository = {
+  recordManualSend,
   // The plain handle, for single statements outside a batch.
   executor: db,
   load,

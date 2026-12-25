@@ -75,6 +75,7 @@ const FIXED: Record<string, { label: string; detail: boolean }> = {
     label: "You kept it despite the score",
     detail: false,
   },
+  "manual send": { label: "Sent manually", detail: true },
   sent: { label: "Email sent", detail: true },
   "follow-up sent": { label: "Follow-up sent", detail: true },
   "reply sent": { label: "Reply sent", detail: true },

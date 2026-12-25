@@ -44,6 +44,7 @@ import {
   checkOutreachLink,
   editOutreachEmail,
   moveOutreachStatus,
+  recordManualOutreach,
   sendOutreach,
   undoOutreachApproval,
 } from "@/serverFunctions/outreach";
@@ -278,6 +279,112 @@ export function OutreachProspectPanel({
   );
 }
 
+function ManualSend({
+  projectId,
+  prospect,
+  limits,
+  disabled,
+}: {
+  projectId: string;
+  prospect: OutreachProspect;
+  limits: OutreachLimits;
+  disabled: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [sentOn, setSentOn] = useState(limits.today);
+  const dateId = useId();
+  const kind = !prospect.sentAt
+    ? "first"
+    : prospect.status === "replied" ||
+        prospect.status === "linked" ||
+        prospect.messageKind === "reply-out"
+      ? "reply-out"
+      : "follow-up";
+  const channel = kind === "reply-out" ? "email" : prospect.contact.kind;
+  const record = useProspectMutation(
+    projectId,
+    () =>
+      recordManualOutreach({
+        data: {
+          projectId,
+          number: prospect.number,
+          channel: channel === "form" ? "form" : "email",
+          sentOn,
+          kind,
+        },
+      }),
+    "Manual send recorded",
+  );
+  if (
+    channel === "none" ||
+    ["declined", "dropped", "no reply", "follow-up sent"].includes(
+      prospect.status,
+    ) ||
+    (kind === "follow-up" && prospect.followUpAt) ||
+    (prospect.messageKind &&
+      !prospect.messageSentAt &&
+      prospect.messageKind !== kind)
+  )
+    return null;
+  const label =
+    kind === "first"
+      ? "Mark as sent manually"
+      : kind === "follow-up"
+        ? "Record manual follow-up"
+        : "Record manual reply";
+  return (
+    <>
+      <Btn
+        variant="quiet"
+        size="sm"
+        disabled={disabled}
+        pending={record.isPending}
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </Btn>
+      {open ? (
+        <ConfirmAction
+          tone="default"
+          title={label + "?"}
+          confirmLabel="Record send"
+          onClose={() => setOpen(false)}
+          onConfirm={() => {
+            const field = document.getElementById(dateId);
+            if (field instanceof HTMLInputElement && !field.reportValidity())
+              return;
+            setOpen(false);
+            record.mutate(undefined);
+          }}
+          extra={
+            <label className="o-dialog-type" htmlFor={dateId}>
+              <span>Date sent ({limits.timeZone})</span>
+              <input
+                className="o-input"
+                id={dateId}
+                type="date"
+                required
+                value={sentOn}
+                min={kind === "first" ? undefined : prospect.sentAt}
+                max={limits.today}
+                onChange={(e) => setSentOn(e.target.value)}
+              />
+            </label>
+          }
+        >
+          Confirm you already{" "}
+          {channel === "form" ? "submitted the form" : "sent the email"} for{" "}
+          {prospect.site}. This only updates the history and counts. No message
+          will be sent.
+          {prospect.messageKind && !prospect.messageSentAt
+            ? " The saved draft will leave the queue."
+            : ""}
+        </ConfirmAction>
+      ) : null}
+    </>
+  );
+}
+
 function EmailSection({
   projectId,
   prospect,
@@ -332,12 +439,28 @@ function EmailSection({
     "Sent",
   );
 
+  const busy =
+    approve.isPending || undo.isPending || edit.isPending || send.isPending;
+  const manual = (
+    <ManualSend
+      key={prospect.number}
+      projectId={projectId}
+      prospect={prospect}
+      limits={limits}
+      disabled={busy}
+    />
+  );
   if (!prospect.subject && !prospect.body) {
     return (
-      <Block title="Email">
+      <Block
+        title={prospect.contact.kind === "form" ? "Contact form" : "Email"}
+      >
         <p className="text-(--o-ink-2)">
-          No email drafted yet. The agent drafts it with draft_outreach_email.
+          {prospect.messageSentAt
+            ? `Sent manually on ${prospect.messageSentAt}. No message text saved.`
+            : "No draft saved."}
         </p>
+        {manual}
       </Block>
     );
   }
@@ -348,8 +471,6 @@ function EmailSection({
     ? outreachSendBlocker(prospect, limits, channel)
     : null;
   const mailOff = channel === "email" && !settings.mailReady;
-  const busy =
-    approve.isPending || undo.isPending || edit.isPending || send.isPending;
 
   return (
     <Block
@@ -445,7 +566,7 @@ function EmailSection({
               Approve this exact email
             </Btn>
           ) : null}
-          {prospect.status === "approved" ? (
+          {prospect.status === "approved" && channel === "email" ? (
             <Btn
               variant="primary"
               size="sm"
@@ -454,7 +575,7 @@ function EmailSection({
               icon={<PaperPlaneTiltIcon aria-hidden />}
               onClick={() => setConfirmSend(true)}
             >
-              {channel === "form" ? "Mark sent via form" : "Send now"}
+              Send now
             </Btn>
           ) : null}
           {prospect.canUndo ? (
@@ -469,7 +590,9 @@ function EmailSection({
               Undo approval
             </Btn>
           ) : null}
-          {prospect.status === "approved" && (blocker || mailOff) ? (
+          {prospect.status === "approved" &&
+          channel === "email" &&
+          (blocker || mailOff) ? (
             <span className="text-(--o-ink-2)">
               {blocker ??
                 `Sending from the app is off: ${settings.mailProblem}`}
@@ -480,24 +603,19 @@ function EmailSection({
       {pending && !editing ? (
         <ScheduleLine prospect={prospect} settings={settings} />
       ) : null}
+      {!editing ? manual : null}
       {confirmSend ? (
         <ConfirmAction
           tone="default"
-          title={
-            channel === "form"
-              ? "Mark this email sent?"
-              : `Send this email to ${prospect.contact.value} now?`
-          }
-          confirmLabel={channel === "form" ? "Mark sent" : "Send now"}
+          title={`Send this email to ${prospect.contact.value} now?`}
+          confirmLabel="Send now"
           onConfirm={() => {
             setConfirmSend(false);
-            send.mutate(channel);
+            send.mutate("email");
           }}
           onClose={() => setConfirmSend(false)}
         >
-          {channel === "form"
-            ? "Did you submit exactly this text through their contact form?"
-            : "It goes out right away, outside the schedule."}
+          It goes out right away, outside the schedule.
         </ConfirmAction>
       ) : null}
     </Block>
@@ -505,6 +623,8 @@ function EmailSection({
 }
 
 function emailTitle(prospect: OutreachProspect) {
+  if (prospect.manualSend)
+    return `Sent manually (${prospect.messageSentAt}) · saved draft, final wording unverified`;
   if (prospect.messageSentAt) return `Last sent (${prospect.messageSentAt})`;
   const kind = prospect.messageKind ?? "first";
   return prospect.approval?.state === "valid"

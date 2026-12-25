@@ -34,6 +34,15 @@ export const outreachMoveSchema = z.enum(["drop", "decline", "reopen", "keep"]);
 
 export const outreachChannelSchema = z.enum(["email", "form"]);
 
+export const manualSendSchema = z.object({
+  kind: z.enum(["first", "follow-up", "reply-out"]),
+  sentOn: z.iso
+    .date()
+    .describe(
+      "Calendar day the owner sent it in the project's time zone (YYYY-MM-DD).",
+    ),
+});
+
 export const outreachSettingsInputSchema = z.object({
   siteUrl: z.string().trim().max(300),
   linkDomains: z.string().trim().max(500),

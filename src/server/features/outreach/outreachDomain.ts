@@ -485,6 +485,7 @@ const OUTREACH_STEP_EVENTS = new Set([
   "edited",
   "approved",
   "approval undone",
+  "manual send",
   KEPT_EVENT,
   "sent",
   "follow-up sent",
@@ -757,8 +758,12 @@ function historyFrom(ordered: EventRow[]): OutreachHistoryEntry[] {
   }));
 }
 
-// The pending draft, the message shown (pending, else the last sent), and
-// the first send, latest follow-up and latest reply.
+// Manual entries store a calendar date. Mail deliveries carry an instant.
+function isManualSend(message: MessageRow | null) {
+  return message?.sentAt?.length === 10;
+}
+
+// Show the pending draft or the latest outgoing message.
 function messageView(messages: MessageRow[]) {
   const pending = pendingMessage(messages);
   const outgoingSent = messages.filter(
@@ -890,6 +895,7 @@ export function buildOutreachProspect(input: {
     messageId: shown?.id ?? null,
     messageKind: shown?.kind ?? null,
     messageSentAt: day(shown?.sentAt),
+    manualSend: isManualSend(shown),
     subject,
     body,
     hash,
@@ -909,7 +915,9 @@ export function buildOutreachProspect(input: {
 const SEND_KINDS = new Set(["first", "follow-up", "reply-out"]);
 const PACED_KINDS = new Set(["first", "follow-up"]);
 
-function outreachLocalDate(iso: string, timeZone: string) {
+export function outreachLocalDate(iso: string, timeZone: string) {
+  // Manual records are calendar dates, not UTC midnight.
+  if (iso.length === 10) return iso;
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
@@ -1291,7 +1299,7 @@ export function outreachAnalytics(input: {
             m.sentAt <= receivedAt,
         )
         .at(-1);
-    if (!answered?.sentAt) return [];
+    if (!answered?.sentAt || answered.sentAt.length === 10) return [];
     return [(Date.parse(receivedAt) - Date.parse(answered.sentAt)) / 3_600_000];
   });
 

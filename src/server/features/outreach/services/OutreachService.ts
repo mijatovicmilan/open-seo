@@ -20,6 +20,7 @@ import {
   type OutreachConfig,
   outreachDomain,
   outreachHash,
+  outreachLocalDate,
   outreachPageTitle,
   outreachScoreBand,
   outreachSendingLimits,
@@ -854,6 +855,114 @@ async function recordSend(
   return getProspect(project, input.number);
 }
 
+// The owner already sent this outside the app. Record the calendar day only.
+// Never approve a draft, reserve a slot, or contact a mail server here.
+async function recordManualSend(
+  project: ProjectRef,
+  input: {
+    number: number;
+    channel: OutreachSendChannel;
+    sentOn: string;
+    kind: Exclude<OutreachMessageKind, "reply-in">;
+    actor: OutreachActor;
+    messageId?: string;
+  },
+) {
+  const now = nowIso();
+  const { prospect, row, loaded, config } = await loadOne(
+    project,
+    input.number,
+    now,
+  );
+  const { kind, sentOn, channel } = input;
+  const pending = pendingMessage(loaded.messages);
+  if (sentOn > outreachLocalDate(now, config.timeZone)) {
+    throw new OutreachError(
+      "VALIDATION_ERROR",
+      "The send date cannot be in the future.",
+    );
+  }
+  if (kind !== "reply-out" && channel !== prospect.contact.kind) {
+    throw new OutreachError(
+      "VALIDATION_ERROR",
+      "The channel must match the contact.",
+    );
+  }
+  if (pending?.messageId) {
+    throw new OutreachError(
+      "CONFLICT",
+      "A send is in progress. Check the mailbox first.",
+    );
+  }
+  if (pending && pending.kind !== kind) {
+    throw new OutreachError(
+      "CONFLICT",
+      "The pending message is a different kind.",
+    );
+  }
+  if (
+    loaded.messages.some(
+      (m) =>
+        m.kind === kind &&
+        m.sentAt &&
+        (kind !== "reply-out" ||
+          outreachLocalDate(m.sentAt, config.timeZone) === sentOn),
+    )
+  ) {
+    throw new OutreachError("CONFLICT", "This send is already recorded.");
+  }
+  const allowed =
+    kind === "first"
+      ? ["drafted", "awaiting approval", "approved", "replied", "linked"]
+      : kind === "follow-up"
+        ? ["sent", "approved"]
+        : ["replied", "linked", "approved"];
+  if (
+    !allowed.includes(row.status) ||
+    (kind !== "first" && (!prospect.sentAt || sentOn < prospect.sentAt))
+  ) {
+    throw new OutreachError(
+      "FORBIDDEN",
+      "Check the outreach status and the first contact date.",
+    );
+  }
+  const status =
+    row.status === "linked" || row.status === "replied"
+      ? row.status
+      : kind === "first"
+        ? "sent"
+        : kind === "follow-up"
+          ? "follow-up sent"
+          : "replied";
+  const detail = `${kind === "reply-out" ? "Reply" : kind === "first" ? "First contact" : "Follow-up"} via ${channel} on ${sentOn}`;
+  try {
+    await OutreachRepository.recordManualSend(project.id, row, pending, {
+      kind,
+      status,
+      sentOn,
+      messageId: input.messageId?.trim() || null,
+      now,
+      actor: input.actor,
+      detail,
+    });
+  } catch (error) {
+    const current = await loadOne(project, input.number);
+    if (
+      current.row.status !== row.status ||
+      current.row.updatedAt !== row.updatedAt ||
+      current.loaded.messages.length !== loaded.messages.length ||
+      pendingMessage(current.loaded.messages)?.messageId
+    ) {
+      throw new OutreachError(
+        "CONFLICT",
+        "This contact changed. Reload before recording a send.",
+      );
+    }
+    throw error;
+  }
+  return getProspect(project, input.number);
+}
+
 // ---- Agent actions ----------------------------------------------------------
 
 async function addProspect(
@@ -1027,6 +1136,12 @@ async function draftMessage(
     throw new OutreachError(
       "FORBIDDEN",
       `Prospect #${input.number} is ${prospect.status}; it is never emailed again.`,
+    );
+  }
+  if (input.kind === "first" && prospect.sentAt) {
+    throw new OutreachError(
+      "CONFLICT",
+      "First contact is already recorded. Check replies before drafting a follow-up.",
     );
   }
   if (input.kind === "follow-up" && prospect.status !== "sent") {
@@ -1656,6 +1771,7 @@ export const OutreachService = {
   moveStatus,
   send,
   recordSend,
+  recordManualSend,
   addProspect,
   updateProspectDetails,
   draftMessage,

@@ -37,6 +37,19 @@ const entry = (
 });
 
 describe("outreach timeline", () => {
+  it("keeps separate sends logged on the same day visible", () => {
+    const manual = { type: "manual send", label: "Sent manually" };
+    const form = entry({
+      ...manual,
+      detail: "First contact via form on 2026-11-07",
+    });
+    const reply = entry({ ...manual, detail: "Reply via email on 2026-11-09" });
+    expect(outreachTimeline([form, reply]).map((item) => item.detail)).toEqual([
+      reply.detail,
+      form.detail,
+    ]);
+  });
+
   it("lists newest first and merges same-day repeats, keeping the latest detail", () => {
     const items = outreachTimeline([
       entry({

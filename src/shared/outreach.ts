@@ -168,6 +168,7 @@ export type OutreachProspect = {
   messageId: number | null;
   messageKind: OutreachMessageKind | null;
   messageSentAt: string;
+  manualSend?: boolean;
   subject: string;
   // The full outgoing body, signature included, exactly as it will be sent.
   body: string;
@@ -721,6 +722,8 @@ export function outreachTimeline(
     const previous = items.at(-1);
     if (
       previous &&
+      // Backfilled sends can have different send dates and channels.
+      entry.type !== "manual send" &&
       previous.type === entry.type &&
       previous.label === entry.label &&
       previous.actor === entry.actor &&

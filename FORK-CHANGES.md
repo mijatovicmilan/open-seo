@@ -16,7 +16,11 @@ upstream's version and re-apply the marked lines (each carries a
 - **Link outreach** (`p/$projectId/outreach`): prospects, scores, angles, the
   owner's approval of each exact email (hash of recipient, subject and body),
   sending from the app over SMTP, replies, follow-ups and link checks. Ported
-  from the Weight Tracker operations dashboard. MCP tools:
+  from the Weight Tracker operations dashboard. The prospect panel and
+  `record_outreach_send` (with `manual`, `sentOn`, `kind` and `ownerConfirmed`)
+  record completed external contacts by calendar day without sending mail.
+  They count against future capacity and preserve replies and verified links.
+  MCP tools:
   `src/server/mcp/tools/outreach-tools.ts` (there is deliberately no send
   tool). One-time import from the old D1: `scripts/outreach-import-d1.ts`.
   **Scheduled sending**: approved first emails and follow-ups go out by

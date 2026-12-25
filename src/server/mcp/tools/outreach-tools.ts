@@ -20,6 +20,7 @@ import {
   outreachStatusLabel,
 } from "@/shared/outreach";
 import {
+  manualSendSchema,
   outreachChannelSchema,
   outreachLinkRelSchema,
   outreachNumberSchema,
@@ -113,8 +114,10 @@ function prospectText(p: OutreachProspect) {
       ? `Approval: ${p.approval.state}${p.approval.approvedAt ? ` (${p.approval.approvedAt})` : ""}`
       : "",
     p.subject
-      ? `\n${p.messageSentAt ? `Last sent ${p.messageKind} (${p.messageSentAt})` : `Pending ${p.messageKind ?? "draft"}`}:\nTo: ${p.contact.value}\nSubject: ${p.subject}\n\n${p.body}`
-      : "\nNo email drafted yet.",
+      ? `\n${p.messageSentAt ? (p.manualSend ? `Saved draft for manual contact (${p.messageSentAt}), final wording unverified` : `Last sent ${p.messageKind} (${p.messageSentAt})`) : `Pending ${p.messageKind ?? "draft"}`}:\nTo: ${p.contact.value}\nSubject: ${p.subject}\n\n${p.body}`
+      : p.messageSentAt
+        ? `\nRecorded on ${p.messageSentAt}. No message text saved.`
+        : "\nNo email drafted yet.",
     `\nHistory:\n${
       p.history
         .filter((entry) => !entry.background)
@@ -687,6 +690,12 @@ export const draftOutreachEmailTool = {
 
 const recordSendInput = {
   ...prospectRefInput,
+  manual: manualSendSchema
+    .extend({ ownerConfirmed: z.literal(true) })
+    .optional()
+    .describe(
+      "Only for a past form or email the owner explicitly confirmed sending outside Seenly. Never use for a draft, failed submission or agent send.",
+    ),
   channel: outreachChannelSchema.describe(
     "email (sent with the mail script) or form (submitted through their contact form).",
   ),
@@ -702,18 +711,27 @@ export const recordOutreachSendTool = {
   config: {
     title: "Record outreach send",
     description:
-      "Record that you sent a prospect's approved email (after the owner's \"šalji\" for that batch). Refused unless the approval is valid for the exact text and the daily and weekly limits allow it. Free; sends nothing itself.",
+      "Log a completed send without sending anything. For agent sends the exact approval and limits still apply. For owner-confirmed manual sends only, pass manual with sentOn, kind and ownerConfirmed=true. These count toward limits even when already exceeded. Never log a rejected form.",
     inputSchema: recordSendInput,
     outputSchema: prospectOutput,
     annotations: writeAnnotations,
   },
   handler: withMcpProjectAuth(
     async (args: z.infer<z.ZodObject<typeof recordSendInput>>, context) => {
-      const prospect = await OutreachService.recordSend(context.project, {
-        number: args.number,
-        channel: args.channel,
-        messageId: args.messageId,
-      });
+      const prospect = args.manual
+        ? await OutreachService.recordManualSend(context.project, {
+            number: args.number,
+            channel: args.channel,
+            kind: args.manual.kind,
+            sentOn: args.manual.sentOn,
+            actor: "agent",
+            messageId: args.messageId,
+          })
+        : await OutreachService.recordSend(context.project, {
+            number: args.number,
+            channel: args.channel,
+            messageId: args.messageId,
+          });
       return prospectResponse(
         context,
         args.projectId,

@@ -7,6 +7,7 @@ import {
 import { OutreachScheduler } from "@/server/features/outreach/services/OutreachScheduler";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
+  manualSendSchema,
   outreachChannelSchema,
   outreachMoveSchema,
   outreachNumberSchema,
@@ -138,6 +139,24 @@ export const moveOutreachStatus = createServerFn({ method: "POST" })
             reason: data.reason,
           }),
         context.project,
+      ),
+  );
+
+export const recordManualOutreach = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    prospectRef.extend({
+      channel: outreachChannelSchema,
+      ...manualSendSchema.shape,
+    }),
+  )
+  .handler(
+    async ({ context, data }): Promise<Result<OutreachProspect>> =>
+      asResult(() =>
+        OutreachService.recordManualSend(context.project, {
+          ...data,
+          actor: "owner",
+        }),
       ),
   );
 
